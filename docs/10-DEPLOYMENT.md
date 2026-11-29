@@ -24,8 +24,9 @@ If the host doesn't allow changing a document root, use `public_html/index.php` 
 
 ## 4. Cron (one line)
 ```
-* * * * * /usr/local/bin/php /home/USER/khulna-turf/artisan schedule:run >> /dev/null 2>&1
+* * * * * /opt/cpanel/ea-php84/root/usr/bin/php /home/USER/khulna-turf/artisan schedule:run >> /dev/null 2>&1
 ```
+Use the ea-php84 binary path: the default `/usr/local/bin/php` follows the system default (8.2 on the reference host) and would fail with Laravel 13.
 Scheduler runs: SMS outbox every minute, expired hold cleanup every 5 min, daily DB backup 04:00, log pruning daily.
 
 ## 5. Backups
@@ -39,6 +40,9 @@ Scheduler runs: SMS outbox every minute, expired hold cleanup every 5 min, daily
 - Rate limits and security headers verified.
 - Test bookings on two real phones at once; test 80 mm print; test SMS to Owner phone.
 - GitHub Pages demo still live and clearly labelled "Demo".
+
+## 6a. Reference host results (2026-11-29)
+PHP 8.2 default, 8.3/8.4 selectable; MariaDB 11.4.14; cron present; LiteSpeed; memory_limit 128M, max_execution_time 30, upload_max_filesize 2M (raise to 64M in MultiPHP INI Editor for zip uploads); imagick missing (QR uses SVG/gd). Create the database with `utf8mb4_unicode_ci` explicitly (server default charset is latin1).
 
 ## 7. Known blockers to confirm
 | Blocker | Impact | Fallback |
