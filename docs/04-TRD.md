@@ -5,7 +5,7 @@
 | Layer | Choice |
 |---|---|
 | Language | PHP ≥ 8.3 preferred (see below) |
-| Framework | **Laravel 13** (needs PHP 8.3+). Fallback Laravel 12 if host is stuck on 8.2 |
+| Framework | **Laravel 13 on PHP 8.4** (confirmed available on reference host) |
 | Database | MySQL 8.0+ or MariaDB 10.6+, InnoDB, `utf8mb4` |
 | Views | Blade + Alpine.js, plain CSS ported from the demo |
 | Assets | Built with Vite in CI/locally; built files deployed (no Node on server) |
@@ -13,7 +13,7 @@
 | Jobs | Laravel scheduler via one cPanel cron line; database queue processed with `--stop-when-empty` |
 | QR | Server-generated SVG (e.g. `chillerlan/php-qrcode` or `endroid/qr-code`) |
 
-**Why Laravel 13:** Laravel 12 requires PHP 8.2 but its security fixes end 24 Feb 2027 — only ~3 months away. Laravel 13 requires PHP 8.3 and has security fixes until Q1 2028. Most cPanel hosts let you pick PHP 8.3/8.4 in "MultiPHP Manager". **Owner must confirm (O1).**
+**Why Laravel 13:** Laravel 12 requires PHP 8.2 but its security fixes end 24 Feb 2027 — only ~3 months away. Laravel 13 requires PHP 8.3 and has security fixes until Q1 2028. Reference host offers PHP 8.4 in MultiPHP Manager → **decided: PHP 8.4 + Laravel 13** (R8).
 
 ## 2. Repository layout (proposed, R7)
 ```
@@ -58,7 +58,7 @@ Expired holds never block anyone, because step 3 of "create hold" treats them as
 Calendar polls `GET /api/slots?date=` every 10 s; scoreboard TV every 2 s; public live page every 30 s. Responses are small JSON with ETag.
 
 ## 5. SMS outbox
-- `sms_outbox.event_key` UNIQUE (`booking.confirmed:{id}`), inserted inside the booking transaction.
+- Max 2 SMS per booking (12-STREAMING §5). `sms_outbox.event_key` UNIQUE (`booking.confirmed:{id}`, `booking.fully_paid:{id}`), inserted inside the same transaction as the booking/payment.
 - After commit: dispatch send attempt. Scheduler every minute: claim rows `status IN (pending, retry) AND next_attempt_at <= NOW()` using `UPDATE … SET status='sending', locked_until=…` then send.
 - Backoff 1, 2, 5, 10, 15 min; 5 attempts then `failed`.
 - Provider adapter interface `SmsGateway::send(to, text): result`. Drivers: `log` (dev, now), real provider later (O17). Provider message id stored; a row with status `sent` is never re-sent.

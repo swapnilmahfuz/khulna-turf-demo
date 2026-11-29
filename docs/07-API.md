@@ -58,9 +58,7 @@ Every money-changing request includes `request_key` (UUID generated when the for
 | GET/POST | `/scoreboard`, `/scoreboard/action` | `{action: score_a_inc|...|start|pause|resume|reset, team_a?, team_b?}` |
 | GET | `/tv/{display_token}` | **public with token** |
 | GET | `/api/scoreboard/{display_token}` | `{team_a, team_b, score_a, score_b, status, elapsed, server_now}` |
-| GET/POST | `/live-control` | Owner: `{youtube_url}`, `start`, `stop` |
-| GET | `/live` | **public** page |
-| GET | `/api/live` | **public** `{is_live, embed_url}` |
+| — | Streaming, watch and device routes | see 12-STREAMING §8 |
 
 ## Admin (Owner)
 | GET/POST/PUT | `/staff`, `/staff/{id}` | create, role, activate, reset password |

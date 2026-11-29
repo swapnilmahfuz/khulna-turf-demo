@@ -24,7 +24,7 @@ SQLite is **not** used for concurrency tests — it does not behave like InnoDB 
 | Holds | Two users hold same slot concurrently → exactly one succeeds; same user second hold releases first; expiry at 5:00 by server time; expired hold is takeable; past slot can't be held; Staff > 2 months rejected, Owner allowed |
 | Booking | Positive payment required (0 rejected); payment > total rejected; duplicate `request_key` → one booking; confirm after expiry rejected; parallel confirms → one booking |
 | Payments | Partial → due correct; additional payments; overpayment rejected; duplicate payment key → one row; parallel payments can't exceed total |
-| SMS | Exactly one outbox row per booking; retries after failure don't duplicate; `sent` never resent; reprint/payment/void send nothing |
+| SMS | Max 2 per booking: one `confirmed`, at most one `fully_paid` (none if fully paid at confirmation); retries don't duplicate; `sent` never resent; reprint/partial payment/void send nothing |
 | Receipt / QR | Reprint increments counter only; public `/v/{token}` shows no name/mobile/amounts; bad token → 404; rate limit |
 | Entry | Blocked while due > 0; allowed when paid; only once; voided booking blocked |
 | Void / refund | Void needs valid Owner PIN for both roles; PIN lockout after 5; Staff refund needs PIN; Owner refund doesn't; refund ≤ paid; void frees slot |

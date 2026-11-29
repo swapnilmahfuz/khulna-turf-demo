@@ -40,8 +40,9 @@ Text label always shown (not colour alone). Status text ≥ 12 px. Phone: 2 card
 | 14 | Staff Management | Users, role, active toggle, reset password, set Owner PIN |
 | 15 | Maintenance Calendar | Month view, day block, per-slot release, conflict list |
 | 16 | Scoreboard | Team names, big +/− buttons, timer controls, Open TV view |
-| 17 | Live Streaming Control | URL field, preview, Start/Stop, status |
-| 18 | Public Live View | Embedded player or "Not live right now", turf branding |
+| 17 | Live Streaming Control | Connect YouTube, Stream Box online/offline + last heartbeat, Start/Stop Camera Live, Public Live toggle, today's broadcasts list with status/errors |
+| 18 | Public Live View | Embedded player or "Not live right now" (only when Public Live on) |
+| 18b | Customer Watch Login + Watch Page | Watch ID + password; then player, or "Starts at 18:00" / "Session ended" |
 | 19 | Settings | Turf name, prices grid (weekday/weekend × 16 slots), SMS template preview, receipt footer |
 | 20 | Audit History | Filter by user/action/date, before/after diff |
 

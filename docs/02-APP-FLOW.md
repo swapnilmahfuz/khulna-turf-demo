@@ -20,7 +20,7 @@
 8. Cancel or hold expiry → hold released, slot green again.
 
 ## F3. Collect balance
-Booking details → **Collect payment** → amount (≤ due), method, reference → `POST /bookings/{id}/payments` (idempotent). Updates paid/due. No SMS.
+Booking details → **Collect payment** → amount (≤ due), method, reference → `POST /bookings/{id}/payments` (idempotent). Updates paid/due. If due becomes 0 for the first time → issue watch credentials + queue the one `booking.fully_paid` SMS (12-STREAMING §5). Otherwise no SMS.
 
 ## F4. Entry authorization
 1. Customer shows QR or booking code. Staff scans QR (phone camera opens `/v/{token}`) or searches.
@@ -53,7 +53,7 @@ Cash screen shows current session: opening, cash in (bookings, retail), cash exp
 Scoreboard → team names → +/− scores, Start/Pause/Resume/Reset timer → **Open TV view** (display link). TV polls state every 2 s; timer computed from server timestamps so it never drifts.
 
 ## F12. Streaming
-Live Control (Owner) → paste YouTube URL → server extracts video id → **Start Streaming** → public `/live` embeds video → **Stop Streaming** → `/live` shows "Not live right now".
+See 12-STREAMING. Live Control (Owner) → **Connect YouTube** (once) → **Start Camera Live** (command to Stream Box) → scheduler opens/closes per-slot broadcasts → booked viewers log in at `/watch` → **Public Live** toggle controls `/live`.
 
 ## F13. Error recovery
 - Refresh during booking form → hold still valid server-side; reopening the slot resumes the user's own hold.

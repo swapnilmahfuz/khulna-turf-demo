@@ -19,6 +19,7 @@ The GitHub Pages demo at the repository root is unchanged by these documents.
 | 10 | [Deployment Plan](10-DEPLOYMENT.md) | cPanel setup, cron, backups |
 | 11 | [Decisions Log](11-DECISIONS.md) | Resolved and open Owner decisions |
 | 12 | [Live Streaming](12-STREAMING.md) | Camera → YouTube, booked-customer viewing, public live |
+| 13 | [Claude Code Prompts](13-CLAUDE-CODE-PROMPTS.md) | Copy-paste prompt for each phase |
 
 ## Conventions used in all documents
 
