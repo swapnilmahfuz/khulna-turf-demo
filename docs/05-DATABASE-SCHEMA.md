@@ -1,0 +1,100 @@
+# 05 — Database Schema (draft for validation)
+
+InnoDB, `utf8mb4_unicode_ci`. All tables have `id BIGINT UNSIGNED PK` (unless stated), `created_at`, `updated_at`. Money = `INT UNSIGNED` whole taka. FK = foreign key with `ON DELETE RESTRICT` (nothing important is ever hard-deleted).
+
+## 1. People and access
+
+**users** — `name`, `login` (mobile or email) UNIQUE, `password`, `role` ENUM(owner, staff, pos_operator), `is_active`, `pin_hash` NULL (Owner only), `pin_failed_count`, `pin_locked_until` NULL, `last_login_at`.
+
+**permissions** — `key` UNIQUE (e.g. `prices.edit`, `reports.finance`, `expenses.create`).
+**role_permissions** — `role`, `permission_id`; UNIQUE(role, permission_id). Defaults seeded from 06-PERMISSIONS.
+**user_permissions** — per-user extra grants/denials: `user_id`, `permission_id`, `allow` BOOL; UNIQUE(user_id, permission_id).
+
+**customers** — `turf_id` FK, `name`, `mobile` CHAR(11); UNIQUE(turf_id, mobile); `notes` NULL.
+
+## 2. Turf, slots, prices
+
+**turfs** — `name`, `code`, `timezone` ('Asia/Dhaka'), `is_active`.
+
+**slot_definitions** — `turf_id`, `slot_no` 1–16, `start_time`, `end_time`, `crosses_midnight` BOOL; UNIQUE(turf_id, slot_no).
+
+**slot_prices** — `turf_id`, `day_type` ENUM(weekday, weekend), `slot_no`, `price` INT UNSIGNED, `effective_from` DATETIME, `created_by` FK users. Current price = latest `effective_from <= now`. Rows never edited — a change inserts a new row (built-in price history) + audit log.
+Index (turf_id, day_type, slot_no, effective_from).
+
+## 3. Holds and bookings
+
+**slot_occupancies** — PK(`turf_id`, `operational_date`, `slot_no`), `kind` ENUM(hold, booking, block), `slot_hold_id` NULL, `booking_id` NULL, `maintenance_slot_id` NULL, `expires_at` NULL (holds only).
+➜ The single source of truth for "is this slot taken". See 04-TRD §4.
+
+**slot_holds** — `turf_id`, `operational_date`, `slot_no`, `user_id` UNIQUE, `expires_at`, `token` CHAR(36).
+
+**bookings**
+| Column | Notes |
+|---|---|
+| `turf_id`, `customer_id` | FK |
+| `code` | `KT-000123`, UNIQUE |
+| `verify_token` | CHAR(32) random, UNIQUE |
+| `request_key` | CHAR(36) UNIQUE (idempotency) |
+| `operational_date`, `slot_no` | Index (turf_id, operational_date, slot_no) — not unique (voided bookings stay) |
+| `starts_at`, `ends_at` | DATETIME, computed at creation |
+| `customer_name_snapshot`, `customer_mobile_snapshot` | as printed on receipt |
+| `day_type`, `base_price` | snapshot |
+| `discount_type` ENUM(none, fixed, percent), `discount_value`, `discount_amount` | snapshot |
+| `total` | > 0 (CHECK) |
+| `paid_total`, `refunded_total` | cached, recomputed in transactions |
+| `status` | ENUM(confirmed, voided) |
+| `entry_authorized_at`, `entry_authorized_by` | NULL until entry |
+| `created_by` | FK users |
+| `receipt_print_count` | INT |
+
+CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total BETWEEN 0 AND total`.
+
+**booking_status_history** — `booking_id`, `from_status`, `to_status`, `reason` NULL, `user_id`, `created_at`.
+
+**booking_payments** — `booking_id`, `amount` > 0, `method` ENUM(cash, bkash, nagad, card, bank_other), `reference` NULL, `kind` ENUM(advance, additional), `received_by`, `received_at`, `cash_session_id` NULL, `request_key` UNIQUE. Index (received_at), (method, received_at).
+
+**booking_voids** — `booking_id` UNIQUE, `reason`, `initiated_by`, `authorized_by` (Owner), `pin_verified_at`, `created_at`.
+
+**refunds** — `source_type` ENUM(booking, retail_sale), `source_id`, `amount` > 0, `method`, `reference` NULL, `reason`, `processed_by`, `authorized_by` NULL, `pin_verified` BOOL, `refunded_at`, `cash_session_id` NULL, `request_key` UNIQUE.
+
+## 4. Maintenance
+
+**maintenance_blocks** — `turf_id`, `operational_date`, `reason`, `created_by`. UNIQUE(turf_id, operational_date) for an active block (soft: `released_at` NULL).
+**maintenance_slots** — `maintenance_block_id`, `slot_no`, `state` ENUM(blocked, conflict, released), `conflict_booking_id` NULL, `released_by` NULL, `released_at` NULL; UNIQUE(block_id, slot_no).
+
+## 5. SMS
+
+**sms_outbox** — `event_key` UNIQUE (`booking.confirmed:{id}` or `booking.fully_paid:{id}`), `booking_id`, `to_mobile`, `body`, `status` ENUM(pending, sending, sent, retry, failed), `attempts`, `next_attempt_at`, `locked_until` NULL, `provider`, `provider_message_id` NULL, `last_error` NULL, `sent_at` NULL.
+
+## 6. Retail
+
+**product_categories** — `turf_id`, `name`; UNIQUE(turf_id, name).
+**products** — `turf_id`, `category_id`, `sku` UNIQUE per turf, `name`, `price` INT UNSIGNED, `stock_qty` INT UNSIGNED, `is_active`.
+**stock_movements** — `product_id`, `change` INT (signed), `balance_after` INT UNSIGNED, `reason` ENUM(sale, adjustment, restock, void_sale), `reference_type`/`reference_id` NULL, `note` NULL, `user_id`, `created_at`.
+**retail_sales** — `turf_id`, `code` UNIQUE (`RS-000045`), `request_key` UNIQUE, `subtotal`, `total`, `status` ENUM(completed, voided), `sold_by`, `sold_at`.
+**retail_sale_items** — `retail_sale_id`, `product_id`, `name_snapshot`, `sku_snapshot`, `unit_price`, `qty` > 0, `line_total`.
+**retail_payments** — `retail_sale_id`, `amount`, `method`, `reference` NULL, `cash_session_id` NULL, `received_at`.
+
+## 7. Expenses and cash
+
+**expense_categories** — `turf_id`, `name` UNIQUE per turf.
+**expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `cash_session_id` NULL, `voided_at` NULL, `voided_by` NULL.
+**cash_sessions** — `turf_id`, `operational_date` UNIQUE per turf, `opening_cash`, `opening_set_by`, `status` ENUM(open, closed), `closed_by` NULL, `closed_at` NULL.
+**cash_movements** — `cash_session_id`, `type` ENUM(removed, added), `amount` > 0, `reason`, `user_id`, `created_at` (owner withdrawals, bank deposits, float top-ups).
+**cash_reconciliations** — `cash_session_id`, `expected_cash`, `counted_cash`, `difference` INT (signed), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
+
+## 8. Operations
+
+**streaming_settings** — `turf_id` UNIQUE, `camera_live` BOOL, `public_live_enabled` BOOL, `watch_grace_minutes` (default 10), `updated_by`.
+Streaming tables `stream_devices`, `stream_device_commands`, `youtube_connections`, `stream_broadcasts`, `watch_credentials`, `watch_logins` → see 12-STREAMING §7.
+**scoreboard_sessions** — `turf_id`, `team_a`, `team_b`, `score_a`, `score_b`, `timer_status` ENUM(stopped, running, paused), `timer_started_at` NULL, `elapsed_seconds` INT, `display_token` CHAR(32) UNIQUE, `updated_by`, `is_current`.
+
+## 9. System
+
+**audit_logs** — `user_id` NULL, `action` (e.g. `booking.void`), `subject_type`, `subject_id`, `before` JSON NULL, `after` JSON NULL, `ip`, `user_agent`, `created_at`. Index (subject_type, subject_id), (user_id, created_at), (action, created_at). Append-only.
+**system_settings** — `turf_id` NULL, `key`, `value` JSON; UNIQUE(turf_id, key). E.g. `staff_advance_months=2`, `hold_minutes=5`, `receipt_footer`.
+Plus Laravel defaults: `sessions`, `cache`, `jobs`, `failed_jobs`, `password_reset_tokens`.
+
+## 10. Derived values (never stored as truth)
+- `due = total − (paid_total − refunded_total)` for confirmed bookings; 0 for voided.
+- Report figures always summed from payment/refund/expense rows, never from cached totals.
