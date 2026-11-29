@@ -1,0 +1,36 @@
+# Decisions Log
+
+## Resolved by Owner (2026-11-29)
+
+| ID | Topic | Decision |
+|---|---|---|
+| R1 | Hosting PHP | PHP 8.2 or newer is available on cPanel. **Exact version still to confirm — see O1.** |
+| R2 | Pricing | Owner can change every price from Settings: weekday rate, weekend rate, and per-slot premiums. Whether the evening premium also applies on weekends is a price setting, not a code rule. |
+| R3 | Discount | Staff may give any discount (fixed ৳ or %), but the **final booking total must be greater than ৳0**. |
+| R4 | Maintenance | Owner selects a whole operational day; this locks all 16 slots individually. Owner can then release (free) any individual slots. |
+| R5 | SMS language | English. |
+| R6 | UI language | English. |
+| R7 | Repository layout | Proposed: Laravel app in `production/` directory on `main` via PRs; demo stays at root. **Confirm in PR approval.** |
+
+## Open — need Owner answer (defaults used until answered)
+
+| ID | Question | DEFAULT used in this spec |
+|---|---|---|
+| O1 | Exact PHP version (8.2, 8.3, 8.4?) and can cPanel "MultiPHP" select 8.3+? | Laravel 13 if PHP ≥ 8.3 is available; Laravel 12 only as fallback (see 04-TRD §1). |
+| O2 | Is cron available in cPanel (every minute)? MySQL or MariaDB version? SSH/Composer access? | Assume cron every minute, MySQL 8 / MariaDB 10.6+, no SSH (deploy prebuilt zip). |
+| O3 | Is a Thursday-night slot 13 (actually Friday 00:00) priced as weekday? | Day type follows the **operational date** → Thursday rate. |
+| O4 | Staff 2-month limit: calendar months or 60 days? | Calendar months from today's operational date. |
+| O5 | Can a slot be booked after it has started (walk-in)? | Yes, until the slot's end time. Past slots cannot be held. |
+| O6 | Can Staff edit prices? (Original spec says "Owner and Staff"; Owner answer mentioned Owner.) | Owner only; Owner can grant Staff the `prices.edit` permission. |
+| O7 | Refund rules: does every Staff refund need Owner PIN? | Yes, every Staff refund needs Owner PIN. Owner refunds need no PIN (void still needs PIN). |
+| O8 | Voided booking in reports | Removed from booking sales value; any money kept/refunded shows in collections/refunds. |
+| O9 | Reschedule / customer cancellation | Not in release 1. Cancellation = Void (Owner PIN). Reschedule = void + new booking. |
+| O10 | SMS permanent failure | Retry up to 5 times over ~30 min; then "Failed" shown to Owner, who may press "Retry same SMS" (same event, never a second successful send). |
+| O11 | Cash session period | One cash session per operational day; opening cash = last counted cash of previous session (Owner may override, audited). |
+| O12 | POS Operator role at launch | Built but disabled until Owner creates such a user. |
+| O13 | Retail returns | Not in release 1 (stock adjustment + manual refund record only). |
+| O14 | Split payment in one retail sale | Not in release 1 — one method per sale. |
+| O15 | Scoreboard TV | TV opens a display link and follows phone controls by polling every 2 s. |
+| O16 | Thermal printer model | Generic 80 mm ESC/POS via browser print; tested on Owner's printer in Phase 7. |
+| O17 | SMS gateway provider | Not chosen. Provider adapter + "log only" driver until chosen. |
+| O18 | Money precision | Whole taka only (no paisa). |
