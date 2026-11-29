@@ -11,13 +11,13 @@
 | R5 | SMS language | English. |
 | R6 | UI language | English. |
 | R8 | Hosting (reference host checked 2026-11-29, same type to be bought) | MultiPHP offers PHP 8.3 and 8.4; **use PHP 8.4 + Laravel 13**. MariaDB 11.4. Cron Jobs available. LiteSpeed web server. Extensions all present except imagick (not needed). |
+| R9 | SSH | Host provides Terminal/SSH → deploy with releases folder + `php artisan migrate` over SSH (zip upload kept as backup method). |
 | R7 | Repository layout | Proposed: Laravel app in `production/` directory on `main` via PRs; demo stays at root. **Confirm in PR approval.** |
 
 ## Open — need Owner answer (defaults used until answered)
 
 | ID | Question | DEFAULT used in this spec |
 |---|---|---|
-| O2 | Terminal/SSH and Git Version Control available on the purchased host? | Assume no SSH (deploy prebuilt zip). |
 | O3 | Is a Thursday-night slot 13 (actually Friday 00:00) priced as weekday? | Day type follows the **operational date** → Thursday rate. |
 | O4 | Staff 2-month limit: calendar months or 60 days? | Calendar months from today's operational date. |
 | O5 | Can a slot be booked after it has started (walk-in)? | Yes, until the slot's end time. Past slots cannot be held. |
