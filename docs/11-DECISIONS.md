@@ -12,6 +12,10 @@
 | R6 | UI language | English. |
 | R8 | Hosting (reference host checked 2026-11-29, same type to be bought) | MultiPHP offers PHP 8.3 and 8.4; **use PHP 8.4 + Laravel 13**. MariaDB 11.4. Cron Jobs available. LiteSpeed web server. Extensions all present except imagick (not needed). |
 | R9 | SSH | Host provides Terminal/SSH → deploy with releases folder + `php artisan migrate` over SSH (zip upload kept as backup method). |
+| R10 | Live streaming | System starts the camera live (EZVIZ RTSP → Turf Stream Box → YouTube). Client agrees to an always-on box at the turf. |
+| R11 | Booked-customer viewing | Watch ID + password issued **only after full payment**; access limited to own slot; expires after slot. YouTube link leakage accepted. |
+| R12 | SMS | Second SMS allowed: one "fully paid" SMS carrying watch login. Max 2 SMS per booking. |
+| R13 | Public live | Public `/live` page only when Owner ticks Public Live. |
 | R7 | Repository layout | Proposed: Laravel app in `production/` directory on `main` via PRs; demo stays at root. **Confirm in PR approval.** |
 
 ## Open — need Owner answer (defaults used until answered)
@@ -32,5 +36,8 @@
 | O14 | Split payment in one retail sale | Not in release 1 — one method per sale. |
 | O15 | Scoreboard TV | TV opens a display link and follows phone controls by polling every 2 s. |
 | O16 | Thermal printer model | Generic 80 mm ESC/POS via browser print; tested on Owner's printer in Phase 7. |
+| O19 | Watch window grace | 10 min before slot start and 10 min after end (Owner setting). |
+| O20 | Public live with no booking in the slot | Live still shows on public page. |
+| O21 | EZVIZ model + turf upload speed | Must confirm RTSP works on the model; need ≥ 5 Mbps upload. |
 | O17 | SMS gateway provider | Not chosen. Provider adapter + "log only" driver until chosen. |
 | O18 | Money precision | Whole taka only (no paisa). |

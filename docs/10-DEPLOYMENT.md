@@ -44,9 +44,14 @@ Scheduler runs: SMS outbox every minute, expired hold cleanup every 5 min, daily
 ## 6a. Reference host results (2026-11-29)
 PHP 8.2 default, 8.3/8.4 selectable; MariaDB 11.4.14; cron present; LiteSpeed; memory_limit 128M, max_execution_time 30, upload_max_filesize 2M (raise to 64M in MultiPHP INI Editor for zip uploads); imagick missing (QR uses SVG/gd). Create the database with `utf8mb4_unicode_ci` explicitly (server default charset is latin1).
 
+## 6b. Turf Stream Box
+Always-on device at the turf (mini PC / Raspberry Pi 5 / old laptop) on the same network as the camera, wired Ethernet preferred, on a UPS. Installs `ffmpeg` plus the agent as a startup service. It needs the camera RTSP URL, the YouTube stream key and the device token. Turf internet needs ≥ 5 Mbps upload.
+
 ## 7. Known blockers to confirm
 | Blocker | Impact | Fallback |
 |---|---|---|
 | No cron | SMS retries and backups won't run | Different host or plan |
 | PHP < 8.3 only | Laravel 12, security support ends Feb 2027 | Ask host to enable 8.3+ |
 | No SSH | Slower releases | Zip upload procedure above |
+| Unlisted live won't embed on client channel | Booked-viewer page can't show video | Use public-but-rotated broadcasts, or a paid video service |
+| Camera RTSP off / unsupported | No feed | Enable in EZVIZ app or change camera |

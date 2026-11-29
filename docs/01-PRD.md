@@ -52,10 +52,12 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 ### 3.6 Entry
 - Entry authorized only when the booking is **fully paid**, not voided, and Staff presses **Authorize Entry**. A valid QR alone never authorizes entry.
 
-### 3.7 SMS
-- Exactly one confirmation SMS per booking, sent after the confirmation transaction commits. English.
-- Contains booking code, operational date, slot time, paid, due. No QR, no other SMS types.
-- Outbox with unique event key `booking.confirmed:{booking_id}`; retries never create a second successful send.
+### 3.7 SMS (updated 2026-11-29 — see 12-STREAMING §5)
+- Maximum **two** SMS per booking, English, sent after the transaction commits:
+  1. **Confirmation** — code, operational date, slot time, paid, due (plus watch login if already fully paid).
+  2. **Fully paid** — sent once, the first time due reaches 0 after confirmation; contains watch login.
+- No QR, no reminder, cancellation or other SMS.
+- Outbox with unique event keys `booking.confirmed:{id}` and `booking.fully_paid:{id}`; retries never create a second successful send.
 
 ### 3.8 Receipt and QR
 - 80 mm printable receipt with turf name, booking code, customer name/mobile, date, slot, price, discount, total, paid, due, method, QR.
@@ -92,11 +94,15 @@ Category, description, amount, method, date/time, entered by, optional reference
 ### 3.15 Scoreboard
 Team names, scores, timer (start, pause, resume, reset), fullscreen TV view. Owner and Staff operate. Not overlaid on stream.
 
-### 3.16 Streaming
-Owner pastes a YouTube Live URL → Start → public page embeds it → Stop → hidden. Server-controlled. No streaming server. Unlisted ≠ private; the site makes no privacy promise.
+### 3.16 Streaming (replaced 2026-11-29 — full detail in 12-STREAMING)
+- A Turf Stream Box sends the EZVIZ camera feed (RTSP) to YouTube Live. Owner starts/stops it from the system.
+- The system creates a separate Unlisted YouTube broadcast per booked slot and makes it Private when the slot ends.
+- Fully paid bookings get a Watch ID + password, valid from slot start −10 min to slot end +10 min.
+- Public `/live` page only when Owner ticks **Public Live**.
+- The site makes no promise that the YouTube link cannot be copied during a slot.
 
 ## 4. Out of scope for release 1
-Online customer booking, payment gateway, automatic refunds, reminder/cancellation SMS, retail returns, split retail payments, multi-turf UI, Bangla UI, scoreboard overlay on stream.
+Online customer booking, payment gateway, automatic refunds, reminder/cancellation SMS, fully hidden (non-YouTube) video, retail returns, split retail payments, multi-turf UI, Bangla UI, scoreboard overlay on stream.
 
 ## 5. Success criteria
 - Two staff on different phones can never both book the same slot.

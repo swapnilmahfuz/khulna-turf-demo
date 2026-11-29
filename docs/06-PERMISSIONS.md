@@ -33,8 +33,11 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Full financial reports + CSV | ✅ | ⚙ `reports.finance` | — | — |
 | Scoreboard control | ✅ | ✅ | — | — |
 | Scoreboard TV view | ✅ | ✅ | — | via display link |
-| Streaming start / stop / URL | ✅ | — | — | — |
-| Public live page | ✅ | ✅ | ✅ | ✅ |
+| Camera live on/off, Connect YouTube | ✅ | — | — | — |
+| Toggle Public Live | ✅ | — | — | — |
+| Public live page (when enabled) | ✅ | ✅ | ✅ | ✅ |
+| Watch own slot (Watch ID + password, fully paid only) | — | — | — | ✅ |
+| Reprint receipt with watch login | ✅ | ✅ | — | — |
 | Staff management | ✅ | — | — | — |
 | Settings | ✅ | — | — | — |
 | Audit history | ✅ | — | — | — |

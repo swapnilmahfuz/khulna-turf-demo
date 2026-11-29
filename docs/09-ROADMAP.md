@@ -7,11 +7,13 @@ One phase = one feature branch = one Pull Request. Owner approves each PR before
 | 0 | — | Repository audit | ✅ Done (00-PHASE-0-AUDIT) |
 | 1 | `docs/phase-1-spec-lock` | These 12 documents | Owner approves; open decisions answered or defaults accepted |
 | 1.5 | — | Hosting check: PHP version, MySQL/MariaDB version, cron, SSH/Composer, subdomain | Owner sends cPanel info or uploads probe file |
+| 1.6 | — | Streaming spike: test EZVIZ RTSP on the box, push to client channel, confirm Unlisted live embeds on a web page | Works on real hardware before Phase 6b |
 | 2 | `demo/phase-2-fixes` | Demo: positive advance, operational-date fix, 2-month limit, "On Hold" label, YouTube embed, smoke test in CI, Pages `paths-ignore` for `production/**` + `docs/**` | GitHub Pages still live |
 | 3 | `prod/phase-3-foundation` | Laravel skeleton in `production/`, auth, roles/permissions, all migrations, audit log, settings, OperationalClock, CI with MySQL | Login works; migrations run on MySQL 8 + MariaDB 10.6 |
 | 4 | `prod/phase-4-booking` | Calendar, prices, holds, confirmation, payments, refunds, voids, PIN, receipt, QR, entry, SMS outbox (log driver) | All booking + concurrency tests green |
 | 5 | `prod/phase-5-retail-finance` | POS, inventory, expenses, cash sessions, reconciliation, reports, CSV | Finance tests green |
-| 6 | `prod/phase-6-operations` | Staff management, maintenance, scoreboard + TV, streaming + public live page, audit screen | Role matrix tests green |
+| 6 | `prod/phase-6-operations` | Staff management, maintenance, scoreboard + TV, audit screen | Role matrix tests green |
+| 6b | `prod/phase-6b-streaming` | Stream Box agent + setup guide, YouTube connect, per-slot broadcasts, watch credentials, fully-paid SMS, public live toggle | Real test: camera → YouTube → booked viewer → link dies after slot |
 | 7 | `prod/phase-7-integrations` | Real SMS provider, 80 mm print tuning, scheduler jobs, backup scripts | Test SMS received; receipt printed on real printer |
 | 8 | `prod/phase-8-deploy` | cPanel deployment, security check, real-device tests, backup restore drill | Owner sign-off on live system |
 

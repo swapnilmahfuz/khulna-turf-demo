@@ -18,6 +18,7 @@ The GitHub Pages demo at the repository root is unchanged by these documents.
 | 09 | [Development Roadmap](09-ROADMAP.md) | Phases and deliverables |
 | 10 | [Deployment Plan](10-DEPLOYMENT.md) | cPanel setup, cron, backups |
 | 11 | [Decisions Log](11-DECISIONS.md) | Resolved and open Owner decisions |
+| 12 | [Live Streaming](12-STREAMING.md) | Camera → YouTube, booked-customer viewing, public live |
 
 ## Conventions used in all documents
 

@@ -64,7 +64,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 ## 5. SMS
 
-**sms_outbox** — `event_key` UNIQUE, `booking_id`, `to_mobile`, `body`, `status` ENUM(pending, sending, sent, retry, failed), `attempts`, `next_attempt_at`, `locked_until` NULL, `provider`, `provider_message_id` NULL, `last_error` NULL, `sent_at` NULL.
+**sms_outbox** — `event_key` UNIQUE (`booking.confirmed:{id}` or `booking.fully_paid:{id}`), `booking_id`, `to_mobile`, `body`, `status` ENUM(pending, sending, sent, retry, failed), `attempts`, `next_attempt_at`, `locked_until` NULL, `provider`, `provider_message_id` NULL, `last_error` NULL, `sent_at` NULL.
 
 ## 6. Retail
 
@@ -85,7 +85,8 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 ## 8. Operations
 
-**streaming_settings** — `turf_id` UNIQUE, `youtube_url`, `video_id`, `is_live`, `started_at` NULL, `stopped_at` NULL, `updated_by`.
+**streaming_settings** — `turf_id` UNIQUE, `camera_live` BOOL, `public_live_enabled` BOOL, `watch_grace_minutes` (default 10), `updated_by`.
+Streaming tables `stream_devices`, `stream_device_commands`, `youtube_connections`, `stream_broadcasts`, `watch_credentials`, `watch_logins` → see 12-STREAMING §7.
 **scoreboard_sessions** — `turf_id`, `team_a`, `team_b`, `score_a`, `score_b`, `timer_status` ENUM(stopped, running, paused), `timer_started_at` NULL, `elapsed_seconds` INT, `display_token` CHAR(32) UNIQUE, `updated_by`, `is_current`.
 
 ## 9. System

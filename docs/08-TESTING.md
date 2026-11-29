@@ -34,7 +34,7 @@ SQLite is **not** used for concurrency tests — it does not behave like InnoDB 
 | Cash | Formula with opening, inflows, expenses, refunds, removals; history kept; performer recorded |
 | Roles | Every route × every role matrix test generated from 06-PERMISSIONS |
 | Scoreboard | Start/pause/resume/reset elapsed math from timestamps |
-| Streaming | Only Owner can start/stop; `/api/live` hides embed when stopped; non-YouTube URL rejected |
+| Streaming | See 12-STREAMING §9 (credentials after full payment, window, fully-paid SMS once, per-slot isolation, broadcast end → Private, device token, public toggle) |
 | UI | 390×844 and 1440×900: no horizontal scroll, slot grid 2 / 4 columns, touch targets ≥ 44 px |
 | Recovery | Refresh mid-booking resumes own hold; retry after network error with same key is safe |
 
