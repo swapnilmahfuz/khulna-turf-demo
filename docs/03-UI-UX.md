@@ -44,8 +44,8 @@ Text label always shown (not colour alone). Status text ≥ 12 px. Phone: 2 card
 | 18 | Public Live View | Embedded player or "Not live right now" (only when Public Live on) |
 | 18b | Customer Watch Login + Watch Page | Watch ID + password; then player, or "Starts at 18:00" / "Session ended" |
 | 19 | Settings | Turf name, prices grid (weekday/weekend × 16 slots), SMS template preview, receipt footer |
-| 21 | Public Site (no login) | Top navigation **Slots · News · Live** (a LIVE badge when the stream is on), date picker today … +60 days, slot cards with time / status / price only, news cards (title, date, image, story), live player or "Not live right now"; works at 360 px — R24 |
-| 22 | Public Site manager (Owner) | Open public site, public-live state, news list with New post / Edit / Hide / Show |
+| 21 | Public Site (no login, night-match football look, R25) | Logo header, top navigation **Slots · News · Live** (a LIVE badge when the stream is on), date picker today … +60 days, slot cards with time / status / price only, news cards (title, date, image, story), live player or "Not live right now"; works at 360 px — R24 |
+| 22 | Public Site manager (Owner) | Open public site, public-live state, **phone number for Call to book**, news list with New post / Edit / Hide / Show |
 | 20 | Audit History | Filter by user/action/date, before/after diff |
 
 ## 5. Components

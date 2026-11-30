@@ -343,3 +343,23 @@ export function publicStream(state){
   let id=null;try{id=parseStreamUrl(state.stream).id;}catch{}
   return id?{live:true,embed:embedUrl(id)}:{live:false,embed:null};
 }
+
+/**
+ * Phone number shown on the public site's "Call to book" button. The Owner sets it (nothing is invented).
+ * Digits, spaces, + ( ) - only; 6–20 characters. Empty = no number shown.
+ */
+export function setContactPhone(state,{phone,role}){
+  if(role!=='Owner')throw Error('Only the Owner can change the phone number.');
+  const p=String(phone??'').trim();
+  if(p&&!/^[+0-9][0-9 +()-]{5,19}$/.test(p))throw Error('Enter a phone number with digits only (6 to 20 characters), for example 01712345678.');
+  state.contactPhone=p;return p;
+}
+/** The number as the public sees it, plus a dialable form for a tel: link; null when none is set. */
+export function publicContact(state){
+  const p=String(state.contactPhone||'').trim();
+  return p?{phone:p,tel:p.replace(/[^+0-9]/g,'')}:null;
+}
+/** The next free slots of today (not ended, not booked) for the Live page side list, max n. */
+export function nextFreeSlots(state,now=Date.now(),n=3){
+  return publicSlots(state,calendarDate(now),now).filter(x=>x.status==='Available').slice(0,n);
+}

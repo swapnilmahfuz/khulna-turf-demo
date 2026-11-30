@@ -105,6 +105,7 @@ Team names, scores, timer (start, pause, resume, reset), fullscreen TV view. Own
 - **Slots:** pick a date from today up to **60 days ahead** (the same window as Staff). Each of the 16 slots shows only its time, **status** and **list price**. Status: Available, Booked (a held slot also shows Booked), Unavailable (maintenance), Ended. The public NEVER sees customer names, mobiles, booking codes or any customer's payment amounts. Customers still book by phone or in person (no online booking, §4).
 - **News / stories:** the Owner writes posts (title up to 100 characters, story up to 2000, optional https image link), edits them, and can hide or show them again. Posts are never deleted. The public sees published posts only, newest first. Only the Owner can write.
 - **Live:** the public sees the video only when the stream is running AND the Owner ticked Public Live (§3.16). Otherwise it says "Not live right now" and the stream link is never sent to the public.
+- **Look and contact (R25):** a football-field, night-match design with the Khulna Turf logo; slots grouped by time of day with ended slots folded away; a "Call to book" button that shows the phone number the Owner entered (none set: "Call or visit the turf"). Motion is decorative and switched off for visitors who prefer reduced motion.
 
 ## 4. Out of scope for release 1
 Online customer booking, payment gateway, automatic refunds, reminder/cancellation SMS, fully hidden (non-YouTube) video, retail returns, split retail payments, multi-turf UI, Bangla UI, scoreboard overlay on stream.

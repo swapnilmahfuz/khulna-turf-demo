@@ -94,7 +94,7 @@ Streaming tables `stream_devices`, `stream_device_commands`, `youtube_connection
 ## 9. System
 
 **audit_logs** — `user_id` NULL, `action` (e.g. `booking.void`), `subject_type`, `subject_id`, `before` JSON NULL, `after` JSON NULL, `ip`, `user_agent`, `created_at`. Index (subject_type, subject_id), (user_id, created_at), (action, created_at). Append-only.
-**system_settings** — `turf_id` NULL, `key`, `value` JSON; UNIQUE(turf_id, key). E.g. `staff_advance_months=2`, `hold_minutes=5`, `receipt_footer`.
+**system_settings** — `turf_id` NULL, `key`, `value` JSON; UNIQUE(turf_id, key). E.g. `staff_advance_days=60`, `hold_minutes=5`, `receipt_footer`, `contact_phone` (shown on the public site, R25).
 Plus Laravel defaults: `sessions`, `cache`, `jobs`, `failed_jobs`, `password_reset_tokens`.
 
 ## 10. Derived values (never stored as truth)

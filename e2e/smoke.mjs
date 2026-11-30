@@ -268,8 +268,8 @@ const openStaff=async()=>{await pb.goto(BASE+'#');await pb.reload();};
 await openPublic();
 assert.equal(await pb.locator('aside').count(),0);assert.equal(await pb.locator('nav [data-tab]').count(),0); // no workspace shell, no staff navigation
 assert.equal(await pb.locator('[data-pub-slot]').count(),16);assert.equal(await pb.locator('#pub-date').inputValue(),'2026-12-01');assert.equal(await pb.locator('#pub-date').getAttribute('min'),'2026-12-01');assert.equal(await pb.locator('#pub-date').getAttribute('max'),'2027-01-30');
-assert.match(await pb.locator('[data-pub-slot="0"]').innerText(),/Available[\s\S]*00:00 – 01:30[\s\S]*৳1,800/);assert.match(await pb.locator('[data-pub-slot="12"]').innerText(),/18:00 – 19:30[\s\S]*৳2,200/); // evening premium
-assert.deepEqual(await pb.locator('.public-nav a').allInnerTexts(),['Slots','News','Live']);
+assert.match(await pb.locator('[data-pub-slot="0"]').innerText(),/available[\s\S]*00:00[\s\S]*to 01:30[\s\S]*৳1,800/i);assert.match(await pb.locator('[data-pub-slot="12"]').innerText(),/18:00[\s\S]*to 19:30[\s\S]*৳2,200/); // evening premium
+assert.deepEqual((await pb.locator('.public-nav a').allInnerTexts()).map(t=>t.trim().toLowerCase()),['slots','news','live']);
 await pb.locator('.public-nav a',{hasText:'News'}).click();await pb.getByText('No news yet').waitFor();
 await pb.locator('.public-nav a',{hasText:'Live'}).click();await pb.getByText('Not live right now').waitFor();assert.equal(await pb.locator('iframe').count(),0);
 // staff creates data: a booking, a maintenance block and a hold
@@ -279,11 +279,11 @@ await pb.locator('[data-slot="10"]').click();await pb.getByRole('button',{name:'
 await pb.evaluate(()=>{const s=JSON.parse(localStorage.getItem('khulna-turf-v2'));s.holds=[{date:'2026-12-01',slot:11,until:Date.now()+240000,token:'x'}];localStorage.setItem('khulna-turf-v2',JSON.stringify(s));});
 assert.equal(await pb.locator('a.public-link').getAttribute('href'),'#/public');assert.equal(await pb.locator('a.public-link').getAttribute('target'),'_blank');
 await openPublic();
-const ps=async i=>pb.locator(`[data-pub-slot="${i}"] b`).innerText();
-assert.equal(await ps(9),'Booked');assert.equal(await ps(10),'Unavailable');assert.equal(await ps(11),'Booked');assert.equal(await ps(8),'Available');assert.equal(await ps(12),'Available');
+const ps=async i=>(await pb.locator(`[data-pub-slot="${i}"] b`).innerText()).trim().toLowerCase();
+assert.equal(await ps(9),'booked');assert.equal(await ps(10),'unavailable');assert.equal(await ps(11),'booked');assert.equal(await ps(8),'available');assert.equal(await ps(12),'available');
 const pubText=await pb.locator('body').innerText();for(const secret of ['Secret Team','01812345670','KT-','৳400','advance','Due'])assert.ok(!pubText.includes(secret),'public page leaks: '+secret);
 const pubHtml=await pb.content();assert.ok(!pubHtml.includes('Secret Team')&&!pubHtml.includes('01812345670'));
-await pb.locator('#pub-date').fill('2027-01-30');await pb.locator('#pub-date').dispatchEvent('change');assert.equal(await pb.locator('#pub-date').inputValue(),'2027-01-30');assert.equal(await pb.locator('[data-pub-slot="9"] b').innerText(),'Available');
+await pb.locator('#pub-date').fill('2027-01-30');await pb.locator('#pub-date').dispatchEvent('change');assert.equal(await pb.locator('#pub-date').inputValue(),'2027-01-30');assert.equal((await pb.locator('[data-pub-slot="9"] b').innerText()).toLowerCase(),'available');
 await pb.locator('#pub-date').fill('2027-02-15');await pb.locator('#pub-date').dispatchEvent('change');assert.equal(await pb.locator('#pub-date').inputValue(),'2027-01-30'); // beyond 60 days is clamped
 await pb.locator('a.public-staff').click();await pb.locator('nav [data-tab="Overview"]').waitFor(); // link back to the staff workspace
 // Owner writes news; validation; hide / show; escaping
@@ -294,12 +294,12 @@ await pb.locator('#news-form [name=image]').fill('https://example.invalid/a.png'
 await pb.locator('#new-news').click();await pb.locator('#news-form [name=title]').fill('Second story');await pb.locator('#news-form [name=body]').fill('Floodlights are now brighter.');await pb.locator('#news-form').getByRole('button',{name:'Publish post'}).click();await pb.getByText('Post published on the public site').waitFor();
 await pb.locator('tbody tr',{hasText:'Grand opening'}).locator('[data-news-toggle]').click();await pb.getByText('Post hidden from the public').waitFor();assert.match(await pb.locator('tbody tr',{hasText:'Grand opening'}).innerText(),/Hidden/);
 await openPublic('#/public/news');
-assert.equal(await pb.locator('.news-card').count(),1);assert.match(await pb.locator('.news-card').innerText(),/Second story/);assert.doesNotMatch(await pb.locator('body').innerText(),/Grand opening/); // hidden post is not public
+assert.equal(await pb.locator('.news-card').count(),1);assert.match(await pb.locator('.news-card').innerText(),/second story/i);assert.doesNotMatch(await pb.locator('body').innerText(),/grand opening/i); // hidden post is not public
 // show it again: newest first, text escaped, image https only
 await openStaff();await pb.locator('nav [data-tab="Public site"]').click();await pb.locator('tbody tr',{hasText:'Grand opening'}).locator('[data-news-toggle]').click();await pb.getByText('Post is public again').waitFor();
 await pb.locator('tbody tr',{hasText:'Second story'}).locator('[data-news-edit]').click();await pb.locator('#news-form [name=title]').fill('Second story (updated)');await pb.locator('#news-form').getByRole('button',{name:'Save changes'}).click();await pb.getByText('Post updated').waitFor();
 await openPublic('#/public/news');
-assert.deepEqual(await pb.locator('.news-card h3').allInnerTexts(),['Second story (updated)','Grand opening <img src=x onerror="window.__xss=1">']);assert.equal(await pb.locator('#pwned, .news-card h3 img').count(),0);assert.equal(await pb.evaluate(()=>window.__xss),undefined);
+assert.deepEqual((await pb.locator('.news-card h3').allInnerTexts()).map(t=>t.toLowerCase()),['second story (updated)','grand opening <img src=x onerror="window.__xss=1">']);assert.equal(await pb.locator('#pwned, .news-card h3 img').count(),0);assert.equal(await pb.evaluate(()=>window.__xss),undefined);
 assert.equal(await pb.locator('.news-img').count(),1);assert.equal(await pb.locator('.news-img').getAttribute('src'),'https://example.invalid/a.png');assert.match(await pb.locator('.news-card').nth(1).innerText(),/Come and play!\s*Second line/);
 // Staff cannot edit news
 await openStaff();await pb.locator('#role').selectOption('Staff');await pb.locator('nav [data-tab="Public site"]').click();assert.equal(await pb.locator('#new-news').count(),0);assert.equal(await pb.locator('[data-news-edit]').count(),0);await pb.getByText('Only the Owner can write or change news.').waitFor();
@@ -309,13 +309,46 @@ await pb.locator('[name=url]').fill('https://www.youtube.com/watch?v=jfKfPfyJRdk
 await openPublic('#/public/live');await pb.getByText('Not live right now').waitFor();assert.equal(await pb.locator('iframe').count(),0);assert.ok(!(await pb.content()).includes('jfKfPfyJRdk')); // running but not allowed: nothing leaks
 await openStaff();await pb.locator('nav [data-tab="Live studio"]').click();await pb.locator('#role').selectOption('Staff');assert.equal(await pb.locator('#public-live-toggle').count(),0);await pb.locator('#role').selectOption('Owner');
 await pb.locator('#public-live-toggle').click();await pb.getByText('The public can now watch the live stream').waitFor();assert.equal(await pb.locator('#public-live-state').innerText(),'ON');
-await openPublic('#/public/live');assert.equal(await pb.locator('iframe.stream-embed').getAttribute('src'),'https://www.youtube-nocookie.com/embed/jfKfPfyJRdk');assert.match(await pb.locator('.public-nav').innerText(),/LIVE/);
-await pb.locator('.public-nav a',{hasText:'Slots'}).click();assert.match(await pb.locator('.public-nav').innerText(),/LIVE/); // live badge shows on every public page
+await openPublic('#/public/live');assert.equal(await pb.locator('iframe.stream-embed').getAttribute('src'),'https://www.youtube-nocookie.com/embed/jfKfPfyJRdk');assert.equal(await pb.locator('.public-nav .live-tag').count(),1);
+await pb.locator('.public-nav a',{hasText:'Slots'}).click();assert.equal(await pb.locator('.public-nav .live-tag').count(),1); // live badge shows on every public page
 await openStaff();await pb.locator('nav [data-tab="Live studio"]').click();await pb.locator('#stop-stream').click();await pb.getByText('○ OFFLINE').waitFor();
-await openPublic('#/public/live');await pb.getByText('Not live right now').waitFor();assert.equal(await pb.locator('iframe').count(),0);assert.equal(await pb.locator('.public-nav').innerText().then(t=>/LIVE/.test(t)),false);
+await openPublic('#/public/live');await pb.getByText('Not live right now').waitFor();assert.equal(await pb.locator('iframe').count(),0);assert.equal(await pb.locator('.public-nav .live-tag').count(),0);
 // phone width: no sideways scroll on any public page
 await pb.setViewportSize({width:390,height:844});
 for(const h of ['#/public','#/public/news','#/public/live']){await pb.goto(BASE+h);await pb.reload();assert.equal(await pb.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow on '+h);}
 await pb.goto(BASE+'#/public');await pb.reload();assert.equal(await pb.locator('[data-pub-slot]').count(),16);
 
-assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, regular-day dates + ended slots + migration, staff 60-day limit, POS stock + escaping, daily cash check + daily report, YouTube embed, streaming role controls, public site (slots without private data, news, live only when allowed), mobile overflow; no JS errors');await browser.close();
+// ───── Public site look: logo, legend photo, dates, phone number, read more, folded ended slots, reduced motion ─────
+await pb.setViewportSize({width:1280,height:900});await openPublic();
+const loaded=async sel=>pb.locator(sel).evaluate(i=>i.complete&&i.naturalWidth>0);
+assert.equal(await loaded('.pub-brand img'),true);assert.equal(await loaded('.pub-legend img'),true);assert.equal(await pb.locator('.pub-legend img').getAttribute('alt'),'A legend of Bangladesh football');
+assert.equal(await pb.locator('.pub-ticker').count(),1);assert.equal(await pb.locator('[data-pub-day]').count(),7);
+await pb.waitForFunction(()=>document.querySelector('.pub-stats em')?.textContent==='13',null,{polling:100,timeout:8000}); // count-up ends on the real number (16 slots minus the booked, blocked and held ones)
+await pb.locator('[data-pub-day]').nth(2).click();assert.equal(await pb.locator('#pub-date').inputValue(),'2026-12-03');assert.match(await pb.locator('.pub-h2').innerText(),/thursday, 3 december 2026/i);assert.equal(await pb.locator('[data-pub-day].on').count(),1);
+// the "Call to book" button shows the number only after the Owner sets it
+assert.match(await pb.locator('.pub-cta .pub-btn').innerText(),/call or visit the turf/i);assert.equal(await pb.locator('a[href^="tel:"]').count(),0);
+await openStaff();await pb.locator('nav [data-tab="Public site"]').click();
+await pb.locator('#phone-form [name=phone]').fill('abc');await pb.locator('#phone-form').evaluate(f=>f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})));await pb.getByText(/digits only/).waitFor();
+await pb.locator('#phone-form [name=phone]').fill('01712-345 678');await pb.locator('#phone-form').getByRole('button',{name:'Save number'}).click();await pb.getByText('Phone number saved').waitFor();
+await pb.locator('#role').selectOption('Staff');assert.equal(await pb.locator('#phone-form').count(),0);await pb.locator('#role').selectOption('Owner');
+await openPublic();assert.equal(await pb.locator('a[href="tel:01712345678"]').count(),1);assert.match(await pb.locator('.pub-cta .pub-btn').innerText(),/call 01712-345 678/i);
+// a long story folds behind "Read more"
+await openStaff();await pb.locator('nav [data-tab="Public site"]').click();await pb.locator('#new-news').click();await pb.locator('#news-form [name=title]').fill('A long story');
+await pb.locator('#news-form [name=body]').fill('Line one of a long story. '.repeat(14)+'THE-END-MARK');await pb.locator('#news-form').getByRole('button',{name:'Publish post'}).click();await pb.getByText('Post published on the public site').waitFor();
+await openPublic('#/public/news');const lc=pb.locator('.news-card',{hasText:/a long story/i});assert.equal(await lc.locator('details.news-det').count(),1);assert.equal(await lc.locator('.news-full').isVisible(),false);
+await lc.locator('summary').click();assert.equal(await lc.locator('.news-full').isVisible(),true);assert.ok((await lc.locator('.news-full').innerText()).includes('THE-END-MARK'));
+assert.match(await pb.locator('.news-card.is-feature').innerText(),/latest/i); // the newest post is the featured card
+// at 03:00 the first two slots have ended: they are folded away, the rest stay in front
+const pl=await newPage('2026-12-01T21:00:00Z',{width:1280,height:900});await pl.goto(BASE+'#/public');await pl.reload();
+assert.equal(await pl.locator('[data-pub-slot]').count(),16);assert.equal(await pl.locator('details.pub-ended').count(),1);assert.equal(await pl.locator('details.pub-ended').evaluate(d=>d.open),false);assert.match(await pl.locator('.pub-ended summary').innerText(),/2 slots ended/i);
+assert.equal(await pl.locator('.pub-grid:not(.pub-ended .pub-grid) .ps.ended').count(),0);assert.equal(await pl.locator('[data-pub-slot="0"]').isVisible(),false);
+await pl.locator('.pub-ended summary').click();assert.equal(await pl.locator('[data-pub-slot="0"]').isVisible(),true);
+// visitors who asked for less motion get none
+const rmCtx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'});const rm=await rmCtx.newPage();rm.on('pageerror',e=>errors.push(e.message));await rm.goto(BASE+'#/public');
+assert.equal(await rm.locator('.pub-legend').evaluate(e=>getComputedStyle(e).animationName),'none');assert.equal(await rm.locator('.pub-ticker .track').evaluate(e=>getComputedStyle(e).animationName),'none');
+const mo=await browser.newContext({viewport:{width:1280,height:900}});const mp=await mo.newPage();await mp.goto(BASE+'#/public');
+assert.notEqual(await mp.locator('.pub-legend').evaluate(e=>getComputedStyle(e).animationName),'none'); // and everyone else gets the dynamic touch
+// the workspace shows the logo too
+const wk=await newPage(START);await wk.goto(BASE);assert.equal(await wk.locator('aside .brandlogo').evaluate(i=>i.complete&&i.naturalWidth>0),true);
+
+assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, regular-day dates + ended slots + migration, staff 60-day limit, POS stock + escaping, daily cash check + daily report, YouTube embed, streaming role controls, public site (slots without private data, news, live only when allowed, logo + legend photo, phone number, motion), mobile overflow; no JS errors');await browser.close();

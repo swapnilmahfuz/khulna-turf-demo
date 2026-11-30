@@ -65,3 +65,23 @@ test('public live: shown only when the stream runs AND the Owner allowed it; nev
   assert.deepEqual(publicStream({}),{live:false,embed:null});
   assert.ok(!JSON.stringify(publicStream(st)).includes('watch?v='));
 });
+
+import {setContactPhone,publicContact,nextFreeSlots} from '../domain.js';
+test('contact phone: Owner only, validated, shown to the public as given with a dialable form; empty = none',()=>{
+  const st=base();
+  assert.equal(publicContact(st),null);
+  assert.throws(()=>setContactPhone(st,{phone:'01712345678',role:'Staff'}),/Only the Owner/);
+  for(const bad of ['abc','12','<script>','01712345678; DROP','0171234567890123456789'])assert.throws(()=>setContactPhone(st,{phone:bad,role:'Owner'}),/digits only/,bad);
+  assert.equal(st.contactPhone,undefined);
+  assert.equal(setContactPhone(st,{phone:' 01712-345 678 ',role:'Owner'}),'01712-345 678');
+  assert.deepEqual(publicContact(st),{phone:'01712-345 678',tel:'01712345678'});
+  assert.deepEqual(publicContact({contactPhone:'+880 1712 345678'}),{phone:'+880 1712 345678',tel:'+8801712345678'});
+  setContactPhone(st,{phone:'',role:'Owner'});assert.equal(publicContact(st),null);
+});
+test('next free slots for the Live page: today only, not ended, not booked, blocked or held',()=>{
+  const st=base(); // booked 14, held 13, blocked 11, voided 15 is free; now = 10:00
+  const r=nextFreeSlots(st,NOW,3);
+  assert.deepEqual(r.map(x=>x.id),[6,7,8]);                       // 09:00–10:30 still running, then 10:30 and 12:00
+  assert.deepEqual(nextFreeSlots(st,NOW,20).map(x=>x.id),[6,7,8,9,10,12,15]);
+  assert.ok(r.every(x=>x.status==='Available')&&JSON.stringify(r).indexOf('Secret')<0);
+});
