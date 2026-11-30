@@ -53,7 +53,7 @@ assert.equal(await page.locator('.cart-row b').innerText(),'<img src=x id=pwned 
 await page.locator('[data-remove="1"]').click();
 await page.evaluate(()=>{let s=JSON.parse(localStorage.getItem('khulna-turf-v2'));s.products[0].name='Club jersey';localStorage.setItem('khulna-turf-v2',JSON.stringify(s));});await page.reload();
 await page.locator('nav [data-tab="Retail POS"]').click();await page.locator('[data-product="1"]').click();await page.locator('#pos-method').selectOption('bKash');await page.locator('#checkout').click();await page.getByText('Thank you!').waitFor();await page.getByRole('button',{name:'Close dialog'}).click();assert.match(await page.locator('[data-product="1"]').innerText(),/23 in stock/);
-await page.locator('nav [data-tab="Expenses"]').click();await page.locator('#add-expense').click();await page.locator('[name=name]').fill('Pitch cleaning');await page.locator('[name=amount]').fill('100');await page.getByRole('button',{name:'Save expense',exact:true}).click();await page.locator('[name=counted]').fill('400');await page.getByRole('button',{name:'Save cash count'}).click();await page.getByText('variance ৳0').waitFor();
+await page.locator('nav [data-tab="Expenses"]').click();await page.locator('#add-expense').click();await page.locator('[name=name]').fill('Pitch cleaning');await page.locator('[name=amount]').fill('100');await page.getByRole('button',{name:'Save expense',exact:true}).click();assert.match(await page.locator('tbody').innerText(),/Pitch cleaning/);
 
 // Fix 5: live stream embeds youtube-nocookie.com; stop removes it
 await page.locator('nav [data-tab="Live studio"]').click();assert.equal(await page.locator('iframe').count(),0);
@@ -122,9 +122,75 @@ const rows=v.locator('tbody tr');assert.match(await rows.nth(0).innerText(),/No 
 await v.locator('tbody [data-receipt]').nth(0).click();await v.getByText('Booking voided.').waitFor();assert.match(await v.locator('.dialog').innerText(),/No refund · paid amount kept/);await v.getByRole('button',{name:'Close dialog'}).click();
 await v.locator('tbody [data-receipt]').nth(1).click();await v.getByText('Booking voided.').waitFor();assert.match(await v.locator('.dialog').innerText(),/Refunded ৳150 \(bKash · TX-9001\)/);await v.getByRole('button',{name:'⌂ Home'}).click();await v.getByText('00',{exact:true}).first().waitFor();
 // no Refund category in Expenses; only the cash refund lowers expected cash (cash received 1200 − 400)
-await v.locator('nav [data-tab="Expenses"]').click();assert.equal(await v.locator('.cart-total strong').innerText(),'৳800');await v.locator('#add-expense').click();assert.equal(await v.locator('#exp-cat').count(),0);await v.getByRole('button',{name:'Close dialog'}).click();
+await v.locator('nav [data-tab="Daily cash"]').click();assert.equal(await v.locator('#cash-expected').innerText(),'৳800');await v.locator('nav [data-tab="Expenses"]').click();await v.locator('#add-expense').click();assert.equal(await v.locator('#exp-cat').count(),0);await v.getByRole('button',{name:'Close dialog'}).click();
 // Reports: collected = refunded + kept, refunds are not an expense
 await v.locator('nav [data-tab="Reports"]').click();await v.getByText('Collected ৳1,200 · Refunded ৳550 · Kept ৳650.',{exact:false}).waitFor();assert.equal(await v.locator('.stat:has(span:text-is("Expenses")) strong').innerText(),'৳0');
+
+// Daily cash check + daily report
+const cc=await newPage(START);
+await cc.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={name:d.files[0].name,type:d.files[0].type,size:d.files[0].size,text:d.text};};window.print=()=>{window.__printed=(window.__printed||0)+1;};});
+await cc.goto(BASE);
+// a booking (৳500 cash advance), a cash shop sale (৳120), a bKash shop sale and a cash expense (৳100) on 1 Dec
+await cc.locator('nav [data-tab="Bookings"]').click();await cc.locator('[data-slot="9"]').click();await cc.locator('[name=name]').fill('Cash Team');await cc.locator('[name=mobile]').fill('01712345670');await cc.locator('[name=advance]').fill('500');await cc.getByRole('button',{name:'Confirm booking'}).click();await cc.getByRole('button',{name:'Close dialog'}).click();
+await cc.locator('nav [data-tab="Retail POS"]').click();await cc.locator('[data-product="6"]').click();await cc.locator('#pos-method').selectOption('Cash');await cc.locator('#checkout').click();await cc.getByText('Thank you!').waitFor();await cc.getByRole('button',{name:'Close dialog'}).click();
+await cc.locator('[data-product="4"]').click();await cc.locator('#pos-method').selectOption('bKash');await cc.locator('#checkout').click();await cc.getByText('Thank you!').waitFor();await cc.getByRole('button',{name:'Close dialog'}).click();
+await cc.locator('nav [data-tab="Expenses"]').click();await cc.locator('#add-expense').click();await cc.locator('[name=name]').fill('Cleaning');await cc.locator('[name=amount]').fill('100');await cc.getByRole('button',{name:'Save expense',exact:true}).click();
+assert.equal(await cc.locator('.panel h3', {hasText:'Cash reconciliation'}).count(),0); // the old all-time panel is gone from Expenses
+await cc.locator('nav [data-tab="Daily cash"]').click();
+assert.equal(await cc.locator('#cash-date').inputValue(),'2026-12-01');assert.equal(await cc.locator('#cash-date').getAttribute('max'),'2026-12-01');
+assert.equal(await cc.locator('#cash-opening').innerText(),'৳0');
+assert.equal(await cc.locator('#cash-expected').innerText(),'৳520'); // 0 + (500 cash booking + 120 cash shop) − 100 cash expense; the ৳250 bKash sale is not in the drawer
+assert.match(await cc.locator('body').innerText(),/Not in the drawer \(digital\): bKash ৳250/);
+assert.match(await cc.locator('#cash-verdict').innerText(),/Mismatch · Short −৳520/); // nothing counted yet: far beyond ±৳100
+assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict mismatch');
+// count: 1×৳500 + 1×৳20 = ৳520 → Match
+await cc.locator('[name=d500]').fill('1');await cc.locator('[name=d20]').fill('1');
+assert.equal(await cc.locator('#line500').innerText(),'৳500');assert.equal(await cc.locator('#cash-counted').innerText(),'৳520');assert.match(await cc.locator('#cash-verdict').innerText(),/Match/);assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict match');
+// tolerance: within ±৳100 is orange, more is red
+await cc.locator('[name=others]').fill('30');assert.equal(await cc.locator('#cash-counted').innerText(),'৳550');assert.match(await cc.locator('#cash-verdict').innerText(),/Within tolerance \(±৳100\) · Over \+৳30/);assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict tolerance');
+await cc.locator('[name=others]').fill('100');assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict tolerance'); // exactly +100 is still tolerance
+await cc.locator('[name=others]').fill('101');assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict mismatch');assert.match(await cc.locator('#cash-verdict').innerText(),/Mismatch · Over \+৳101/);
+await cc.locator('[name=d500]').fill('0');await cc.locator('[name=others]').fill('450');assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict tolerance');assert.match(await cc.locator('#cash-verdict').innerText(),/Short −৳50/); // 20 + 450 = 470 vs 520
+await cc.locator('[name=d500]').fill('1');await cc.locator('[name=others]').fill('');
+await cc.locator('[name=d500]').fill('-1');assert.match(await cc.locator('#cash-error').innerText(),/whole number/);
+await cc.locator('[name=d500]').fill('1');await cc.locator('[name=others]').fill('');
+await cc.locator('#save-cash').click();await cc.getByText('Cash check saved · Match').waitFor();
+assert.match(await cc.locator('body').innerText(),/Last saved .* by Owner: counted ৳520, Match/);assert.equal(await cc.locator('#save-cash').innerText(),'Update cash check');
+assert.equal(await cc.locator('[name=d500]').inputValue(),'1'); // the saved count is shown again
+// Owner-only manual adjustment: ৳200 to savings lowers expected cash, so the drawer is now over
+await cc.locator('#move-form [name=amount]').fill('200');await cc.locator('#move-form [name=reason]').fill('Savings');await cc.locator('#move-form').getByRole('button',{name:'Add adjustment'}).click();await cc.getByText('Adjustment added').waitFor();
+assert.equal(await cc.locator('#cash-expected').innerText(),'৳320');assert.match(await cc.locator('#cash-verdict').innerText(),/Mismatch · Over \+৳200/);
+// Staff can do exactly the same: adjust the drawer (here +৳50 float) and count
+await cc.locator('#role').selectOption('Staff');assert.equal(await cc.locator('#move-form').count(),1);assert.equal(await cc.locator('#opening-form').count(),1);
+await cc.locator('#move-form [name=type]').selectOption('added');await cc.locator('#move-form [name=amount]').fill('50');await cc.locator('#move-form [name=reason]').fill('Float');await cc.locator('#move-form').getByRole('button',{name:'Add adjustment'}).click();await cc.getByText('Adjustment added').waitFor();
+assert.equal(await cc.locator('#cash-expected').innerText(),'৳370');assert.match(await cc.locator('body').innerText(),/Added[\s\S]*Staff/);
+await cc.locator('[name=d500]').fill('0');await cc.locator('[name=d200]').fill('1');await cc.locator('[name=d100]').fill('1');await cc.locator('[name=d50]').fill('1');await cc.locator('[name=d20]').fill('1');assert.equal(await cc.locator('#cash-counted').innerText(),'৳370');
+await cc.locator('#save-cash').click();await cc.getByText('Cash check saved · Match').waitFor();assert.match(await cc.locator('body').innerText(),/by Staff: counted ৳370, Match/);assert.match(await cc.locator('body').innerText(),/Earlier counts for this day/);
+// Generate daily report
+assert.equal(await cc.locator('#view-report').count(),0);assert.match(await cc.locator('#report-info').innerText(),/No report generated yet/); // nothing saved before the first run
+await cc.getByRole('button',{name:'Generate daily report'}).click();await cc.getByText('Tuesday, 1 December 2026').waitFor();assert.doesNotMatch(await cc.locator('#report-meta').innerText(),/times/);
+const rp=await cc.locator('.dialog').innerText();
+for(const t of ['Booking sales value','৳1,800 · 1 booking','Booking collections (received today)','Booking outstanding','Retail sales','৳370 · 2 sales','Digital (not in the drawer)','bKash','Expected cash','৳370','Counted cash','Match ✓','Checked by','Staff','Expenses paid today','Cleaning','Total paid today','Cash update','Previous day closing','Today actual closing'])assert.ok(rp.toLowerCase().includes(t.toLowerCase()),'report missing: '+t);
+for(const n of ['Close dialog','Share image','Download image','Print report','← Back to daily cash','⌂ Home'])assert.equal(await cc.locator('.dialog').getByRole('button',{name:n,exact:true}).isVisible(),true,n);
+const rdl=cc.waitForEvent('download');await cc.getByRole('button',{name:'Download image'}).click();assert.equal((await rdl).suggestedFilename(),'daily-report-2026-12-01.png');
+await cc.getByRole('button',{name:'Share image'}).click();await cc.waitForFunction(()=>window.__shared);const rs=await cc.evaluate(()=>window.__shared);assert.equal(rs.type,'image/png');assert.ok(rs.size>8000);assert.match(rs.text,/Expected cash ৳370 · Counted ৳370 \(Match\)/);
+await cc.getByRole('button',{name:'Print report'}).click();assert.equal(await cc.evaluate(()=>window.__printed),1);
+await cc.getByRole('button',{name:'← Back to daily cash'}).click();assert.equal(await cc.locator('.dialog').count(),0);assert.equal(await cc.locator('#cash-date').count(),1);
+const ccs=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(ccs.cashChecks.length,2);assert.equal(ccs.cashMoves.length,2);assert.deepEqual(ccs.cashMoves.map(m=>[m.by,m.type,m.amount]),[['Owner','removed',200],['Staff','added',50]]);assert.deepEqual(ccs.cashChecks.map(c=>[c.by,c.counted,c.expected,c.verdict]),[['Owner',520,520,'Match'],['Staff',370,370,'Match']]);
+// The report can be generated many times a day; the LAST one is kept for that date and can be reopened
+assert.equal(await cc.locator('#view-report').isVisible(),true);assert.match(await cc.locator('#report-info').innerText(),/Last report for this day: generated \d\d:\d\d by Staff/);assert.doesNotMatch(await cc.locator('#report-info').innerText(),/changed/);
+await cc.locator('#move-form [name=type]').selectOption('added');await cc.locator('#move-form [name=amount]').fill('10');await cc.locator('#move-form [name=reason]').fill('Tip');await cc.locator('#move-form').getByRole('button',{name:'Add adjustment'}).click();await cc.getByText('Adjustment added').waitFor();
+assert.match(await cc.locator('#report-info').innerText(),/Figures have changed since/);
+await cc.locator('#view-report').click();await cc.locator('#report-meta').waitFor();                                     // opens the SAVED report, not a new one
+assert.ok((await cc.locator('.dialog').innerText()).includes('৳370'));assert.ok(!(await cc.locator('.dialog').innerText()).includes('৳380'));assert.equal(await cc.locator('#report-outdated').isVisible(),true);assert.doesNotMatch(await cc.locator('#report-meta').innerText(),/times/);
+await cc.getByRole('button',{name:'Generate again'}).click();await cc.waitForFunction(()=>/generated 2 times, this is the latest/.test(document.querySelector('#report-meta')?.textContent||''));
+assert.ok((await cc.locator('.dialog').innerText()).includes('৳380'));assert.equal(await cc.locator('#report-outdated').count(),0);   // regenerated: new figures, replaces the old one
+await cc.getByRole('button',{name:'← Back to daily cash'}).click();assert.match(await cc.locator('#report-info').innerText(),/generated 2 times; this is the latest/);assert.doesNotMatch(await cc.locator('#report-info').innerText(),/changed/);
+await cc.reload();await cc.locator('nav [data-tab="Daily cash"]').click();await cc.locator('#view-report').click();assert.ok((await cc.locator('.dialog').innerText()).includes('৳380')); // still there after a reload
+await cc.getByRole('button',{name:'← Back to daily cash'}).click();
+await cc.locator('#cash-date').fill('2026-11-30');await cc.locator('#cash-date').dispatchEvent('change');assert.equal(await cc.locator('#view-report').count(),0);assert.match(await cc.locator('#report-info').innerText(),/No report generated yet/); // each date has its own
+const dr=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).dailyReports);assert.deepEqual(Object.keys(dr),['2026-12-01']);assert.equal(dr['2026-12-01'].count,2);
+
 
 // Simple retail POS: add product, price, discount, receipt, share
 const r=await newPage(START);
@@ -195,4 +261,4 @@ await mg.locator('nav [data-tab="Bookings"]').click();assert.match(await mg.loca
 await mg.locator('#booking-date').fill('2026-12-02');await mg.locator('#booking-date').dispatchEvent('change');assert.match(await mg.locator('[data-slot="0"]').innerText(),/Booked/);assert.match(await mg.locator('[data-slot="0"]').innerText(),/00:00 – 01:30/);
 await mg.reload();assert.equal((await mg.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')))).bookings[1].slot,0); // not migrated twice
 
-assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, regular-day dates + ended slots + migration, staff 60-day limit, POS stock + escaping, expense/cash reconciliation, YouTube embed, streaming role controls, mobile overflow; no JS errors');await browser.close();
+assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, regular-day dates + ended slots + migration, staff 60-day limit, POS stock + escaping, daily cash check + daily report, YouTube embed, streaming role controls, mobile overflow; no JS errors');await browser.close();

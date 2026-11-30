@@ -178,3 +178,116 @@ export function migrateState(state){
   state.blocked=(state.blocked||[]).map(k=>{const [d,i]=k.split(':');const m=map(d,Number(i));return `${m.date}:${m.slot}`;});
   state.v=2;return true;
 }
+
+// ───────────── Daily cash check + daily report (Owner request 2026-11-30, R21) ─────────────
+export const DENOMS=[1000,500,200,100,50,20,10,5];
+const dayOfTs=t=>calendarDate(Date.parse(t));
+const byMethod=()=>Object.fromEntries(METHODS.map(m=>[m,0]));
+const sumOf=o=>Object.values(o).reduce((a,b)=>a+b,0);
+/** Payments of a booking, with defaults for data saved before payments were dated/typed. */
+const paymentsOf=b=>(b.payments||[{amount:b.advance||0,method:b.method,at:b.created}]).map(p=>({amount:p.amount,method:p.method||b.method||'Cash',at:p.at||b.created}));
+
+/**
+ * Everything that happened on one calendar day (Asia/Dhaka, 00:00–24:00), per payment method (docs/01 §3.12).
+ * Collections are counted on the day the money was received (including bookings voided later); booking sales value
+ * on the booking's date (voided bookings excluded); refunds on the void day; expenses on their date.
+ */
+export function dayFigures(state,date){
+  const collected=byMethod(),shop=byMethod(),refunded=byMethod(),spent=byMethod();
+  state.bookings.forEach(b=>paymentsOf(b).filter(p=>dayOfTs(p.at)===date).forEach(p=>{collected[p.method]+=p.amount;}));
+  const sales=state.sales.filter(x=>(x.at?dayOfTs(x.at):x.date)===date);sales.forEach(x=>{shop[x.method]+=x.total;});
+  state.bookings.filter(b=>b.void?.refund&&dayOfTs(b.void.at)===date).forEach(b=>{refunded[b.void.refund.method]+=b.void.refund.amount;});
+  (state.expenses||[]).filter(e=>e.date===date).forEach(e=>{spent[e.method]+=e.amount;});
+  const day=state.bookings.filter(b=>b.date===date);const live=day.filter(isActive);
+  return {date,collected,shop,refunded,spent,
+    bookingSales:{count:live.length,value:live.reduce((n,b)=>n+b.total,0)},
+    outstanding:live.reduce((n,b)=>n+b.due,0),
+    voidedCount:day.length-live.length,
+    shopCount:sales.length,
+    totals:{collected:sumOf(collected),shop:sumOf(shop),refunded:sumOf(refunded),spent:sumOf(spent)}};
+}
+
+/** Cash the drawer should start the day with: Owner override for that date, else the last counted cash before it, else 0. */
+export function openingCashFor(state,date){
+  const o=state.cashOpenings?.[date];if(o)return {amount:o.amount,source:`Set by ${o.by||'Owner'}`};
+  const prev=(state.cashChecks||[]).filter(c=>c.date<date).sort((a,b)=>a.date===b.date?a.at.localeCompare(b.at):a.date.localeCompare(b.date)).pop();
+  return prev?{amount:prev.counted,source:`Counted cash of ${prev.date}`}:{amount:0,source:'No earlier count'};
+}
+/** Expected cash = Opening + cash in − cash expenses − cash refunds − cash removed + cash added (docs/01 §3.13). Only method Cash counts. */
+export function cashExpectedFor(state,date){
+  const f=dayFigures(state,date),op=openingCashFor(state,date);
+  const moves=(state.cashMoves||[]).filter(m=>m.date===date);
+  const removed=moves.filter(m=>m.type==='removed').reduce((n,m)=>n+m.amount,0),added=moves.filter(m=>m.type==='added').reduce((n,m)=>n+m.amount,0);
+  const cashIn=f.collected.Cash+f.shop.Cash,cashExpenses=f.spent.Cash,cashRefunds=f.refunded.Cash;
+  return {date,opening:op.amount,openingSource:op.source,bookingCash:f.collected.Cash,shopCash:f.shop.Cash,cashIn,cashExpenses,cashRefunds,removed,added,moves,
+    expected:op.amount+cashIn-cashExpenses-cashRefunds-removed+added};
+}
+/** Counted cash from the drawer: Σ note value × quantity + others (loose change). Whole numbers only. */
+export function countTotal(denoms={},others=0){
+  let t=0;
+  for(const d of DENOMS){const q=denoms[d]??0;if(!Number.isInteger(q)||q<0)throw Error(`Quantity of ৳${d} notes must be a whole number, 0 or more.`);t+=d*q;}
+  if(!Number.isInteger(others)||others<0)throw Error('Others must be a whole number of taka, 0 or more.');
+  return t+others;
+}
+/** Tolerance limit in taka, either side (Owner decision R22): a difference of ±৳100 or less is accepted with a warning. */
+export const CASH_TOLERANCE=100;
+/** Difference = Counted − Expected. 0 = Match (green); 1…±100 = Tolerance (orange); more than ±100 = Mismatch (red). */
+export const cashVerdict=diff=>diff===0?'Match':Math.abs(diff)<=CASH_TOLERANCE?'Tolerance':'Mismatch';
+/** Which way the drawer is off: Short (counted less than expected), Over (more), or '' when it matches. */
+export const cashDirection=diff=>diff===0?'':diff<0?'Short':'Over';
+const assertNotFuture=(date,now)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))throw Error('Choose a valid date.');if(date>calendarDate(now))throw Error('You cannot record cash for a future date.');};
+/** Save a cash count for a date (Staff or Owner). Every save is kept; the newest is the current one. */
+export function saveCashCheck(state,{date,denoms,others=0,role,now=Date.now()}){
+  assertNotFuture(date,now);
+  const counted=countTotal(denoms,others),e=cashExpectedFor(state,date);
+  const rec={date,at:new Date(now).toISOString(),by:role==='Owner'?'Owner':'Staff',opening:e.opening,expected:e.expected,counted,difference:counted-e.expected,verdict:cashVerdict(counted-e.expected),direction:cashDirection(counted-e.expected),
+    denoms:Object.fromEntries(DENOMS.map(d=>[d,denoms?.[d]??0])),others,cashIn:e.cashIn,cashExpenses:e.cashExpenses,cashRefunds:e.cashRefunds,removed:e.removed,added:e.added};
+  (state.cashChecks||(state.cashChecks=[])).push(rec);return rec;
+}
+export const checksFor=(state,date)=>(state.cashChecks||[]).filter(c=>c.date===date);
+/** Manual adjustment of the drawer (savings, Owner transfer, bank deposit, float top-up). Staff and Owner may both do it (R22). Append-only; correct a mistake with the opposite entry. */
+export function addCashMove(state,{date,type,amount,reason,role,now=Date.now()}){
+  assertNotFuture(date,now);
+  if(type!=='removed'&&type!=='added')throw Error('Choose whether cash was taken out or added.');
+  if(!Number.isInteger(amount)||amount<1)throw Error('Amount must be a whole number of taka, at least ৳1.');
+  const r=String(reason??'').trim();if(!r)throw Error('Enter a reason.');if(r.length>100)throw Error('Reason is too long (100 characters).');
+  const m={id:'CM-'+now.toString(36).toUpperCase()+(state.cashMoves||[]).length,date,type,amount,reason:r,by:role==='Owner'?'Owner':'Staff',at:new Date(now).toISOString()};
+  (state.cashMoves||(state.cashMoves=[])).push(m);return m;
+}
+/** Override of a day's starting cash, by Staff or Owner (R22), kept with who and when. */
+export function setOpeningCash(state,{date,amount,role,now=Date.now()}){
+  assertNotFuture(date,now);
+  if(!Number.isInteger(amount)||amount<0)throw Error('Starting cash must be a whole number of taka, 0 or more.');
+  (state.cashOpenings||(state.cashOpenings={}))[date]={amount,by:role==='Owner'?'Owner':'Staff',at:new Date(now).toISOString()};return state.cashOpenings[date];
+}
+/** The daily report for one date: the PRD §3.12 figures kept separate, plus the saved cash check. */
+export function dailyReport(state,date,{role,now=Date.now()}={}){
+  assertNotFuture(date,now);
+  const f=dayFigures(state,date),e=cashExpectedFor(state,date),checks=checksFor(state,date),check=checks[checks.length-1]||null;
+  const digital=METHODS.filter(m=>m!=='Cash').map(m=>({method:m,collected:f.collected[m],shop:f.shop[m],refunded:f.refunded[m],spent:f.spent[m],net:f.collected[m]+f.shop[m]-f.refunded[m]-f.spent[m]}));
+  return {date,generatedAt:new Date(now).toISOString(),generatedBy:role==='Owner'?'Owner':'Staff',
+    bookingSalesCount:f.bookingSales.count,bookingSales:f.bookingSales.value,bookingCollections:f.totals.collected,bookingOutstanding:f.outstanding,voidedCount:f.voidedCount,
+    retailSalesCount:f.shopCount,retailSales:sumOf(f.shop),retailCollections:f.totals.shop,
+    refunds:f.totals.refunded,expenses:f.totals.spent,
+    cash:{opening:e.opening,openingSource:e.openingSource,bookingCash:e.bookingCash,shopCash:e.shopCash,expenses:e.cashExpenses,refunds:e.cashRefunds,removed:e.removed,added:e.added,expected:e.expected},
+    expenseList:(state.expenses||[]).filter(e=>e.date===date).map(e=>({name:e.name,method:e.method,amount:e.amount})),
+    digital,check,checkStale:!!check&&check.expected!==e.expected,checkCount:checks.length};
+}
+
+// ───────────── Saved daily reports (Owner decision R23): generate many times a day, the last one per date is kept ─────────────
+const clone=o=>JSON.parse(JSON.stringify(o));
+/** Everything in a report except who/when it was generated; used to tell whether the figures changed since. */
+export const reportSignature=r=>{const {generatedAt,generatedBy,...rest}=r;return JSON.stringify(rest);};
+/**
+ * Generate the daily report for a date and keep it as THE report of that date, replacing the previous one.
+ * It can be generated any number of times a day by Staff or Owner; `count` says how many times.
+ */
+export function generateDailyReport(state,date,{role,now=Date.now()}={}){
+  const r=dailyReport(state,date,{role,now}),prev=state.dailyReports?.[date];
+  const rec={report:clone(r),generatedAt:r.generatedAt,generatedBy:r.generatedBy,count:(prev?.count||0)+1};
+  (state.dailyReports||(state.dailyReports={}))[date]=rec;return rec;
+}
+/** The last saved report for a date, exactly as it was generated (never recomputed), or null. */
+export const lastReport=(state,date)=>state.dailyReports?.[date]||null;
+/** True when today's figures differ from the saved report (so the Owner can generate it again). */
+export const reportIsOutdated=(state,date,now=Date.now())=>{const rec=lastReport(state,date);if(!rec)return false;return reportSignature(dailyReport(state,date,{now}))!==reportSignature(rec.report);};

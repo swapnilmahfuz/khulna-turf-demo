@@ -31,7 +31,7 @@ SQLite is **not** used for concurrency tests — it does not behave like InnoDB 
 | Maintenance | Day block locks free slots; booked slots become conflicts, not overwritten; single-slot release; Staff forbidden; all audited |
 | Retail | Checkout deducts stock; failed checkout deducts nothing; two parallel checkouts for last item → one succeeds; duplicate submit → one sale |
 | Finance | Sales vs collections per PRD §3.12 example; no double-count when balance paid later; digital not in cash |
-| Cash | Formula with opening, inflows, expenses, refunds, removals; history kept; performer recorded |
+| Cash | Formula with opening, inflows, expenses, refunds, removals and additions; only Cash counts; note × quantity count; Match (0) / Tolerance (±৳1…100) / Mismatch (>±৳100) with Short or Over direction; every save kept with who and when; adjustments and starting-cash override allowed for Staff and Owner, append-only; future dates refused; daily report figures per day and per method; report generated many times a day replaces the previous one and counts up, last report per date kept as a snapshot, other dates separate, outdated detection |
 | Roles | Every route × every role matrix test generated from 06-PERMISSIONS |
 | Scoreboard | Start/pause/resume/reset elapsed math from timestamps |
 | Streaming | See 12-STREAMING §9 (credentials after full payment, window, fully-paid SMS once, per-slot isolation, broadcast end → Private, device token, public toggle) |
