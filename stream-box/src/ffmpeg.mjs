@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';
 import {parseProbe} from './plan.mjs';
 
-function run(bin,args,{timeoutMs=25000}={}){
+export function run(bin,args,{timeoutMs=25000}={}){
   return new Promise((resolve,reject)=>{
     let out='',err='',done=false;
     let p;try{p=spawn(bin,args,{stdio:['ignore','pipe','pipe'],windowsHide:true});}catch(e){return reject(e);}
@@ -26,10 +26,10 @@ export async function ffmpegVersion(bin='ffmpeg'){
 /** Ask the camera what it sends (codec, size, frame rate, audio) without streaming. */
 export async function probeCamera(cfg,{major=NaN}={}){
   const args=['-v','error','-print_format','json','-show_streams'];
-  if(cfg.cameraIsRtsp)args.push('-rtsp_transport','tcp',(Number.isFinite(major)&&major<5)?'-stimeout':'-timeout','15000000');
+  if(cfg.cameraIsRtsp)args.push('-rtsp_transport','tcp',(Number.isFinite(major)&&major<5)?'-stimeout':'-timeout',String(cfg.probeTimeoutUs||15000000));
   args.push(cfg.cameraUrl);
   let r;
-  try{r=await run(cfg.ffprobePath,args,{timeoutMs:25000});}
+  try{r=await run(cfg.ffprobePath,args,{timeoutMs:Math.round((cfg.probeTimeoutUs||15000000)/1000)+10000});}
   catch(e){throw new Error(e.code==='ENOENT'?`"${cfg.ffprobePath}" was not found. Install ffmpeg (it includes ffprobe) or set FFPROBE_PATH.`:`Could not reach the camera in time (${e.message}).`);}
   if(r.code!==0)throw new Error(`Could not read the camera stream: ${(r.err||'unknown error').trim().split('\n').slice(-2).join(' ').slice(0,300)}`);
   let json;try{json=JSON.parse(r.out);}catch{throw new Error('The camera answer could not be read.');}

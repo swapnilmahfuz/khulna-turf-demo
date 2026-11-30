@@ -6,7 +6,7 @@ Read this file fully at the start of every session.
 - **Root (`/`)**: the existing static demo (Vite + vanilla JS, localStorage). It is deployed to GitHub Pages from `main`. **Never break it, never delete it.**
 - **`docs/`**: the locked specification. It is the source of truth for every business rule.
 - **`production/`**: the Laravel 13 / PHP 8.4 / MariaDB 11.4 production app (built phase by phase).
-- **`stream-box/`**: the Turf Stream Box agent (Node + ffmpeg; runs on the turf PC). Agent part built early (see `stream-box/README.md`, R26); the server part is Phase 6b. Never commit its `.env`.
+- **`stream-box/`**: the Turf Stream Box agent (Node + ffmpeg; runs on the turf PC). Agent + Bangla control panel built early (see `stream-box/README.md`, R26, R27); the server part is Phase 6b. Never commit its `.env`.
 
 ## Before writing any code
 1. Read `docs/README.md`, then every doc relevant to the task. `docs/11-DECISIONS.md` overrides older text.

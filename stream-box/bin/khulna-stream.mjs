@@ -19,12 +19,21 @@ const flag=n=>argv.includes(n),opt=n=>{const i=argv.indexOf(n);return i>=0?argv[
 if(flag('--help')||flag('-h')){
   console.log(`Khulna Turf Stream Box agent
 
-  node bin/khulna-stream.mjs            start streaming (keeps running; restarts the feed when it drops)
+  node bin/khulna-stream.mjs            open the control panel in the browser (Bangla); keeps the stream running
+  node bin/khulna-stream.mjs --no-panel start streaming without the panel (for a server / headless PC)
+  --auto  --no-open  --port N           (panel) start the feed at once / do not open the browser / choose the port
   node bin/khulna-stream.mjs --check    test everything first: ffmpeg, camera, YouTube address (does not go live)
   node bin/khulna-stream.mjs --dry-run  show the exact command it would run (secrets hidden)
   node bin/khulna-stream.mjs --status   show what the running agent is doing
   --config FILE                         use another settings file (default: .env next to this program)`);
   process.exit(0);
+}
+
+const headless=flag('--no-panel')||flag('--check')||flag('--dry-run')||flag('--status');
+if(!headless){
+  // Default: the stream agent plus the Bangla control panel (opens in the browser). Never returns.
+  const {runPanel}=await import('../src/panel-main.mjs');
+  await runPanel({root,argv});
 }
 
 const envFile=path.resolve(opt('--config')||path.join(root,'.env'));

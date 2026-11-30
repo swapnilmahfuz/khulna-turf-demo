@@ -1,12 +1,33 @@
 # Testing the Stream Box without the real camera
 
+## 0. Owner test on the turf PC (Windows) - the real thing
+Everything in the panel is in Bangla with big buttons. Do these in order and write down (or screenshot) anything that is red or confusing.
+
+| # | Do this | You should see | If not |
+|---|---|---|---|
+| 1 | Copy the `stream-box` folder to the PC. Double-click `START.bat`. | A black window and, after a few minutes the first time, the panel in the browser. | Note what the black window says. |
+| 2 | Step 1 (Computer) | Two green ticks. | Red box says what to do. |
+| 3 | Step 2: press *Find the camera*, pick it, type the Verification code | The camera picture appears. Press *Yes*. | Wrong password gives a red Bangla message. If no camera is found, type its IP from the EZVIZ app. |
+| 4 | Step 3: paste the YouTube key | A green tick and the last 4 letters of the key. | - |
+| 5 | Step 4: *Run the test* | All green, *Everything is OK*. | The red line says which step to fix. |
+| 6 | Home: press green **START live** | *Live is ON* in a few seconds. In YouTube Studio the preview shows the pitch. Press *Go live* there. | Note the red box on the home page. |
+| 7 | Pull the camera's power cable for 30 seconds, plug it back | The panel shows it is trying again, then *Live is ON* again by itself. | - |
+| 8 | Pull the internet cable for 1 minute, plug it back | Same: comes back by itself. | - |
+| 9 | Home: switch on *start live by itself when the PC starts*, restart the PC | After sign-in the panel window is minimised and the live is ON again. | - |
+| 10 | Leave it live for a few hours | Still *Live is ON*. | Send the log (Help -> Show the log). |
+
+Please report: the camera model, whether step 3 found it by itself, the picture size shown on the home page, and anything that was confusing for the person using it.
+
+## Without the real camera
+
 Use these steps in order. Each step needs more real equipment than the one before. Steps 1 and 2 were run for real on 2026-11-30 (see the end); steps 3 to 5 need your hardware.
 
 ## 1. Automatic tests (no camera, no YouTube)
 ```
 npm test
+npm run test:e2e:stream     # the Bangla panel in a real browser, with a pretend camera
 ```
-Runs the unit tests (settings, internet budget, ffmpeg commands, restart logic, server link) **and** tests with the real ffmpeg: a video file stands in for the camera and an ffmpeg RTMP receiver stands in for YouTube. They cover:
+Runs the unit tests (settings, internet budget, ffmpeg commands, restart logic, server link, panel server and its safety checks, camera search, .env writing) **and** tests with the real ffmpeg: a video file stands in for the camera and an ffmpeg RTMP receiver stands in for YouTube. They cover:
 - H.264 camera, no sound → sent as a copy with a silent AAC track added.
 - H.264 camera with AAC sound → sound kept.
 - Non-H.264 camera → converted to H.264, scaled, and kept within 45 % of `UPLOAD_MBPS`.

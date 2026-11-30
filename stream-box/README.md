@@ -8,54 +8,43 @@ Camera ──(cable/Wi-Fi, same network)──► Turf PC (this program + ffmpeg
 ```
 
 ## What you need
-- A turf PC that stays on: Windows 10/11 (or Linux / Raspberry Pi 5). Plug it into the router with a **network cable** if you can.
-- The camera on the same network, with **RTSP** switched on (see Step 3).
+- A turf PC that stays on: **Windows 10/11** (Linux / Raspberry Pi 5 also work, see "Advanced"). Plug it into the router with a **network cable** if you can.
+- The camera on the same network, with its power on.
 - A YouTube channel that can go live (YouTube asks you to verify the channel; the first time can take up to 24 hours).
-- Internet **upload** speed. You said it is **more than 20 Mbps**, which is plenty. The program uses **at most 45 %** of the speed you write in `UPLOAD_MBPS`, so with 20 Mbps it will never send more than about 9 Mbps. That leaves room for everything else.
+- Internet **upload** speed. The Owner says it is **more than 20 Mbps**, which is plenty. The program uses **at most 45 %** of the speed set in the panel, so with 20 Mbps it never sends more than about 9 Mbps. That leaves room for everything else.
 
-## Step 1: install two free programs (once)
-Open **Terminal** (right-click the Start button) and run:
+## Windows: the easy way (everything is explained on screen, in Bangla)
+1. Copy the whole `stream-box` folder to the PC, for example to `C:\KhulnaTurf\stream-box`.
+2. **Double-click `START.bat`.**
+   - First time only: it downloads two free programs (Node.js about 30 MB, ffmpeg about 200 MB; a few minutes; internet needed). Each download is checked against a fingerprint (SHA-256) before it is used.
+   - A black window opens (**do not close it**: closing it stops the live) and the **control panel opens in the browser**.
+3. Follow the big steps on the screen:
+   1. **Computer** - green ticks for the video program and the internet.
+   2. **Camera** - press *Find the camera*. It looks for the camera on the network by itself and tries the usual picture addresses. Type the camera password (the *Verification code* on the camera sticker). It shows the camera picture: *Is this your pitch?* Yes / No.
+   3. **YouTube** - paste the stream key (YouTube Studio -> Create -> Go live -> Stream key). Pick the internet upload speed (20 if you do not know).
+   4. **Test** - green ticks for everything. Nothing goes live during the test.
+4. On the home page press the big green **START live** button. When it says **Live is ON**, open YouTube Studio and press **Go live** (the program only makes YouTube *receive* the picture; people see it after you press Go live there).
+5. Optional: switch on **start live by itself when the PC starts** (home page). Also turn on automatic sign-in (Win+R -> `netplwiz`) and stop the PC from sleeping, so after a power cut it comes back alone.
+
+The panel needs no Bangla font on the PC: the font is inside the program. All words are Bangla with small English under them, and every result has a green tick or a red cross with a plain "what to do" text.
+Double-clicking `START.bat` again while it runs just opens the panel again (it never starts a second stream).
+
+**Where things are saved:** settings in `.env` (the panel writes it for you), logs in `state\logs`. The camera password and the YouTube key stay only in `.env` on this PC. The panel never shows them again and the browser never receives them.
+
+**Panel safety:** the panel listens only inside the PC (127.0.0.1), not on the Wi-Fi/LAN. Every action needs a secret code that is new each time the program starts (the page gets it from the address `START.bat` opens), and other websites cannot use it.
+
+## Advanced: command line, Linux, Raspberry Pi
+Needs Node 18+ and ffmpeg (`winget install OpenJS.NodeJS.LTS` and `winget install Gyan.FFmpeg`, or `sudo apt install nodejs ffmpeg`).
 ```
-winget install OpenJS.NodeJS.LTS
-winget install Gyan.FFmpeg
+node bin/khulna-stream.mjs              # panel + stream (add --no-open to not open the browser, --port 4455)
+node bin/khulna-stream.mjs --no-panel   # stream only, no panel (headless / server)
+node bin/khulna-stream.mjs --check      # test everything, does not go live
+node bin/khulna-stream.mjs --dry-run    # print the exact ffmpeg command (secrets hidden)
+node bin/khulna-stream.mjs --status     # what the running agent is doing
 ```
-Close the terminal and open a new one. Check: `node -v` and `ffmpeg -version` both show a version.
-(Linux / Raspberry Pi: `sudo apt install nodejs ffmpeg`.)
-
-## Step 2: put this folder on the PC
-Copy the whole `stream-box` folder to the PC, for example to `C:\khulna-stream-box`. Open Terminal inside that folder.
-
-## Step 3: find the camera address
-It looks like `rtsp://admin:PASSWORD@192.168.1.64:554/H.264`.
-- In the EZVIZ app turn on the local/LAN stream (RTSP) for the camera. The password is the camera's **verification code** (the label on the camera). The camera's IP address is in the app or in your router's device list.
-- The last part (`/H.264`) depends on the camera model. Test an address in **VLC** (Media → Open Network Stream) before using it. If VLC shows the picture, the program will too.
-
-## Step 4: get the YouTube stream key
-YouTube Studio → **Create → Go live** → **Stream** tab → copy the **Stream key**. Keep it secret: anyone with it can broadcast on your channel.
-
-## Step 5: fill in the settings
-Copy `.env.example` to a new file named `.env` and edit it with Notepad. Put in `CAMERA_URL`, `YOUTUBE_STREAM_KEY` and `UPLOAD_MBPS` (your real upload speed). Leave the rest as it is. **Never share the `.env` file and never put it on GitHub.**
-
-## Step 6: test before going live
-```
-node bin/khulna-stream.mjs --check
-```
-You should see green ticks for ffmpeg, the camera and the YouTube address, and a plan such as *send the camera picture as it is*. Lines marked ✗ say what to fix. Nothing goes live during the check.
-
-## Step 7: go live
-```
-node bin/khulna-stream.mjs
-```
-After a few seconds it prints **LIVE** and the picture appears in YouTube Studio. Stop with `Ctrl+C`.
-
-**Important:** this program only makes YouTube *receive* the picture. For people to watch, the live event in YouTube Studio must be started too: open **Go live → Stream**, and when the preview shows your picture press **Go live**. (When you schedule a stream you can tick *Enable auto-start* and *Enable auto-stop* so YouTube does it for you. Screens may look a little different. The server part of this project, built later, will start and stop each match's broadcast by itself.)
-
-## Step 8: make it start by itself (Windows)
-```
-powershell -ExecutionPolicy Bypass -File .\windows\install-autostart.ps1
-```
-Then turn on **automatic sign-in** (Win+R → `netplwiz`) and stop the PC from sleeping (the script prints the command). After a power cut the PC restarts, signs in, and the stream comes back.
-Linux: copy `linux/khulna-stream.service` to `/etc/systemd/system/`, edit the paths, then `sudo systemctl enable --now khulna-stream`.
+Without the panel: copy `.env.example` to `.env`, fill `CAMERA_URL` (`rtsp://admin:PASSWORD@192.168.1.64:554/H.264`; test it in VLC first), `YOUTUBE_STREAM_KEY` and `UPLOAD_MBPS`.
+Linux auto-start: copy `linux/khulna-stream.service` to `/etc/systemd/system/`, edit the paths, then `sudo systemctl enable --now khulna-stream` (it uses `--no-panel`).
+On Windows the panel's auto-start switch puts a small file `KhulnaTurfStream.vbs` in your Startup folder (`shell:startup`); delete it to turn auto-start off.
 
 ## What it does for you
 | Situation | What the program does |
@@ -68,14 +57,16 @@ Linux: copy `linux/khulna-stream.service` to `/etc/systemd/system/`, edit the pa
 | PC too slow for converting | Warns you. Set `ENCODER=h264_nvenc` (NVIDIA), `h264_qsv` (Intel) or `h264_amf` (AMD), or set `MODE=copy`. |
 
 ## Looking at what it is doing
-- `node bin/khulna-stream.mjs --status` shows the state (live / waiting), bitrate, restarts and the last problem.
+- The home page of the panel shows live / starting / problem, how long it has been live and the picture size. *Help -> Show the log* shows the log.
+- `node bin/khulna-stream.mjs --status` shows the same from the command line.
 - Log files are in the `state/logs` folder. Passwords and the stream key are hidden in them.
 - Print the exact command it runs (secrets hidden): `node bin/khulna-stream.mjs --dry-run`.
 
 ## If something is wrong
 | You see | Try |
 |---|---|
-| `CAMERA_URL is missing` or similar | Open `.env` and fix the line it names. |
+| A red cross in the panel | Read the red box under it: it says in Bangla what to do. |
+| `CAMERA_URL is missing` or similar | Run the panel steps again, or fix the line in `.env`. |
 | `Could not reach the camera` | Is the camera on and on the same network? Does the address work in VLC? Is the password the verification code? |
 | `cannot be reached` for the YouTube address | Check the internet. Check the firewall allows outgoing port 1935 (or 443 for `rtmps://`). |
 | YouTube says *no data* or *keyframe frequency* | Set `MODE=transcode` in `.env`, or set the camera key-frame interval to 2 seconds. |

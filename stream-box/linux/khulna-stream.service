@@ -9,7 +9,7 @@ Wants=network-online.target
 Type=simple
 User=khulna
 WorkingDirectory=/opt/khulna-stream-box
-ExecStart=/usr/bin/node /opt/khulna-stream-box/bin/khulna-stream.mjs
+ExecStart=/usr/bin/node /opt/khulna-stream-box/bin/khulna-stream.mjs --no-panel
 Restart=always
 RestartSec=10
 # The agent also restarts ffmpeg by itself; this only restarts the agent if it ever stops.
