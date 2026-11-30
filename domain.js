@@ -1,4 +1,4 @@
-import {assertCanBook,calendarDate,addDays} from './clock.js';
+import {assertCanBook,calendarDate,addDays,isEnded,maxStaffDate} from './clock.js';
 // 16 slots of 90 minutes covering the regular day: slot index 0 = 00:00–01:30 … index 15 = 22:30–24:00 (R20).
 export const slots=Array.from({length:16},(_,i)=>{const n=i*90;const time=m=>m===1440?'24:00':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;return {id:i,start:time(n),end:time(n+90)};});
 // Weekday = Sun–Thu, weekend = Fri–Sat (by the booking's calendar date). Evening premium = 18:00–24:00 (indices 12–15).
@@ -291,3 +291,55 @@ export function generateDailyReport(state,date,{role,now=Date.now()}={}){
 export const lastReport=(state,date)=>state.dailyReports?.[date]||null;
 /** True when today's figures differ from the saved report (so the Owner can generate it again). */
 export const reportIsOutdated=(state,date,now=Date.now())=>{const rec=lastReport(state,date);if(!rec)return false;return reportSignature(dailyReport(state,date,{now}))!==reportSignature(rec.report);};
+
+// ───────────── Public site: slot availability, news, live (Owner decision R24) ─────────────
+/**
+ * What the public may see for a date: only time, status and the slot price. NEVER names, mobiles, booking codes or payment amounts.
+ * Statuses: Available, Booked (a held slot also shows as Booked), Unavailable (maintenance block), Ended.
+ * Dates: today … today + 60 days (the same window as Staff).
+ */
+export function publicSlots(state,date,now=Date.now()){
+  const today=calendarDate(now);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date))||Number.isNaN(Date.parse(date+'T00:00:00Z')))throw Error('Choose a valid date.');
+  if(date<today||date>maxStaffDate(today))throw Error('Slots can be viewed from today up to 60 days ahead.');
+  return slots.map(s=>{
+    const booked=state.bookings.some(b=>isActive(b)&&b.date===date&&b.slot===s.id)||(state.holds||[]).some(h=>h.date===date&&h.slot===s.id&&h.until>now);
+    const blocked=(state.blocked||[]).includes(date+':'+s.id);
+    const status=isEnded(date,s.id,now)?'Ended':booked?'Booked':blocked?'Unavailable':'Available';
+    return {id:s.id,start:s.start,end:s.end,status,price:price(date,s.id)};
+  });
+}
+const cleanUrl=u=>{const t=String(u??'').trim();if(!t)return '';let x;try{x=new URL(t);}catch{throw Error('Image link must be a full https:// address.');}if(x.protocol!=='https:'||t.length>300)throw Error('Image link must be a full https:// address (up to 300 characters).');return x.href;};
+function cleanNews({title,body,image}){
+  const t=String(title??'').trim(),b=String(body??'').trim();
+  if(!t||t.length>100)throw Error('Enter a title (up to 100 characters).');
+  if(!b||b.length>2000)throw Error('Enter the story text (up to 2000 characters).');
+  return {title:t,body:b,image:cleanUrl(image)};
+}
+const needOwner=role=>{if(role!=='Owner')throw Error('Only the Owner can change the news.');};
+/** Owner publishes a news/story post. Posts are never deleted (hide instead). */
+export function addNews(state,{title,body,image,role,now=Date.now()}){
+  needOwner(role);const v=cleanNews({title,body,image});
+  const n={id:'N'+now.toString(36).toUpperCase()+(state.news||[]).length,...v,published:true,at:new Date(now).toISOString(),updatedAt:new Date(now).toISOString(),by:'Owner'};
+  (state.news||(state.news=[])).push(n);return n;
+}
+export function updateNews(state,id,{title,body,image,role,now=Date.now()}){
+  needOwner(role);const n=(state.news||[]).find(x=>x.id===id);if(!n)throw Error('Post not found.');
+  Object.assign(n,cleanNews({title,body,image}),{updatedAt:new Date(now).toISOString()});return n;
+}
+/** Hide a post from the public or show it again. Nothing is deleted. */
+export function setNewsPublished(state,id,published,{role,now=Date.now()}){
+  needOwner(role);const n=(state.news||[]).find(x=>x.id===id);if(!n)throw Error('Post not found.');
+  n.published=!!published;n.updatedAt=new Date(now).toISOString();return n;
+}
+/** Published posts only, newest first, as the public sees them (no internal fields). */
+export const publicNews=state=>(state.news||[]).filter(n=>n.published).sort((a,b)=>b.at.localeCompare(a.at)).map(({id,title,body,image,at})=>({id,title,body,image,at}));
+/**
+ * Public live view: the video is shown only when the stream is running AND the Owner allowed the public to watch.
+ * Otherwise the public learns nothing about the stream (no URL).
+ */
+export function publicStream(state){
+  if(!state.live||!state.publicLive||!state.stream)return {live:false,embed:null};
+  let id=null;try{id=parseStreamUrl(state.stream).id;}catch{}
+  return id?{live:true,embed:embedUrl(id)}:{live:false,embed:null};
+}

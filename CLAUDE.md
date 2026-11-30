@@ -24,7 +24,7 @@ Read this file fully at the start of every session.
 - SMS: max 2 per booking (`booking.confirmed`, `booking.fully_paid`), via outbox with UNIQUE `event_key`.
 - Watch credentials only when fully paid; revoke on void/refund; window is slot ±grace.
 - Role checks are server-side (policies + middleware). The void PIN (a separate 6-digit PIN, not the login password) is required for every void, for both Staff and Owner. A booking refund can only be given **during the void**, once, with any amount from ৳1 to the amount paid (Staff or Owner decides; no instalments, no later refund). See R18 in `docs/11-DECISIONS.md`.
-- Public endpoints (`/v/{token}`, `/watch`, `/live`) never expose customer name, mobile or amounts.
+- Public endpoints (`/v/{token}`, `/watch`, `/live`, public slots and news) never expose customer name, mobile, booking code or any customer's payment amounts. The public slot list may show only time, status and the slot's list price (R24). Public live shows the video only when the Owner allowed it.
 - No secrets in Git (`.env`, stream keys, RTSP passwords, OAuth tokens). Use `.env.example`.
 - Production must run on cPanel shared hosting: no Redis, WebSockets, Docker, Node server or long-running workers. Cron runs `schedule:run` every minute.
 

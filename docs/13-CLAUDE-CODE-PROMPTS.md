@@ -75,7 +75,7 @@ Plan first. After my OK: implement, test, open a PR.
 
 ```
 Read CLAUDE.md and docs/ fully. Do Phase 6 only.
-On branch prod/phase-6-operations implement: staff management, maintenance day block with per-slot release and conflict list (R4), scoreboard with server-timestamp timer + TV display link polling every 2 s, audit history screen.
+On branch prod/phase-6-operations implement: the public site (docs/01-PRD §3.17, R24: public Slots up to 60 days with only time/status/price, News written by the Owner, Live tab only when allowed; no customer data ever), staff management, maintenance day block with per-slot release and conflict list (R4), scoreboard with server-timestamp timer + TV display link polling every 2 s, audit history screen.
 Generate a role × route permission test from docs/06-PERMISSIONS.md.
 Plan first. After my OK: implement, test, open a PR.
 ```

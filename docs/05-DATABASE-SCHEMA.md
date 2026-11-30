@@ -88,6 +88,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 **streaming_settings** — `turf_id` UNIQUE, `camera_live` BOOL, `public_live_enabled` BOOL, `watch_grace_minutes` (default 10), `updated_by`.
 Streaming tables `stream_devices`, `stream_device_commands`, `youtube_connections`, `stream_broadcasts`, `watch_credentials`, `watch_logins` → see 12-STREAMING §7.
+**news_posts** — `turf_id`, `title` (≤ 100), `body` (≤ 2000), `image_url` NULL (https only, ≤ 300), `is_published` BOOL, `published_at`, `created_by`, `updated_by`. Never hard-deleted (hide with `is_published = false`); changes audited (R24).
 **scoreboard_sessions** — `turf_id`, `team_a`, `team_b`, `score_a`, `score_b`, `timer_status` ENUM(stopped, running, paused), `timer_started_at` NULL, `elapsed_seconds` INT, `display_token` CHAR(32) UNIQUE, `updated_by`, `is_current`.
 
 ## 9. System
