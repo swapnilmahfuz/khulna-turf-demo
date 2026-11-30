@@ -1,5 +1,7 @@
 # Phase 0 — Repository Audit
 
+> Historical snapshot of the demo at the audited commit. Where it mentions the 06:00 operational date or slots 13–16, those rules were replaced by R20 (regular calendar day) in `11-DECISIONS.md`.
+
 Audited commit: `d3012e0316f74f3b4194c972a8fad3aaedb0af6a` (only commit, only branch `main`). Date: 2026-11-29.
 
 ## 1. Architecture summary

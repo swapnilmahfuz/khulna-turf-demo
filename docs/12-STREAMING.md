@@ -72,7 +72,7 @@ Example (≤ 160 chars): `Khulna Turf KT-000123 fully paid. Watch live 29 Nov 18
 ## 6. Public Live
 
 - Setting `public_live_enabled` (Owner only, audited).
-- When on: a public broadcast runs whenever the camera feed is on. It is also Unlisted and is rotated every operational day.
+- When on: a public broadcast runs whenever the camera feed is on. It is also Unlisted and is rotated every day.
 - DEFAULT: when public live is on and a slot has no booking, the public page still shows live video.
 - Booked-viewer broadcasts and the public broadcast are separate. Turning public live off never affects booked viewers.
 
@@ -81,7 +81,7 @@ Example (≤ 160 chars): `Khulna Turf KT-000123 fully paid. Watch live 29 Nov 18
 - **stream_devices**: `turf_id`, `name`, `token_hash`, `last_seen_at`, `status` JSON, `is_active`.
 - **stream_device_commands**: `device_id`, `command`, `status` (pending/acked/done/failed), `created_by`, `acked_at`.
 - **youtube_connections**: `turf_id`, `channel_id`, `channel_title`, `refresh_token` (encrypted), `stream_id`, `connected_by`.
-- **stream_broadcasts**: `turf_id`, `type` (booking/public), `booking_id` NULL, `operational_date`, `slot_no` NULL, `youtube_broadcast_id`, `privacy` (unlisted/private), `state` (created/live/ended/failed), `opens_at`, `closes_at`, `last_error`.
+- **stream_broadcasts**: `turf_id`, `type` (booking/public), `booking_id` NULL, `slot_date`, `slot_no` NULL, `youtube_broadcast_id`, `privacy` (unlisted/private), `state` (created/live/ended/failed), `opens_at`, `closes_at`, `last_error`.
 - **watch_credentials**: `booking_id` UNIQUE, `watch_id` UNIQUE, `password_encrypted`, `valid_from`, `valid_until`, `revoked_at`, `issued_at`.
 - **watch_logins**: `watch_credential_id`, `ip`, `user_agent`, `success`, `created_at`.
 - `streaming_settings` gains: `public_live_enabled`, `watch_grace_minutes` (default 10).

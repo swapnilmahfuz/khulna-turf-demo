@@ -1,6 +1,8 @@
-import {assertCanBook,operationalDate,calendarDate} from './clock.js';
-export const slots=Array.from({length:16},(_,i)=>{const n=360+i*90;const time=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;return {id:i,start:time(n),end:time(n+90),next:n+90>=1440};});
-export const price=(date,id)=>{const day=new Date(date+'T12:00:00').getDay();return (day===5||day===6?2200:1800)+(id>=8&&id<=11?400:0);};
+import {assertCanBook,calendarDate,addDays} from './clock.js';
+// 16 slots of 90 minutes covering the regular day: slot index 0 = 00:00–01:30 … index 15 = 22:30–24:00 (R20).
+export const slots=Array.from({length:16},(_,i)=>{const n=i*90;const time=m=>m===1440?'24:00':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;return {id:i,start:time(n),end:time(n+90)};});
+// Weekday = Sun–Thu, weekend = Fri–Sat (by the booking's calendar date). Evening premium = 18:00–24:00 (indices 12–15).
+export const price=(date,id)=>{const day=new Date(date+'T12:00:00').getDay();return (day===5||day===6?2200:1800)+(id>=12&&id<=15?400:0);};
 export const money=n=>'৳'+Number(n).toLocaleString('en-BD');
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function totals(base,discount,advance){
@@ -92,7 +94,7 @@ export function voidBooking(state,id,{pin,reason,role,refund=null,now=Date.now()
 /** Plain-text receipt (used for the WhatsApp/share message). */
 export function receiptText(b){
   const t=slots[b.slot];const paid=b.total-b.due;
-  return [`Khulna Turf — Booking ${b.id}`,`${b.date} ${t.start}–${t.end}${t.next?' (ends next day)':''}`,`Total ${money(b.total)} · Paid ${money(paid)} · Due ${money(b.due)}`,isActive(b)?'Status: Confirmed':`Status: VOIDED${refundOf(b)?` · Refunded ${money(refundOf(b))}`:' · No refund'}`].join('\n');
+  return [`Khulna Turf — Booking ${b.id}`,`${b.date} ${t.start}–${t.end}`,`Total ${money(b.total)} · Paid ${money(paid)} · Due ${money(b.due)}`,isActive(b)?'Status: Confirmed':`Status: VOIDED${refundOf(b)?` · Refunded ${money(refundOf(b))}`:' · No refund'}`].join('\n');
 }
 
 export const METHODS=['Cash','bKash','Nagad','Card','Other'];
@@ -134,7 +136,7 @@ export function completeSale(state,cart,{discount=0,method,now=Date.now()}){
   while(state.sales.some(x=>x.id===id))id+='X';
   const items=cart.map(c=>{const p=state.products.find(p=>p.id===c.id);return {id:p.id,name:p.name,price:p.price,qty:c.qty,line:p.price*c.qty};});
   cart.forEach(c=>{state.products.find(p=>p.id===c.id).stock-=c.qty;});
-  const sale={id,date:operationalDate(now),at:new Date(now).toISOString(),subtotal:t.subtotal,discount:t.discount,total:t.total,method,items};
+  const sale={id,date:calendarDate(now),at:new Date(now).toISOString(),subtotal:t.subtotal,discount:t.discount,total:t.total,method,items};
   state.sales.push(sale);return sale;
 }
 /** Plain-text retail receipt (share message). */
@@ -161,4 +163,18 @@ export function collectionOn(state,date){
   const retail=state.sales.filter(x=>(x.at?day(x.at):x.date)===date).reduce((n,x)=>n+x.total,0);
   const refunds=state.bookings.filter(b=>b.void?.refund&&day(b.void.at)===date).reduce((n,b)=>n+b.void.refund.amount,0);
   return {bookings,retail,refunds,net:bookings+retail-refunds};
+}
+
+/**
+ * One-time migration of data saved before R20. Old slot index 0–11 (06:00–24:00) keeps its date and becomes index 4–15;
+ * old index 12–15 (00:00–06:00 of the NEXT calendar day, stored under the previous date) moves to date + 1 and becomes index 0–3.
+ * Safe to call on every load: it only runs when state.v < 2.
+ */
+export function migrateState(state){
+  if(state&&state.v>=2)return false;
+  const map=(date,i)=>i<12?{date,slot:i+4}:{date:addDays(date,1),slot:i-12};
+  (state.bookings||[]).forEach(b=>{const m=map(b.date,b.slot);b.date=m.date;b.slot=m.slot;});
+  (state.holds||[]).forEach(h=>{const m=map(h.date,h.slot);h.date=m.date;h.slot=m.slot;});
+  state.blocked=(state.blocked||[]).map(k=>{const [d,i]=k.split(':');const m=map(d,Number(i));return `${m.date}:${m.slot}`;});
+  state.v=2;return true;
 }

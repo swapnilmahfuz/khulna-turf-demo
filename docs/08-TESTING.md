@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Demo unit | `node --test` | CI (existing) | Demo logic only — **not** production guarantees |
 | Demo browser | Playwright `e2e/smoke.mjs` | CI (to add in Phase 2) | Demo UI flows |
-| Production unit | PHPUnit / Pest | CI | OperationalClock, pricing, discount, totals, cash formula |
+| Production unit | PHPUnit / Pest | CI | BusinessClock, pricing, discount, totals, cash formula |
 | Production feature | Laravel HTTP tests on **real MySQL** (CI service container) | CI | Routes, permissions, validation, transactions |
 | Concurrency | Parallel PHP processes against MySQL | CI | Locks and unique keys really work |
 | Browser | Playwright against Laravel (`php artisan serve`) | CI | Mobile/desktop layouts, critical flows |
@@ -18,8 +18,8 @@ SQLite is **not** used for concurrency tests — it does not behave like InnoDB 
 
 | Area | Test |
 |---|---|
-| Schedule | All 16 slot start/end; slots 13–16 map to previous operational date; `currentOperationalDate` at 05:59 vs 06:00 |
-| Pricing | Weekday/weekend by operational date; Thursday slot 13 = weekday; price change after booking doesn't change snapshot |
+| Schedule | All 16 slot start/end (slot 1 = 00:00–01:30, slot 16 = 22:30–24:00, all on the same date); `today()` at 23:59 vs 00:00; 06:00 is not a boundary |
+| Pricing | Weekday/weekend by calendar date; Thursday 22:30 slot = weekday, Friday 00:00 slot = weekend; price change after booking doesn't change snapshot |
 | Discount | Fixed and %; total must stay > 0 (100 % rejected; ৳1 total allowed) |
 | Holds | Two users hold same slot concurrently → exactly one succeeds; same user second hold releases first; expiry at 5:00 by server time; expired hold is takeable; past slot can't be held; Staff > 2 months rejected, Owner allowed |
 | Booking | Positive payment required (0 rejected); payment > total rejected; duplicate `request_key` → one booking; confirm after expiry rejected; parallel confirms → one booking |

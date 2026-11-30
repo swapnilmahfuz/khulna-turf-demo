@@ -6,7 +6,7 @@
 3. Session cookie (HttpOnly, Secure, SameSite=Lax), idle timeout 8 h DEFAULT.
 
 ## F2. New booking (Staff/Owner)
-1. **Calendar** → pick operational date (default = current operational date). Grid polls every 10 s.
+1. **Calendar** → pick a date (default = today, Asia/Dhaka). Grid polls every 10 s.
 2. Tap a green slot → `POST /holds`.
    - Server transaction: release any expired holds on that slot, release this user's previous hold, insert hold (expires = now + 5 min).
    - Fails if slot is booked, blocked, held by someone else, past its end time, or beyond Staff 2-month limit.
@@ -35,7 +35,7 @@ Booking details → **Void** → reason + void PIN (Staff and Owner both) → op
 There is **no standalone refund**. A refund can only be given once, during the void (F5).
 
 ## F7. Maintenance day (Owner)
-1. Maintenance Calendar → pick operational day → reason → **Block day**.
+1. Maintenance Calendar → pick a day → reason → **Block day**.
 2. Server: for each of 16 slots — free/expired-hold → create block slot; booked or actively held → mark as conflict.
 3. Result screen: "14 slots blocked, 2 conflicts" with conflict list (booking code, customer) for manual action.
 4. Owner can tap any blocked slot → **Release** (individually) or **Release all**.

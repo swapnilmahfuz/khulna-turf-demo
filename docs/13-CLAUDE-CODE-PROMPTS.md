@@ -16,7 +16,7 @@ Read CLAUDE.md and docs/ fully. Do Phase 2 from docs/09-ROADMAP.md only.
 
 On branch demo/phase-2-fixes, fix the existing static demo (root folder, do not touch production/):
 1. Booking advance must be > 0 (domain.js totals + form default).
-2. Use the operational date (06:00–06:00 Asia/Dhaka) for "today", the date picker min, and the overview. Slots that already ended can't be held.
+2. Use the regular calendar day (Asia/Dhaka, R20; originally 06:00–06:00) for "today", the date picker min, and the overview. Slots that already ended can't be held.
 3. Staff cannot book more than 2 calendar months ahead; Owner has no limit.
 4. Label "Held" → "On Hold"; status text at least 12px.
 5. Live studio: embed the YouTube video (youtube-nocookie) when live, instead of only a link.
@@ -35,7 +35,7 @@ Read CLAUDE.md and docs/ fully. Do Phase 3 only.
 On branch prod/phase-3-foundation, create the Laravel 13 app in production/ (PHP 8.4, MariaDB 11.4):
 - Session auth with login rate limit; roles owner/staff/pos_operator; permissions tables + policies (docs/06-PERMISSIONS.md).
 - ALL migrations from docs/05-DATABASE-SCHEMA.md and docs/12-STREAMING.md §7 (whole taka INT UNSIGNED, FKs, unique keys, CHECKs).
-- OperationalClock service + full unit tests (all 16 slots, 05:59 vs 06:00, slots 13–16).
+- BusinessClock service + full unit tests (all 16 slots 00:00–24:00, 23:59 vs 00:00, no 06:00 boundary, R20).
 - Append-only audit log service; system_settings; slot price settings with history.
 - Owner PIN set/verify with 5-try lockout.
 - Seeder: one turf, 16 slot definitions, default prices from docs, one Owner account (password from .env).

@@ -9,7 +9,7 @@ One phase = one feature branch = one Pull Request. Owner approves each PR before
 | 1.5 | — | Hosting check: PHP version, MySQL/MariaDB version, cron, SSH/Composer, subdomain | Owner sends cPanel info or uploads probe file |
 | 1.6 | — | Streaming spike: test EZVIZ RTSP on the box, push to client channel, confirm Unlisted live embeds on a web page | Works on real hardware before Phase 6b |
 | 2 | `demo/phase-2-fixes` | Demo: positive advance, operational-date fix, 2-month limit, "On Hold" label, YouTube embed, smoke test in CI, Pages `paths-ignore` for `production/**` + `docs/**` | GitHub Pages still live |
-| 3 | `prod/phase-3-foundation` | Laravel skeleton in `production/`, auth, roles/permissions, all migrations, audit log, settings, OperationalClock, CI with MySQL | Login works; migrations run on MySQL 8 + MariaDB 10.6 |
+| 3 | `prod/phase-3-foundation` | Laravel skeleton in `production/`, auth, roles/permissions, all migrations, audit log, settings, BusinessClock, CI with MySQL | Login works; migrations run on MySQL 8 + MariaDB 10.6 |
 | 4 | `prod/phase-4-booking` | Calendar, prices, holds, confirmation, payments, refunds, voids, PIN, receipt, QR, entry, SMS outbox (log driver) | All booking + concurrency tests green |
 | 5 | `prod/phase-5-retail-finance` | POS, inventory, expenses, cash sessions, reconciliation, reports, CSV | Finance tests green |
 | 6 | `prod/phase-6-operations` | Staff management, maintenance, scoreboard + TV, audit screen | Role matrix tests green |

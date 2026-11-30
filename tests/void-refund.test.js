@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {confirmBooking,voidBooking,isActive,paidOn,refundOf,keptOf,receiptText,DEMO_PIN} from '../domain.js';
-const NOW=Date.parse('2026-12-01T00:00:00Z');
+const NOW=Date.parse('2026-12-01T00:00:00+06:00');
 const input={name:'Team A',mobile:'01712345678',discount:250,advance:500,method:'Cash',role:'Staff'}; // total 1550, paid 500
 const mk=()=>{const st={bookings:[],expenses:[]};st.bookings.push(confirmBooking(st,{date:'2026-12-01',slot:5,until:NOW+3e5},input,NOW));return st;};
 const V=(st,extra={})=>voidBooking(st,st.bookings[0].id,{pin:DEMO_PIN,reason:'Customer cancelled',role:'Staff',now:NOW,...extra});
