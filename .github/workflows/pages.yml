@@ -2,6 +2,10 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
+    # Demo-only workflow: skip when only the future production app or the specs change.
+    paths-ignore:
+      - 'production/**'
+      - 'docs/**'
   workflow_dispatch:
 permissions:
   contents: read

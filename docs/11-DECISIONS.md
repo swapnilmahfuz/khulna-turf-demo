@@ -16,6 +16,7 @@
 | R11 | Booked-customer viewing | Watch ID + password issued **only after full payment**; access limited to own slot; expires after slot. YouTube link leakage accepted. |
 | R12 | SMS | Second SMS allowed: one "fully paid" SMS carrying watch login. Max 2 SMS per booking. |
 | R13 | Public live | Public `/live` page only when Owner ticks Public Live. |
+| R14 | Staff advance-booking limit (answers O4) | Staff may book up to **60 days** ahead, counted from the current operational date (inclusive). Owner has no limit. Applied in the demo in Phase 2; production must use the same rule (`staff_advance_days=60`, replacing the `staff_advance_months=2` example in 05-DATABASE-SCHEMA). |
 | R7 | Repository layout | Proposed: Laravel app in `production/` directory on `main` via PRs; demo stays at root. **Confirm in PR approval.** |
 
 ## Open — need Owner answer (defaults used until answered)
@@ -23,7 +24,6 @@
 | ID | Question | DEFAULT used in this spec |
 |---|---|---|
 | O3 | Is a Thursday-night slot 13 (actually Friday 00:00) priced as weekday? | Day type follows the **operational date** → Thursday rate. |
-| O4 | Staff 2-month limit: calendar months or 60 days? | Calendar months from today's operational date. |
 | O5 | Can a slot be booked after it has started (walk-in)? | Yes, until the slot's end time. Past slots cannot be held. |
 | O6 | Can Staff edit prices? (Original spec says "Owner and Staff"; Owner answer mentioned Owner.) | Owner only; Owner can grant Staff the `prices.edit` permission. |
 | O7 | Refund rules: does every Staff refund need Owner PIN? | Yes, every Staff refund needs Owner PIN. Owner refunds need no PIN (void still needs PIN). |

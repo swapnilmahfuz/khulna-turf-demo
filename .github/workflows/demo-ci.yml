@@ -1,0 +1,40 @@
+name: Demo CI
+on:
+  pull_request:
+    paths-ignore:
+      - 'production/**'
+      - 'docs/**'
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'production/**'
+      - 'docs/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: demo-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Serve the built demo
+        run: |
+          npx vite preview --port 5173 --host 127.0.0.1 > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:5173 > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+      - name: Playwright smoke test
+        run: npm run test:e2e
+        env:
+          BASE_URL: http://127.0.0.1:5173
