@@ -1,0 +1,20 @@
+# Linux / Raspberry Pi: sudo cp linux/khulna-stream.service /etc/systemd/system/ && sudo systemctl enable --now khulna-stream
+# Edit User and the two paths below to match where you put the folder.
+[Unit]
+Description=Khulna Turf Stream Box (camera to YouTube Live)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=khulna
+WorkingDirectory=/opt/khulna-stream-box
+ExecStart=/usr/bin/node /opt/khulna-stream-box/bin/khulna-stream.mjs
+Restart=always
+RestartSec=10
+# The agent also restarts ffmpeg by itself; this only restarts the agent if it ever stops.
+KillSignal=SIGINT
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

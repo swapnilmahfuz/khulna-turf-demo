@@ -25,6 +25,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Install ffmpeg (the Stream Box tests use the real one)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm test
       - run: npm run build
       - name: Install Chromium for Playwright

@@ -1,0 +1,14 @@
+{
+  "name": "khulna-stream-box",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Khulna Turf Stream Box agent: camera (RTSP) to YouTube Live with ffmpeg",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node bin/khulna-stream.mjs",
+    "check": "node bin/khulna-stream.mjs --check",
+    "status": "node bin/khulna-stream.mjs --status",
+    "test": "node --test"
+  }
+}
