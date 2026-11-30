@@ -35,7 +35,7 @@ Text label always shown (not colour alone). Status text ≥ 12 px. Phone: 2 card
 | 9 | Product Inventory | List, add/edit product, stock adjust with reason, movement history |
 | 10 | Sales History | Filter by date/method, open receipt |
 | 11 | Expenses | List by date, add form, category filter |
-| 12 | Cash Reconciliation | Session summary breakdown, count entry, history |
+| 12 | Cash Reconciliation (Daily cash) | Date picker (default today), starting cash, cash in, cash paid out, Owner manual adjustments, expected cash, drawer count by note × quantity + others, difference (Match / Short / Over), save, history of counts, **Generate daily report** (print / share image / download) — R21 |
 | 13 | Financial Reports | Date range; cards for each of the 9 figures in PRD §3.12; method breakdown; CSV export |
 | 14 | Staff Management | Users, role, active toggle, reset password, set Owner PIN |
 | 15 | Maintenance Calendar | Month view, day block, per-slot release, conflict list |

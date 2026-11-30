@@ -81,7 +81,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 **expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `cash_session_id` NULL, `voided_at` NULL, `voided_by` NULL.
 **cash_sessions** — `turf_id`, `slot_date` UNIQUE per turf, `opening_cash`, `opening_set_by`, `status` ENUM(open, closed), `closed_by` NULL, `closed_at` NULL.
 **cash_movements** — `cash_session_id`, `type` ENUM(removed, added), `amount` > 0, `reason`, `user_id`, `created_at` (owner withdrawals, bank deposits, float top-ups).
-**cash_reconciliations** — `cash_session_id`, `expected_cash`, `counted_cash`, `difference` INT (signed), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
+**cash_reconciliations** — `cash_session_id`, `expected_cash`, `counted_cash`, `denominations` JSON (note value → quantity), `others` INT, `difference` INT (signed), `verdict` ENUM(match, short, over), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
 
 ## 8. Operations
 
