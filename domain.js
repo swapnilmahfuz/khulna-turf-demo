@@ -1,4 +1,4 @@
-import {assertCanBook,operationalDate} from './clock.js';
+import {assertCanBook,operationalDate,calendarDate} from './clock.js';
 export const slots=Array.from({length:16},(_,i)=>{const n=360+i*90;const time=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;return {id:i,start:time(n),end:time(n+90),next:n+90>=1440};});
 export const price=(date,id)=>{const day=new Date(date+'T12:00:00').getDay();return (day===5||day===6?2200:1800)+(id>=8&&id<=11?400:0);};
 export const money=n=>'৳'+Number(n).toLocaleString('en-BD');
@@ -148,3 +148,17 @@ export const paidOn=b=>b.total-b.due;
 export const refundOf=b=>b.void?.refund?.amount||0;
 /** Money kept from a voided booking: paid − refunded. 0 for active bookings. */
 export const keptOf=b=>isActive(b)?0:paidOn(b)-refundOf(b);
+
+/**
+ * Money actually received on a regular calendar day in Asia/Dhaka, 00:00–24:00 (Owner decision R19; docs/01 §3.12 keeps
+ * collections apart from sales value). bookings = every booking payment made that day (including bookings voided later,
+ * the money was received); retail = shop sales that day; refunds = refunds given that day at void time;
+ * net = bookings + retail − refunds. Older data without timestamps falls back to the booking time / the sale's date.
+ */
+export function collectionOn(state,date){
+  const day=t=>calendarDate(Date.parse(t));
+  const bookings=state.bookings.reduce((n,b)=>n+(b.payments||[{amount:b.advance||0,at:b.created}]).filter(p=>day(p.at||b.created)===date).reduce((a,p)=>a+p.amount,0),0);
+  const retail=state.sales.filter(x=>(x.at?day(x.at):x.date)===date).reduce((n,x)=>n+x.total,0);
+  const refunds=state.bookings.filter(b=>b.void?.refund&&day(b.void.at)===date).reduce((n,b)=>n+b.void.refund.amount,0);
+  return {bookings,retail,refunds,net:bookings+retail-refunds};
+}

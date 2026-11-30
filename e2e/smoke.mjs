@@ -151,6 +151,23 @@ await r.locator('nav [data-tab="Reports"]').click();await r.locator('[data-sale]
 // Staff can sell but not add products
 await r.locator('#role').selectOption('Staff');await r.locator('nav [data-tab="Retail POS"]').click();assert.equal(await r.locator('#inventory').count(),0);await r.getByText('Only the Owner can add products or change prices.').waitFor();
 
+// Dashboard: "Today's collection" is first and counts money actually received (not sales value)
+const d=await newPage(START);await d.goto(BASE);
+const stat=async l=>d.locator(`.stats .stat:has(span:text-is("${l}")) strong`).innerText();
+assert.equal(await d.locator('.stats .stat').first().locator('span').innerText(),'Today’s collection');
+assert.equal(await stat('Today’s collection'),'৳0');
+await d.locator('nav [data-tab="Bookings"]').click();await d.locator('[data-slot="6"]').click();await d.locator('[name=name]').fill('Dash Team');await d.locator('[name=mobile]').fill('01912345678');await d.locator('[name=discount]').fill('250');await d.locator('[name=advance]').fill('500');await d.getByRole('button',{name:'Confirm booking'}).click();await d.getByRole('button',{name:'Close dialog'}).click();
+await d.locator('nav [data-tab="Overview"]').click();
+assert.equal(await stat('Today’s collection'),'৳500');assert.equal(await stat('Today’s sales value'),'৳1,550');assert.equal(await stat('Payments due'),'৳1,050'); // value ৳1,550 but only ৳500 received
+await d.locator('nav [data-tab="Retail POS"]').click();await d.locator('[data-product="6"]').click();await d.locator('#checkout').click();await d.getByText('Thank you!').waitFor();await d.getByRole('button',{name:'Close dialog'}).click();
+await d.locator('nav [data-tab="Overview"]').click();assert.equal(await stat('Today’s collection'),'৳620');assert.match(await d.locator('.stats .stat').first().innerText(),/Bookings ৳500 · Shop ৳120/);assert.equal(await stat('Today’s sales value'),'৳1,670');
+await d.locator('nav [data-tab="Bookings"]').click();await d.locator('[data-collect]').click();await d.locator('[name=amount]').fill('100');await d.getByRole('button',{name:'Record demo payment'}).click();
+await d.locator('nav [data-tab="Overview"]').click();assert.equal(await stat('Today’s collection'),'৳720');assert.equal(await stat('Payments due'),'৳950');
+await d.locator('nav [data-tab="Bookings"]').click();await d.locator('[data-void]').click();await d.locator('[name=reason]').fill('Cancelled');await d.locator('[name=pin]').fill('123456');await d.locator('#void-refund').check();await d.locator('[name=ramount]').fill('200');await d.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await d.getByText(/৳200 refunded/).waitFor();
+await d.locator('nav [data-tab="Overview"]').click();
+assert.equal(await stat('Today’s collection'),'৳520');assert.match(await d.locator('.stats .stat').first().innerText(),/Refunds −৳200/); // 500 + 100 + 120 − 200 refund
+assert.equal(await stat('Today’s sales value'),'৳120');assert.equal(await stat('Payments due'),'৳0'); // voided booking no longer counts as sales or due
+
 // Fix 2: at 03:00 Dhaka on 2 Dec it is still operational day 1 Dec. Slots 1–14 have ended, 15–16 are open.
 const late=await newPage('2026-12-01T21:00:00Z');await late.goto(BASE);await late.locator('nav [data-tab="Bookings"]').click();
 assert.equal(await late.locator('#booking-date').inputValue(),'2026-12-01');assert.equal(await late.locator('#booking-date').getAttribute('min'),'2026-12-01');
@@ -159,5 +176,13 @@ assert.match(await late.locator('[data-slot="14"]').innerText(),/Available/);ass
 await late.locator('[data-slot="3"]').click();await late.getByText('This slot has already ended.').waitFor();assert.equal(await late.locator('[name=name]').count(),0);assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0);
 await late.locator('[data-slot="14"]').click();await late.locator('[name=name]').waitFor();await late.getByRole('button',{name:'Close dialog'}).click();
 await late.locator('nav [data-tab="Overview"]').click();await late.getByText('1 Dec 2026').first().waitFor();
+// "Today's collection" uses the calendar day: at 03:00 Dhaka on 2 Dec only money received since 00:00 counts, although the operational day is still 1 Dec
+await late.evaluate(()=>{const mk=(id,slot,at,amt)=>({id,name:'T'+id,mobile:'01712345678',date:'2026-12-01',slot,base:1800,discount:0,total:1800,due:1800-amt,advance:amt,method:'Cash',created:at,payments:[{amount:amt,method:'Cash',at}],sms:{count:1}});localStorage.setItem('khulna-turf-v2',JSON.stringify({bookings:[mk('A',2,'2026-12-01T17:00:00Z',500),mk('B',3,'2026-12-01T19:00:00Z',300)],holds:[],blocked:[],sales:[],expenses:[],reconciliations:[],stream:'',live:false,products:[]}));});
+await late.reload();await late.locator('nav [data-tab="Overview"]').click();
+const lstat=async l=>late.locator(`.stats .stat:has(span:text-is("${l}")) strong`).innerText();
+assert.equal(await lstat('Today’s collection'),'৳300'); // 23:00 Dhaka on 1 Dec (৳500) is yesterday; 01:00 on 2 Dec (৳300) is today
+assert.match(await late.locator('.stats .stat').first().innerText(),/12 am to 12 am/);
+assert.equal(await lstat('Turf bookings'),'02'); // booking/slot figures still use the operational day (1 Dec)
+
 
 assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, operational date + ended slots, staff 60-day limit, POS stock + escaping, expense/cash reconciliation, YouTube embed, streaming role controls, mobile overflow; no JS errors');await browser.close();
