@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayFigures,openingCashFor,cashExpectedFor,countTotal,cashVerdict,saveCashCheck,checksFor,addCashMove,setOpeningCash,dailyReport,DENOMS} from '../domain.js';
+import {CASH_TOLERANCE,cashDirection,dayFigures,openingCashFor,cashExpectedFor,countTotal,cashVerdict,saveCashCheck,checksFor,addCashMove,setOpeningCash,dailyReport,DENOMS} from '../domain.js';
 const D='2026-12-01',NEXT='2026-12-02';
 const at=(d,t)=>new Date(Date.parse(`${d}T${t}+06:00`)).toISOString();
 const NOW=Date.parse('2026-12-01T22:00:00+06:00');
@@ -43,15 +43,21 @@ test('counting: note value × quantity + others; whole numbers only',()=>{
   for(const bad of [{1000:-1},{500:1.5},{100:NaN}])assert.throws(()=>countTotal(bad,0),/whole number/);
   assert.throws(()=>countTotal({},-5),/Others/);assert.throws(()=>countTotal({},2.5),/Others/);
 });
-test('verdict: 0 = Match, negative = Short, positive = Over',()=>{assert.equal(cashVerdict(0),'Match');assert.equal(cashVerdict(-3580),'Short');assert.equal(cashVerdict(25),'Over');});
+test('verdict: 0 = Match (green); within ±৳100 = Tolerance (orange); more than ±৳100 = Mismatch (red); direction shows Short or Over',()=>{
+  assert.equal(CASH_TOLERANCE,100);
+  for(const [d,v,dir] of [[0,'Match',''],[1,'Tolerance','Over'],[-1,'Tolerance','Short'],[100,'Tolerance','Over'],[-100,'Tolerance','Short'],[101,'Mismatch','Over'],[-101,'Mismatch','Short'],[-3580,'Mismatch','Short'],[260,'Mismatch','Over']]){
+    assert.equal(cashVerdict(d),v,String(d));assert.equal(cashDirection(d),dir,String(d));}
+});
 test('saving a count records expected, counted, difference, verdict, who and when; every save is kept',()=>{
   const st=mk();const e=cashExpectedFor(st,D).expected; // 0 + 2400 − 60 − 400 = 1940
   const r=saveCashCheck(st,{date:D,denoms:{1000:1,500:1,200:2,20:2},others:0,role:'Staff',now:NOW});
   assert.equal(e,1940);assert.equal(r.counted,1940);assert.equal(r.difference,0);assert.equal(r.verdict,'Match');assert.equal(r.by,'Staff');assert.equal(r.at,new Date(NOW).toISOString());
   const r2=saveCashCheck(st,{date:D,denoms:{1000:1},others:0,role:'Owner',now:NOW+60000});
-  assert.equal(r2.difference,1000-1940);assert.equal(r2.verdict,'Short');assert.equal(r2.by,'Owner');
+  assert.equal(r2.difference,1000-1940);assert.equal(r2.verdict,'Mismatch');assert.equal(r2.direction,'Short');assert.equal(r2.by,'Owner');
   assert.equal(checksFor(st,D).length,2);assert.equal(r.denoms[1000],1);assert.equal(r.denoms[5],0);
-  const over=saveCashCheck(st,{date:D,denoms:{1000:2},others:0,role:'Staff',now:NOW});assert.equal(over.verdict,'Over');assert.equal(over.difference,60);
+  const over=saveCashCheck(st,{date:D,denoms:{1000:2},others:0,role:'Staff',now:NOW});assert.equal(over.verdict,'Tolerance');assert.equal(over.direction,'Over');assert.equal(over.difference,60);
+  const edge=saveCashCheck(st,{date:D,denoms:{1000:2,100:1},others:0,role:'Staff',now:NOW});assert.equal(edge.difference,160);assert.equal(edge.verdict,'Mismatch'); // 160 over is beyond ±100
+  const exact=saveCashCheck(st,{date:D,denoms:{1000:1,500:1,200:2,5:2},others:30,role:'Staff',now:NOW});assert.equal(exact.difference,0);assert.equal(exact.direction,'');
 });
 test('a bad count saves nothing; future dates are refused',()=>{
   const st=mk();
@@ -60,25 +66,25 @@ test('a bad count saves nothing; future dates are refused',()=>{
   assert.throws(()=>saveCashCheck(st,{date:'nope',denoms:{},role:'Staff',now:NOW}),/valid date/);
   assert.equal(st.cashChecks.length,0);
 });
-test('manual cash adjustments: Owner only, whole taka ≥ 1, reason required, append-only',()=>{
+test('manual adjustments and the starting-cash override can be done by Staff AND Owner (R22); validation still applies; append-only',()=>{
   const st=mk();
-  assert.throws(()=>addCashMove(st,{date:D,type:'removed',amount:100,reason:'x',role:'Staff',now:NOW}),/Only the Owner/);
-  assert.throws(()=>setOpeningCash(st,{date:D,amount:100,role:'Staff',now:NOW}),/Only the Owner/);
-  for(const a of [0,-1,2.5,NaN])assert.throws(()=>addCashMove(st,{date:D,type:'removed',amount:a,reason:'x',role:'Owner',now:NOW}),/whole number/);
-  assert.throws(()=>addCashMove(st,{date:D,type:'removed',amount:100,reason:'  ',role:'Owner',now:NOW}),/reason/i);
+  for(const bad of [0,-1,2.5,NaN])assert.throws(()=>addCashMove(st,{date:D,type:'removed',amount:bad,reason:'x',role:'Staff',now:NOW}),/whole number/);
+  assert.throws(()=>addCashMove(st,{date:D,type:'removed',amount:100,reason:'  ',role:'Staff',now:NOW}),/reason/i);
   assert.throws(()=>addCashMove(st,{date:D,type:'oops',amount:100,reason:'x',role:'Owner',now:NOW}),/taken out or added/);
-  assert.throws(()=>addCashMove(st,{date:'2026-12-02',type:'removed',amount:100,reason:'x',role:'Owner',now:NOW}),/future/);
-  assert.throws(()=>setOpeningCash(st,{date:D,amount:-5,role:'Owner',now:NOW}),/Starting cash/);
+  assert.throws(()=>addCashMove(st,{date:'2026-12-02',type:'removed',amount:100,reason:'x',role:'Staff',now:NOW}),/future/);
+  assert.throws(()=>setOpeningCash(st,{date:D,amount:-5,role:'Staff',now:NOW}),/Starting cash/);
   assert.equal(st.cashMoves.length,0);
-  const m1=addCashMove(st,{date:D,type:'removed',amount:100,reason:'Savings',role:'Owner',now:NOW}),m2=addCashMove(st,{date:D,type:'removed',amount:100,reason:'Savings',role:'Owner',now:NOW});
-  assert.notEqual(m1.id,m2.id);assert.equal(st.cashMoves.length,2);
+  const m1=addCashMove(st,{date:D,type:'removed',amount:100,reason:'Savings',role:'Staff',now:NOW}),m2=addCashMove(st,{date:D,type:'added',amount:50,reason:'Float',role:'Owner',now:NOW});
+  assert.equal(m1.by,'Staff');assert.equal(m2.by,'Owner');assert.notEqual(m1.id,m2.id);assert.equal(st.cashMoves.length,2);
+  const o=setOpeningCash(st,{date:D,amount:300,role:'Staff',now:NOW});assert.equal(o.by,'Staff');assert.deepEqual(openingCashFor(st,D),{amount:300,source:'Set by Staff'});
+  assert.equal(cashExpectedFor(st,D).expected,300+2400-60-400-100+50);
 });
 test('daily report: the PRD figures kept apart, digital totals per method, cash section and the latest saved check',()=>{
   const st=mk();saveCashCheck(st,{date:D,denoms:{1000:1,500:1,200:2,20:2},role:'Staff',now:NOW});
   const r=dailyReport(st,D,{role:'Owner',now:NOW});
   assert.equal(r.bookingSales,1800);assert.equal(r.bookingSalesCount,1);assert.equal(r.bookingCollections,2500);assert.equal(r.bookingOutstanding,1000);
   assert.equal(r.retailSales,350);assert.equal(r.retailCollections,350);assert.equal(r.refunds,400);assert.equal(r.expenses,100);assert.equal(r.voidedCount,1);
-  assert.equal(r.cash.expected,1940);assert.equal(r.check.verdict,'Match');assert.equal(r.check.by,'Staff');assert.equal(r.checkStale,false);assert.equal(r.generatedBy,'Owner');
+  assert.deepEqual(r.expenseList,[{name:'Cleaning',amount:60,method:'Cash'},{name:'Water',amount:40,method:'bKash'}]);assert.equal(r.cash.expected,1940);assert.equal(r.check.verdict,'Match');assert.equal(r.check.by,'Staff');assert.equal(r.checkStale,false);assert.equal(r.generatedBy,'Owner');
   const bk=r.digital.find(x=>x.method==='bKash'),cd=r.digital.find(x=>x.method==='Card');
   assert.deepEqual([bk.collected,bk.spent,bk.net],[300,40,260]);assert.deepEqual([cd.shop,cd.net],[150,150]);assert.equal(r.digital.some(x=>x.method==='Cash'),false);
   // a cash sale after the count makes the saved count stale

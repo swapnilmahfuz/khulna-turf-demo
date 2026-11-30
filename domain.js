@@ -209,7 +209,7 @@ export function dayFigures(state,date){
 
 /** Cash the drawer should start the day with: Owner override for that date, else the last counted cash before it, else 0. */
 export function openingCashFor(state,date){
-  const o=state.cashOpenings?.[date];if(o)return {amount:o.amount,source:'Set by Owner'};
+  const o=state.cashOpenings?.[date];if(o)return {amount:o.amount,source:`Set by ${o.by||'Owner'}`};
   const prev=(state.cashChecks||[]).filter(c=>c.date<date).sort((a,b)=>a.date===b.date?a.at.localeCompare(b.at):a.date.localeCompare(b.date)).pop();
   return prev?{amount:prev.counted,source:`Counted cash of ${prev.date}`}:{amount:0,source:'No earlier count'};
 }
@@ -229,34 +229,36 @@ export function countTotal(denoms={},others=0){
   if(!Number.isInteger(others)||others<0)throw Error('Others must be a whole number of taka, 0 or more.');
   return t+others;
 }
-/** Difference = Counted − Expected. 0 = Match, below 0 = Short, above 0 = Over (both are a mismatch). */
-export const cashVerdict=diff=>diff===0?'Match':diff<0?'Short':'Over';
+/** Tolerance limit in taka, either side (Owner decision R22): a difference of ±৳100 or less is accepted with a warning. */
+export const CASH_TOLERANCE=100;
+/** Difference = Counted − Expected. 0 = Match (green); 1…±100 = Tolerance (orange); more than ±100 = Mismatch (red). */
+export const cashVerdict=diff=>diff===0?'Match':Math.abs(diff)<=CASH_TOLERANCE?'Tolerance':'Mismatch';
+/** Which way the drawer is off: Short (counted less than expected), Over (more), or '' when it matches. */
+export const cashDirection=diff=>diff===0?'':diff<0?'Short':'Over';
 const assertNotFuture=(date,now)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))throw Error('Choose a valid date.');if(date>calendarDate(now))throw Error('You cannot record cash for a future date.');};
 /** Save a cash count for a date (Staff or Owner). Every save is kept; the newest is the current one. */
 export function saveCashCheck(state,{date,denoms,others=0,role,now=Date.now()}){
   assertNotFuture(date,now);
   const counted=countTotal(denoms,others),e=cashExpectedFor(state,date);
-  const rec={date,at:new Date(now).toISOString(),by:role==='Owner'?'Owner':'Staff',opening:e.opening,expected:e.expected,counted,difference:counted-e.expected,verdict:cashVerdict(counted-e.expected),
+  const rec={date,at:new Date(now).toISOString(),by:role==='Owner'?'Owner':'Staff',opening:e.opening,expected:e.expected,counted,difference:counted-e.expected,verdict:cashVerdict(counted-e.expected),direction:cashDirection(counted-e.expected),
     denoms:Object.fromEntries(DENOMS.map(d=>[d,denoms?.[d]??0])),others,cashIn:e.cashIn,cashExpenses:e.cashExpenses,cashRefunds:e.cashRefunds,removed:e.removed,added:e.added};
   (state.cashChecks||(state.cashChecks=[])).push(rec);return rec;
 }
 export const checksFor=(state,date)=>(state.cashChecks||[]).filter(c=>c.date===date);
-/** Owner-only manual adjustment of the drawer (savings, Owner transfer, bank deposit, float top-up). Append-only; correct a mistake with the opposite entry. */
+/** Manual adjustment of the drawer (savings, Owner transfer, bank deposit, float top-up). Staff and Owner may both do it (R22). Append-only; correct a mistake with the opposite entry. */
 export function addCashMove(state,{date,type,amount,reason,role,now=Date.now()}){
-  if(role!=='Owner')throw Error('Only the Owner can add manual cash adjustments.');
   assertNotFuture(date,now);
   if(type!=='removed'&&type!=='added')throw Error('Choose whether cash was taken out or added.');
   if(!Number.isInteger(amount)||amount<1)throw Error('Amount must be a whole number of taka, at least ৳1.');
   const r=String(reason??'').trim();if(!r)throw Error('Enter a reason.');if(r.length>100)throw Error('Reason is too long (100 characters).');
-  const m={id:'CM-'+now.toString(36).toUpperCase()+(state.cashMoves||[]).length,date,type,amount,reason:r,by:'Owner',at:new Date(now).toISOString()};
+  const m={id:'CM-'+now.toString(36).toUpperCase()+(state.cashMoves||[]).length,date,type,amount,reason:r,by:role==='Owner'?'Owner':'Staff',at:new Date(now).toISOString()};
   (state.cashMoves||(state.cashMoves=[])).push(m);return m;
 }
-/** Owner-only override of a day's starting cash (kept with who and when). */
+/** Override of a day's starting cash, by Staff or Owner (R22), kept with who and when. */
 export function setOpeningCash(state,{date,amount,role,now=Date.now()}){
-  if(role!=='Owner')throw Error('Only the Owner can change the starting cash.');
   assertNotFuture(date,now);
   if(!Number.isInteger(amount)||amount<0)throw Error('Starting cash must be a whole number of taka, 0 or more.');
-  (state.cashOpenings||(state.cashOpenings={}))[date]={amount,by:'Owner',at:new Date(now).toISOString()};return state.cashOpenings[date];
+  (state.cashOpenings||(state.cashOpenings={}))[date]={amount,by:role==='Owner'?'Owner':'Staff',at:new Date(now).toISOString()};return state.cashOpenings[date];
 }
 /** The daily report for one date: the PRD §3.12 figures kept separate, plus the saved cash check. */
 export function dailyReport(state,date,{role,now=Date.now()}={}){
@@ -268,5 +270,6 @@ export function dailyReport(state,date,{role,now=Date.now()}={}){
     retailSalesCount:f.shopCount,retailSales:sumOf(f.shop),retailCollections:f.totals.shop,
     refunds:f.totals.refunded,expenses:f.totals.spent,
     cash:{opening:e.opening,openingSource:e.openingSource,bookingCash:e.bookingCash,shopCash:e.shopCash,expenses:e.cashExpenses,refunds:e.cashRefunds,removed:e.removed,added:e.added,expected:e.expected},
+    expenseList:(state.expenses||[]).filter(e=>e.date===date).map(e=>({name:e.name,method:e.method,amount:e.amount})),
     digital,check,checkStale:!!check&&check.expected!==e.expected,checkCount:checks.length};
 }

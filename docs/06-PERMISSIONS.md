@@ -27,8 +27,9 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Add expense | ✅ | ✅ | — | — |
 | Void expense | ✅ | 🔑 | — | — |
 | Cash count | ✅ | ✅ | — | — |
-| Cash removed / added | ✅ | ⚙ `cash.move` | — | — |
-| Override opening cash, close session | ✅ | — | — | — |
+| Cash removed / added (manual adjustment, with reason) | ✅ | ✅ (R22) | — | — |
+| Override opening cash | ✅ | ✅ (R22) | — | — |
+| Close cash session | ✅ | — | — | — |
 | Daily summary report | ✅ | ✅ | — | — |
 | Full financial reports + CSV | ✅ | ⚙ `reports.finance` | — | — |
 | Scoreboard control | ✅ | ✅ | — | — |

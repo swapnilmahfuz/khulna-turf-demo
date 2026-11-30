@@ -141,12 +141,17 @@ assert.equal(await cc.locator('#cash-date').inputValue(),'2026-12-01');assert.eq
 assert.equal(await cc.locator('#cash-opening').innerText(),'৳0');
 assert.equal(await cc.locator('#cash-expected').innerText(),'৳520'); // 0 + (500 cash booking + 120 cash shop) − 100 cash expense; the ৳250 bKash sale is not in the drawer
 assert.match(await cc.locator('body').innerText(),/Not in the drawer \(digital\): bKash ৳250/);
-assert.match(await cc.locator('#cash-verdict').innerText(),/Short · −৳520 · mismatch/); // nothing counted yet
-assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict short');
+assert.match(await cc.locator('#cash-verdict').innerText(),/Mismatch · Short −৳520/); // nothing counted yet: far beyond ±৳100
+assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict mismatch');
 // count: 1×৳500 + 1×৳20 = ৳520 → Match
 await cc.locator('[name=d500]').fill('1');await cc.locator('[name=d20]').fill('1');
 assert.equal(await cc.locator('#line500').innerText(),'৳500');assert.equal(await cc.locator('#cash-counted').innerText(),'৳520');assert.match(await cc.locator('#cash-verdict').innerText(),/Match/);assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict match');
-await cc.locator('[name=others]').fill('30');assert.equal(await cc.locator('#cash-counted').innerText(),'৳550');assert.match(await cc.locator('#cash-verdict').innerText(),/Over · \+৳30 · mismatch/);
+// tolerance: within ±৳100 is orange, more is red
+await cc.locator('[name=others]').fill('30');assert.equal(await cc.locator('#cash-counted').innerText(),'৳550');assert.match(await cc.locator('#cash-verdict').innerText(),/Within tolerance \(±৳100\) · Over \+৳30/);assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict tolerance');
+await cc.locator('[name=others]').fill('100');assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict tolerance'); // exactly +100 is still tolerance
+await cc.locator('[name=others]').fill('101');assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict mismatch');assert.match(await cc.locator('#cash-verdict').innerText(),/Mismatch · Over \+৳101/);
+await cc.locator('[name=d500]').fill('0');await cc.locator('[name=others]').fill('450');assert.equal(await cc.locator('#cash-verdict').getAttribute('class'),'cash-verdict tolerance');assert.match(await cc.locator('#cash-verdict').innerText(),/Short −৳50/); // 20 + 450 = 470 vs 520
+await cc.locator('[name=d500]').fill('1');await cc.locator('[name=others]').fill('');
 await cc.locator('[name=d500]').fill('-1');assert.match(await cc.locator('#cash-error').innerText(),/whole number/);
 await cc.locator('[name=d500]').fill('1');await cc.locator('[name=others]').fill('');
 await cc.locator('#save-cash').click();await cc.getByText('Cash check saved · Match').waitFor();
@@ -154,21 +159,23 @@ assert.match(await cc.locator('body').innerText(),/Last saved .* by Owner: count
 assert.equal(await cc.locator('[name=d500]').inputValue(),'1'); // the saved count is shown again
 // Owner-only manual adjustment: ৳200 to savings lowers expected cash, so the drawer is now over
 await cc.locator('#move-form [name=amount]').fill('200');await cc.locator('#move-form [name=reason]').fill('Savings');await cc.locator('#move-form').getByRole('button',{name:'Add adjustment'}).click();await cc.getByText('Adjustment added').waitFor();
-assert.equal(await cc.locator('#cash-expected').innerText(),'৳320');assert.match(await cc.locator('#cash-verdict').innerText(),/Over · \+৳200/);
-// Staff can count but cannot adjust or change the starting cash
-await cc.locator('#role').selectOption('Staff');assert.equal(await cc.locator('#move-form').count(),0);assert.equal(await cc.locator('#opening-form').count(),0);await cc.getByText('Only the Owner can add adjustments.').waitFor();
-await cc.locator('[name=d500]').fill('0');await cc.locator('[name=d200]').fill('1');await cc.locator('[name=d100]').fill('1');await cc.locator('[name=d20]').fill('1');assert.equal(await cc.locator('#cash-counted').innerText(),'৳320');
-await cc.locator('#save-cash').click();await cc.getByText('Cash check saved · Match').waitFor();assert.match(await cc.locator('body').innerText(),/by Staff: counted ৳320, Match/);assert.match(await cc.locator('body').innerText(),/Earlier counts for this day/);
+assert.equal(await cc.locator('#cash-expected').innerText(),'৳320');assert.match(await cc.locator('#cash-verdict').innerText(),/Mismatch · Over \+৳200/);
+// Staff can do exactly the same: adjust the drawer (here +৳50 float) and count
+await cc.locator('#role').selectOption('Staff');assert.equal(await cc.locator('#move-form').count(),1);assert.equal(await cc.locator('#opening-form').count(),1);
+await cc.locator('#move-form [name=type]').selectOption('added');await cc.locator('#move-form [name=amount]').fill('50');await cc.locator('#move-form [name=reason]').fill('Float');await cc.locator('#move-form').getByRole('button',{name:'Add adjustment'}).click();await cc.getByText('Adjustment added').waitFor();
+assert.equal(await cc.locator('#cash-expected').innerText(),'৳370');assert.match(await cc.locator('body').innerText(),/Added[\s\S]*Staff/);
+await cc.locator('[name=d500]').fill('0');await cc.locator('[name=d200]').fill('1');await cc.locator('[name=d100]').fill('1');await cc.locator('[name=d50]').fill('1');await cc.locator('[name=d20]').fill('1');assert.equal(await cc.locator('#cash-counted').innerText(),'৳370');
+await cc.locator('#save-cash').click();await cc.getByText('Cash check saved · Match').waitFor();assert.match(await cc.locator('body').innerText(),/by Staff: counted ৳370, Match/);assert.match(await cc.locator('body').innerText(),/Earlier counts for this day/);
 // Generate daily report
 await cc.getByRole('button',{name:'Generate daily report'}).click();await cc.getByText('Tuesday, 1 December 2026').waitFor();
 const rp=await cc.locator('.dialog').innerText();
-for(const t of ['Booking sales value','৳1,800 · 1 booking','Booking collections (received today)','Booking outstanding','Retail sales','৳370 · 2 sales','Digital (not in the drawer)','bKash','Expected cash','৳320','Counted cash','Match ✓','Checked by','Staff'])assert.ok(rp.toLowerCase().includes(t.toLowerCase()),'report missing: '+t);
+for(const t of ['Booking sales value','৳1,800 · 1 booking','Booking collections (received today)','Booking outstanding','Retail sales','৳370 · 2 sales','Digital (not in the drawer)','bKash','Expected cash','৳370','Counted cash','Match ✓','Checked by','Staff','Expenses paid today','Cleaning','Total paid today','Cash update','Previous day closing','Today actual closing'])assert.ok(rp.toLowerCase().includes(t.toLowerCase()),'report missing: '+t);
 for(const n of ['Close dialog','Share image','Download image','Print report','← Back to daily cash','⌂ Home'])assert.equal(await cc.locator('.dialog').getByRole('button',{name:n,exact:true}).isVisible(),true,n);
 const rdl=cc.waitForEvent('download');await cc.getByRole('button',{name:'Download image'}).click();assert.equal((await rdl).suggestedFilename(),'daily-report-2026-12-01.png');
-await cc.getByRole('button',{name:'Share image'}).click();await cc.waitForFunction(()=>window.__shared);const rs=await cc.evaluate(()=>window.__shared);assert.equal(rs.type,'image/png');assert.ok(rs.size>8000);assert.match(rs.text,/Expected cash ৳320 · Counted ৳320 \(Match\)/);
+await cc.getByRole('button',{name:'Share image'}).click();await cc.waitForFunction(()=>window.__shared);const rs=await cc.evaluate(()=>window.__shared);assert.equal(rs.type,'image/png');assert.ok(rs.size>8000);assert.match(rs.text,/Expected cash ৳370 · Counted ৳370 \(Match\)/);
 await cc.getByRole('button',{name:'Print report'}).click();assert.equal(await cc.evaluate(()=>window.__printed),1);
 await cc.getByRole('button',{name:'← Back to daily cash'}).click();assert.equal(await cc.locator('.dialog').count(),0);assert.equal(await cc.locator('#cash-date').count(),1);
-const ccs=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(ccs.cashChecks.length,2);assert.equal(ccs.cashMoves.length,1);assert.deepEqual(ccs.cashChecks.map(c=>[c.by,c.counted,c.expected,c.verdict]),[['Owner',520,520,'Match'],['Staff',320,320,'Match']]);
+const ccs=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(ccs.cashChecks.length,2);assert.equal(ccs.cashMoves.length,2);assert.deepEqual(ccs.cashMoves.map(m=>[m.by,m.type,m.amount]),[['Owner','removed',200],['Staff','added',50]]);assert.deepEqual(ccs.cashChecks.map(c=>[c.by,c.counted,c.expected,c.verdict]),[['Owner',520,520,'Match'],['Staff',370,370,'Match']]);
 
 // Simple retail POS: add product, price, discount, receipt, share
 const r=await newPage(START);
