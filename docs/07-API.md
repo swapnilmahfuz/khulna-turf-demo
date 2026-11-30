@@ -60,6 +60,9 @@ Every money-changing request includes `request_key` (UUID generated when the for
 | GET/POST | `/scoreboard`, `/scoreboard/action` | `{action: score_a_inc|...|start|pause|resume|reset, team_a?, team_b?}` |
 | GET | `/tv/{display_token}` | **public with token** |
 | GET | `/api/scoreboard/{display_token}` | `{team_a, team_b, score_a, score_b, status, elapsed, server_now}` |
+| GET | `/` , `/slots?date=` and `GET /api/public/slots?date=` | **public**: `[{slot_no, start, end, status, price}]` for today … today + 60 days; 422 DATE_OUT_OF_RANGE; rate-limited; never any customer data |
+| GET | `/news` | **public**: published posts, newest first |
+| GET/POST/PUT | `/admin/news`, `/admin/news/{id}` and `POST /admin/news/{id}/publish` · `/unpublish` | Owner; audited; no delete |
 | — | Streaming, watch and device routes | see 12-STREAMING §8 |
 
 ## Admin (Owner)

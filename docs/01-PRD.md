@@ -13,7 +13,7 @@ Release 1 serves **one turf**; every table carries `turf_id` so more turfs can b
 | Owner | Business owner | Everything: settings, prices, staff, maintenance, streaming, voids, all reports |
 | Staff | Front-desk staff | Bookings, payments, entry, retail, expenses, scoreboard, permitted reports |
 | POS Operator | Shop counter (optional) | Retail checkout and retail receipts only |
-| Public | Customers / viewers | View booking verification status (limited), watch live stream |
+| Public | Customers / viewers | Look at slot availability (status and price), read turf news, watch the live stream when the Owner allows it, view booking verification status (limited) |
 
 Customers never book online. They phone or walk in; Staff or Owner books for them.
 
@@ -99,6 +99,12 @@ Team names, scores, timer (start, pause, resume, reset), fullscreen TV view. Own
 - Fully paid bookings get a Watch ID + password, valid from slot start −10 min to slot end +10 min.
 - Public `/live` page only when Owner ticks **Public Live**.
 - The site makes no promise that the YouTube link cannot be copied during a slot.
+
+### 3.17 Public site (Owner decision R24, 2026-11-30)
+- A public site needs no login and has three navigation tabs: **Slots**, **News** and **Live**.
+- **Slots:** pick a date from today up to **60 days ahead** (the same window as Staff). Each of the 16 slots shows only its time, **status** and **list price**. Status: Available, Booked (a held slot also shows Booked), Unavailable (maintenance), Ended. The public NEVER sees customer names, mobiles, booking codes or any customer's payment amounts. Customers still book by phone or in person (no online booking, §4).
+- **News / stories:** the Owner writes posts (title up to 100 characters, story up to 2000, optional https image link), edits them, and can hide or show them again. Posts are never deleted. The public sees published posts only, newest first. Only the Owner can write.
+- **Live:** the public sees the video only when the stream is running AND the Owner ticked Public Live (§3.16). Otherwise it says "Not live right now" and the stream link is never sent to the public.
 
 ## 4. Out of scope for release 1
 Online customer booking, payment gateway, automatic refunds, reminder/cancellation SMS, fully hidden (non-YouTube) video, retail returns, split retail payments, multi-turf UI, Bangla UI, scoreboard overlay on stream.

@@ -36,6 +36,9 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Camera live on/off, Connect YouTube | ✅ | — | — | — |
 | Toggle Public Live | ✅ | — | — | — |
 | Public live page (when enabled) | ✅ | ✅ | ✅ | ✅ |
+| Public slot availability (status + price only, up to 60 days ahead) | ✅ | ✅ | ✅ | ✅ |
+| Public news page | ✅ | ✅ | ✅ | ✅ |
+| Write / edit / hide news | ✅ | — | — | — |
 | Watch own slot (Watch ID + password, fully paid only) | — | — | — | ✅ |
 | Reprint receipt with watch login | ✅ | ✅ | — | — |
 | Staff management | ✅ | — | — | — |
