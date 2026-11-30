@@ -2,3 +2,8 @@ node_modules/
 dist/
 test-results/
 playwright-report/
+stream-box/.env
+stream-box/state/
+stream-box/tools/node/
+stream-box/tools/ffmpeg/
+stream-box/tools/_download/

@@ -34,9 +34,13 @@ EZVIZ camera ──RTSP (LAN)──► Turf Stream Box ──RTMP──► YouTu
 ### 3.1 Turf Stream Box (agent)
 - Runs `ffmpeg -rtsp_transport tcp -i rtsp://CAMERA … -c:v copy (or re-encode) -f flv rtmp://a.rtmp.youtube.com/live2/KEY`.
 - Agent polls `GET /api/device/commands` every 10 s with a device token. Commands: `start_feed`, `stop_feed`. Reports `heartbeat` (feed running, bitrate, last error).
-- Auto-restarts ffmpeg if the camera or internet drops. Starts on boot.
+- Auto-restarts ffmpeg if the camera or internet drops (waits 2, 5, 10, 20, 30, then 60 s) and when the picture freezes for 30 s. Starts on boot (Windows scheduled task or systemd).
+- **Built in `stream-box/`** (Node 18+, no dependencies, Windows / Linux / Raspberry Pi; see `stream-box/README.md`). It first asks the camera what it sends (`ffprobe`): H.264 is sent **as it is** (`-c:v copy`, light on the PC); H.265 or anything else is converted to H.264 (default `libx264`, or `h264_nvenc` / `h264_qsv` / `h264_amf`) at the YouTube-recommended bitrate for the size and frame rate (1080p30 = 6 Mbps, 1080p60 = 9 Mbps), capped at 45 % of the upload speed; AAC sound is kept, other sound is converted, no sound gets a silent track (YouTube needs one). Live is detected from ffmpeg's output time (copy mode prints no frame counter) and a frozen picture is detected by output time that stops growing.
+- **Control panel (R27):** `START.bat` opens a Bangla step-by-step page (computer check, camera search with picture, YouTube key, test, START/STOP, auto-start switch) so the person at the turf needs no technical knowledge. See `stream-box/README.md`.
+- It also runs **standalone** (no server): `AUTO_START=true` and the feed starts when the PC starts. With `API_URL` set it follows the server's `start_feed` / `stop_feed` commands, resumes the last command after a reboot, and **never stops a running stream because the server cannot be reached**.
+- Server contract the agent expects (to be confirmed when the server part is built): `GET /api/device/commands` → `{"commands":[{"id":1,"command":"start_feed"|"stop_feed"}]}` (the server marks them delivered); `POST /api/device/heartbeat` with `{feed_running, state, bitrate_kbps, speed, frame, restarts, uptime_s, mode, degraded, last_error, plan, agent_version, desired}`; header `Authorization: Bearer <device token>`.
 - Camera RTSP password and YouTube stream key are kept **only on the box** (and the key in server `.env`), never in Git or shown on the website.
-- Turf internet: ≥ 5 Mbps **upload** recommended.
+- Turf internet: the client confirmed **more than 20 Mbps upload** (R26). The agent uses at most 45 % of `UPLOAD_MBPS` (about 9 Mbps at 20 Mbps), which allows 1080p at 30 or 60 fps.
 
 ### 3.2 YouTube broadcasts (server, via YouTube Data API v3)
 - Owner connects the YouTube channel once (**Connect YouTube** → Google OAuth). The refresh token is stored encrypted.

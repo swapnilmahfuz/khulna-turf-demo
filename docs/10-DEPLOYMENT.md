@@ -45,7 +45,7 @@ Scheduler runs: SMS outbox every minute, expired hold cleanup every 5 min, daily
 PHP 8.2 default, 8.3/8.4 selectable; MariaDB 11.4.14; cron present; LiteSpeed; memory_limit 128M, max_execution_time 30, upload_max_filesize 2M (raise to 64M in MultiPHP INI Editor for zip uploads); imagick missing (QR uses SVG/gd). Create the database with `utf8mb4_unicode_ci` explicitly (server default charset is latin1).
 
 ## 6b. Turf Stream Box
-Always-on device at the turf (mini PC / Raspberry Pi 5 / old laptop) on the same network as the camera, wired Ethernet preferred, on a UPS. Installs `ffmpeg` plus the agent as a startup service. It needs the camera RTSP URL, the YouTube stream key and the device token. Turf internet needs ≥ 5 Mbps upload.
+Always-on device at the turf (the turf PC, a mini PC, Raspberry Pi 5 or old laptop; Windows or Linux) on the same network as the camera, wired Ethernet preferred, on a UPS. Installs `ffmpeg` plus the agent as a startup service. It needs the camera RTSP URL, the YouTube stream key and the device token. Turf internet needs ≥ 5 Mbps upload.
 
 ## 7. Known blockers to confirm
 | Blocker | Impact | Fallback |
