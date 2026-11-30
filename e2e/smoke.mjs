@@ -67,6 +67,38 @@ await page.screenshot({path:shot('khulna-mobile-bookings.png'),fullPage:true});
 await page.locator('nav [data-tab="Live studio"]').click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
 const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(data.bookings.length,1);assert.equal(data.bookings[0].sms.count,1);assert.equal(data.bookings[0].advance,500);assert.equal(data.sales.length,1);
 
+// Void, receipt navigation, share and reprint
+const v=await newPage(START);
+await v.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={title:d.title,text:d.text,name:d.files[0].name,type:d.files[0].type,size:d.files[0].size};};window.print=()=>{window.__printed=(window.__printed||0)+1;};});
+await v.goto(BASE);await v.locator('nav [data-tab="Bookings"]').click();
+const book=async(slot,name)=>{await v.locator(`[data-slot="${slot}"]`).click();await v.locator('[name=name]').fill(name);await v.locator('[name=mobile]').fill('01812345678');await v.locator('[name=advance]').fill('400');await v.getByRole('button',{name:'Confirm booking'}).click();await v.getByRole('button',{name:'Share image'}).waitFor();};
+await book(5,'Void Test');
+// receipt has a visible Close button plus Back to bookings / Home (not only Esc)
+for(const n of ['Close dialog','← Back to bookings','⌂ Home','Share image','Download image','Print receipt','Void booking'])assert.equal(await v.locator('.dialog').getByRole('button',{name:n,exact:true}).isVisible(),true,n);
+const dl=v.waitForEvent('download');await v.getByRole('button',{name:'Download image'}).click();assert.match((await dl).suggestedFilename(),/-receipt\.png$/);
+await v.getByRole('button',{name:'Share image'}).click();await v.waitForFunction(()=>window.__shared);const sh=await v.evaluate(()=>window.__shared);assert.equal(sh.type,'image/png');assert.match(sh.name,/-receipt\.png$/);assert.ok(sh.size>5000,'image size '+sh.size);assert.doesNotMatch(sh.text,/Void Test|01812345678/);
+await v.locator('.dialog #print').click();await v.getByText('Printed 1 time',{exact:true}).waitFor();assert.equal(await v.evaluate(()=>window.__printed),1);
+await v.getByRole('button',{name:'← Back to bookings'}).click();assert.equal(await v.locator('.dialog').count(),0);assert.equal(await v.locator('nav [data-tab="Bookings"]').getAttribute('class'),'active');
+// Booked is orange, with white text on the badge
+assert.equal(await v.locator('[data-slot="5"] b').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(194, 87, 12)');assert.equal(await v.locator('.legend .booked').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(194, 87, 12)');
+// Reprint from the register keeps the counter
+await v.locator('tbody [data-receipt]').click();await v.getByText('Printed 1 time',{exact:true}).waitFor();assert.equal(await v.locator('.dialog #print').innerText(),'Reprint receipt');await v.locator('.dialog #print').click();await v.getByText('Printed 2 times',{exact:true}).waitFor();
+await v.getByRole('button',{name:'Close dialog'}).click();
+// Void from the register as Staff: wrong PIN refused, right PIN voids, slot is free again
+await v.locator('#role').selectOption('Staff');await v.locator('[data-void]').click();
+await v.locator('[name=reason]').fill('Customer cancelled');await v.locator('[name=pin]').fill('000000');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.getByText('Wrong Owner PIN. 4 tries left.').waitFor();
+assert.equal(await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings[0].status??null),null);
+await v.locator('[name=pin]').fill('123456');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();
+await v.locator('[data-slot="5"]').filter({hasText:'Available'}).waitFor();await v.locator('#booking-date').waitFor();
+assert.equal(await v.locator('tbody .status.blocked').innerText(),'Voided');assert.equal(await v.locator('[data-void]').count(),0);
+let vd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings);assert.equal(vd.length,1);assert.equal(vd[0].status,'Voided');assert.equal(vd[0].void.by,'Staff');
+// the freed slot can be booked again, and the Owner can void too
+await book(5,'Second Team');await v.getByRole('button',{name:'Close dialog'}).click();vd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings);assert.equal(vd.length,2);
+await v.locator('#role').selectOption('Owner');await v.locator('[data-void]').click();await v.locator('[name=reason]').fill('Duplicate');await v.locator('[name=pin]').fill('123456');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.locator('[data-slot="5"]').filter({hasText:'Available'}).waitFor();
+assert.equal((await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings)).filter(b=>b.status==='Voided').length,2);
+// voided receipt can still be reprinted and is marked Voided; Overview does not count voided bookings
+await v.locator('tbody [data-receipt]').first().click();await v.getByText('Booking voided.').waitFor();await v.getByRole('button',{name:'⌂ Home'}).click();await v.getByText('00',{exact:true}).first().waitFor();
+
 // Fix 2: at 03:00 Dhaka on 2 Dec it is still operational day 1 Dec. Slots 1–14 have ended, 15–16 are open.
 const late=await newPage('2026-12-01T21:00:00Z');await late.goto(BASE);await late.locator('nav [data-tab="Bookings"]').click();
 assert.equal(await late.locator('#booking-date').inputValue(),'2026-12-01');assert.equal(await late.locator('#booking-date').getAttribute('min'),'2026-12-01');

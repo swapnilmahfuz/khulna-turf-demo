@@ -17,6 +17,8 @@
 | R12 | SMS | Second SMS allowed: one "fully paid" SMS carrying watch login. Max 2 SMS per booking. |
 | R13 | Public live | Public `/live` page only when Owner ticks Public Live. |
 | R14 | Staff advance-booking limit (answers O4) | Staff may book up to **60 days** ahead, counted from the current operational date (inclusive). Owner has no limit. Applied in the demo in Phase 2; production must use the same rule (`staff_advance_days=60`, replacing the `staff_advance_months=2` example in 05-DATABASE-SCHEMA). |
+| R15 | Void in the demo (Owner request, 2026-11-30) | Both Staff and Owner can void a booking with a reason + Owner PIN (matches PRD §3.10). The booking stays in the register as Voided and its slot becomes free. The demo uses a fixed **demo PIN `123456`**; production uses each Owner's own hashed PIN. |
+| R16 | Booked colour | **Booked = orange** (`#c2570c`) in the demo. 03-UI-UX §3 still says blue; update when the production UI is built. |
 | R7 | Repository layout | Proposed: Laravel app in `production/` directory on `main` via PRs; demo stays at root. **Confirm in PR approval.** |
 
 ## Open — need Owner answer (defaults used until answered)
@@ -41,3 +43,4 @@
 | O21 | EZVIZ model + turf upload speed | Must confirm RTSP works on the model; need ≥ 5 Mbps upload. |
 | O17 | SMS gateway provider | Not chosen. Provider adapter + "log only" driver until chosen. |
 | O18 | Money precision | Whole taka only (no paisa). |
+| O22 | Sharing a receipt image (WhatsApp etc.) in production. The demo's image shows customer name and mobile. | Demo only for now. For production, Owner/Staff may share manually; the QR still opens the limited public view (no name, mobile or amounts). Please confirm. |
