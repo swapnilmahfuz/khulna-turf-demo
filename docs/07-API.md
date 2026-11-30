@@ -23,8 +23,8 @@ Every money-changing request includes `request_key` (UUID generated when the for
 | POST | `/bookings` | `{hold_id, request_key, mobile, name, discount_type, discount_value, payment_amount, method, reference}` → redirect to receipt | 409 HOLD_EXPIRED, 422 TOTAL_NOT_POSITIVE / PAYMENT_INVALID |
 | GET | `/bookings/{code}` | details | |
 | POST | `/bookings/{code}/payments` | `{request_key, amount, method, reference}` | 422 EXCEEDS_DUE |
-| POST | `/bookings/{code}/refunds` | `{request_key, amount, method, reason, owner_pin?}` | 403 PIN_REQUIRED / PIN_LOCKED |
-| POST | `/bookings/{code}/void` | `{reason, owner_pin, refund_amount?, refund_method?}` | 403 PIN_INVALID |
+| — | *(no standalone booking refund route; the refund is part of the void)* | | |
+| POST | `/bookings/{code}/void` | `{reason, pin, refund?: {amount, method, reference?}}` (Staff and Owner) | 403 PIN_INVALID / PIN_LOCKED, 422 REFUND_EXCEEDS_PAID / REFERENCE_REQUIRED |
 | POST | `/bookings/{code}/entry` | authorize entry | 422 NOT_FULLY_PAID, 409 ALREADY_ENTERED |
 | GET | `/bookings/{code}/receipt` | 80 mm print view; increments print count | |
 | GET | `/v/{token}` | **public** limited view; full view + entry button if logged-in staff | 429 |

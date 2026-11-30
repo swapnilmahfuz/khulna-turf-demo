@@ -27,7 +27,7 @@ SQLite is **not** used for concurrency tests — it does not behave like InnoDB 
 | SMS | Max 2 per booking: one `confirmed`, at most one `fully_paid` (none if fully paid at confirmation); retries don't duplicate; `sent` never resent; reprint/partial payment/void send nothing |
 | Receipt / QR | Reprint increments counter only; public `/v/{token}` shows no name/mobile/amounts; bad token → 404; rate limit |
 | Entry | Blocked while due > 0; allowed when paid; only once; voided booking blocked |
-| Void / refund | Void needs valid Owner PIN for both roles; PIN lockout after 5; Staff refund needs PIN; Owner refund doesn't; refund ≤ paid; void frees slot |
+| Void / refund | Void needs the valid void PIN for both roles; PIN lockout after 5; refund only inside the void, once, any amount 1…paid (full or partial), never more than paid, no instalment or later refund; non-cash refund needs a reference; no refund ticked = money kept; refund is not an expense and lowers expected cash only when Cash; void frees slot |
 | Maintenance | Day block locks free slots; booked slots become conflicts, not overwritten; single-slot release; Staff forbidden; all audited |
 | Retail | Checkout deducts stock; failed checkout deducts nothing; two parallel checkouts for last item → one succeeds; duplicate submit → one sale |
 | Finance | Sales vs collections per PRD §3.12 example; no double-count when balance paid later; digital not in cash |

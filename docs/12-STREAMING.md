@@ -53,7 +53,7 @@ EZVIZ camera ──RTSP (LAN)──► Turf Stream Box ──RTMP──► YouTu
 - Stored with the password **encrypted** (not just hashed) so it can be reprinted on the receipt and sent by SMS. Login checks are rate-limited (5 tries / 15 min per Watch ID + IP).
 - Valid window: **slot start − 10 min → slot end + 10 min** (DEFAULT, Owner can change in Settings).
 - Outside the window the page shows "Your session starts at 18:00" or "Your session has ended".
-- A voided booking or a refund that makes due > 0 revokes the credentials immediately.
+- A voided booking revokes the credentials immediately. (A refund only happens during a void, R18, so it never changes due on a live booking.)
 - The watch page uses a short-lived session cookie. It never shows customer name, mobile or amounts.
 
 ## 5. SMS rule change (approved)
@@ -65,7 +65,7 @@ Maximum **two** SMS per booking, both idempotent through the outbox:
 | `booking.confirmed:{id}` | Booking confirmed | Code, date, slot, paid, due. **If already fully paid:** also Watch ID + password + watch link (then no second SMS) |
 | `booking.fully_paid:{id}` | First time due reaches 0 after confirmation | Code, date, slot, "Fully paid", Watch ID + password + watch link |
 
-If due goes > 0 (refund) and later back to 0, **no new SMS**; Staff reprints the receipt instead (credentials unchanged).
+A voided booking never gets a new SMS. Staff reprint the receipt if the customer needs the login again (credentials unchanged).
 
 Example (≤ 160 chars): `Khulna Turf KT-000123 fully paid. Watch live 29 Nov 18:00-19:30 at kturf.bd/watch ID KT482913 Pass 551902`
 
@@ -100,7 +100,7 @@ Example (≤ 160 chars): `Khulna Turf KT-000123 fully paid. Watch live 29 Nov 18
 
 ## 9. Tests to add
 
-- Credentials are not issued while due > 0, are issued once at full payment, and are revoked on void or refund.
+- Credentials are not issued while due > 0, are issued once at full payment, and are revoked on void.
 - Exactly one `fully_paid` SMS, even with repeated payments and retries. No second SMS if fully paid at confirmation.
 - Login works only inside the window; brute-force lockout works.
 - A viewer of slot A can never receive slot B's embed URL.

@@ -50,11 +50,11 @@ Plan first. After my OK: implement, run all tests, open a PR.
 ```
 Read CLAUDE.md and docs/ fully. Do Phase 4 only.
 
-On branch prod/phase-4-booking implement: calendar + /api/slots polling, holds, booking confirmation, payments, refunds, voids, entry authorization, receipt (80 mm), QR verification, SMS outbox with "log" driver — exactly as docs/02-APP-FLOW.md, docs/04-TRD.md §4–5 and docs/07-API.md.
+On branch prod/phase-4-booking implement: calendar + /api/slots polling, holds, booking confirmation, payments, voids (void PIN for Staff and Owner, with an optional one-time refund of any amount up to paid decided during the void; no standalone or later refund — R18), entry authorization, receipt (80 mm), QR verification, SMS outbox with "log" driver — exactly as docs/02-APP-FLOW.md, docs/04-TRD.md §4–5 and docs/07-API.md.
 
 Concurrency is the top priority:
 - slot_occupancies primary key + SELECT ... FOR UPDATE inside DB transactions.
-- request_key idempotency on bookings, payments, refunds.
+- request_key idempotency on bookings, payments and void/refund.
 - Write real parallel tests on MariaDB: two users holding the same slot, two confirms at once, double payment submit. Each must end with exactly one success.
 - Also include watch credential issue/revoke + booking.fully_paid outbox event (docs/12-STREAMING §4–5); the streaming itself comes later.
 

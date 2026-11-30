@@ -53,9 +53,9 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 **booking_payments** — `booking_id`, `amount` > 0, `method` ENUM(cash, bkash, nagad, card, bank_other), `reference` NULL, `kind` ENUM(advance, additional), `received_by`, `received_at`, `cash_session_id` NULL, `request_key` UNIQUE. Index (received_at), (method, received_at).
 
-**booking_voids** — `booking_id` UNIQUE, `reason`, `initiated_by`, `authorized_by` (Owner), `pin_verified_at`, `created_at`.
+**booking_voids** — `booking_id` UNIQUE, `reason`, `initiated_by` (Staff or Owner), `pin_verified_at`, `created_at`.
 
-**refunds** — `source_type` ENUM(booking, retail_sale), `source_id`, `amount` > 0, `method`, `reference` NULL, `reason`, `processed_by`, `authorized_by` NULL, `pin_verified` BOOL, `refunded_at`, `cash_session_id` NULL, `request_key` UNIQUE.
+**refunds** — `source_type` ENUM(booking) (retail refunds are not in release 1, O13), `source_id` **UNIQUE per source** (at most one refund per booking, created inside the void transaction), `amount` > 0 and ≤ the booking's paid total, `method`, `reference` NULL (required for non-cash), `reason`, `processed_by`, `refunded_at`, `cash_session_id` NULL, `request_key` UNIQUE. Money kept from a voided booking = paid − refund (derived, not stored).
 
 ## 4. Maintenance
 
