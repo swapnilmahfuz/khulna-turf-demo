@@ -67,7 +67,7 @@ Calendar polls `GET /api/slots?date=` every 10 s; scoreboard TV every 2 s; publi
   Slots 13–16: `29 Nov 2026 night (30 Nov 00:00-01:30)`.
 
 ## 6. Security
-- Passwords: bcrypt (Laravel default). Owner PIN: separate 6-digit hash, 5 wrong tries → 15 min lock, per-action verification (never cached in session).
+- Passwords: bcrypt (Laravel default). Owner-set void PIN (used by both Staff and Owner to void a booking, R18): separate 6-digit hash, 5 wrong tries → 15 min lock, per-action verification (never cached in session).
 - Authorization: Laravel Gates/Policies on every route + middleware by role; checks also inside service layer.
 - CSRF on all forms; `SameSite=Lax`, `Secure`, `HttpOnly` cookies; session regenerated on login.
 - Rate limits: login 5/min, PIN 5/15 min, public verify 30/min per IP, API polling 60/min per user.

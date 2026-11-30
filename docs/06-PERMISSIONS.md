@@ -1,6 +1,6 @@
 # 06 — Permissions Matrix
 
-✅ allowed · 🔑 needs Owner PIN · ⚙ off by default, Owner can grant · — not allowed
+✅ allowed · 🔑 needs the void PIN · ⚙ off by default, Owner can grant · — not allowed
 
 All checks are server-side (policies + middleware). Hiding buttons in the UI is convenience only.
 
@@ -12,7 +12,7 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Book > 2 months ahead | ✅ | — | — | — |
 | Give discount (total stays > 0) | ✅ | ✅ | — | — |
 | Collect booking payment | ✅ | ✅ | — | — |
-| Refund booking payment | ✅ | 🔑 | — | — |
+| Refund a voided booking (Expenses → category Refund, no PIN) | ✅ | ✅ | — | — |
 | Void booking | 🔑 | 🔑 | — | — |
 | Print / reprint receipt | ✅ | ✅ | — | — |
 | Authorize entry | ✅ | ✅ | — | — |
@@ -43,4 +43,4 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Audit history | ✅ | — | — | — |
 | Set / change own Owner PIN | ✅ | — | — | — |
 
-Owner PIN rule: on a Staff device, the Owner types their PIN into the PIN pad; the record stores both the Staff user (initiator) and Owner (authorizer).
+Void PIN rule: one separate 6-digit PIN (not the login password), set by the Owner. Staff and Owner both type it to void a booking; the record stores who voided. Booking refunds need no PIN (R18).

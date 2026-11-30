@@ -50,11 +50,11 @@ Plan first. After my OK: implement, run all tests, open a PR.
 ```
 Read CLAUDE.md and docs/ fully. Do Phase 4 only.
 
-On branch prod/phase-4-booking implement: calendar + /api/slots polling, holds, booking confirmation, payments, refunds, voids, entry authorization, receipt (80 mm), QR verification, SMS outbox with "log" driver — exactly as docs/02-APP-FLOW.md, docs/04-TRD.md §4–5 and docs/07-API.md.
+On branch prod/phase-4-booking implement: calendar + /api/slots polling, holds, booking confirmation, payments, voids (void PIN for Staff and Owner, no refund option; refunds are Refund-category expenses per R18, built in Phase 5), entry authorization, receipt (80 mm), QR verification, SMS outbox with "log" driver — exactly as docs/02-APP-FLOW.md, docs/04-TRD.md §4–5 and docs/07-API.md.
 
 Concurrency is the top priority:
 - slot_occupancies primary key + SELECT ... FOR UPDATE inside DB transactions.
-- request_key idempotency on bookings, payments, refunds.
+- request_key idempotency on bookings and payments.
 - Write real parallel tests on MariaDB: two users holding the same slot, two confirms at once, double payment submit. Each must end with exactly one success.
 - Also include watch credential issue/revoke + booking.fully_paid outbox event (docs/12-STREAMING §4–5); the streaming itself comes later.
 
@@ -66,7 +66,7 @@ Plan first. After my OK: implement, run tests, open a PR listing each test.
 
 ```
 Read CLAUDE.md and docs/ fully. Do Phase 5 only.
-On branch prod/phase-5-retail-finance implement: products/categories/SKU, stock movements, POS checkout (row locks, request_key), retail receipt, sales history, expenses, cash sessions, cash movements, reconciliation (PRD §3.13 formula), and reports keeping all 9 figures separate (PRD §3.12) with date range + CSV.
+On branch prod/phase-5-retail-finance implement: products/categories/SKU, stock movements, POS checkout (row locks, request_key), retail receipt, sales history, expenses (incl. the Refund category linked to voided bookings, no PIN, excluded from the Expenses total — R18), cash sessions, cash movements, reconciliation (PRD §3.13 formula), and reports keeping all 9 figures separate (PRD §3.12) with date range + CSV.
 Include parallel stock test (last item, two checkouts → one wins) and the finance examples in docs/08-TESTING.md.
 Plan first. After my OK: implement, test, open a PR.
 ```

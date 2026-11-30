@@ -10,8 +10,8 @@ One phase = one feature branch = one Pull Request. Owner approves each PR before
 | 1.6 | — | Streaming spike: test EZVIZ RTSP on the box, push to client channel, confirm Unlisted live embeds on a web page | Works on real hardware before Phase 6b |
 | 2 | `demo/phase-2-fixes` | Demo: positive advance, operational-date fix, 2-month limit, "On Hold" label, YouTube embed, smoke test in CI, Pages `paths-ignore` for `production/**` + `docs/**` | GitHub Pages still live |
 | 3 | `prod/phase-3-foundation` | Laravel skeleton in `production/`, auth, roles/permissions, all migrations, audit log, settings, OperationalClock, CI with MySQL | Login works; migrations run on MySQL 8 + MariaDB 10.6 |
-| 4 | `prod/phase-4-booking` | Calendar, prices, holds, confirmation, payments, refunds, voids, PIN, receipt, QR, entry, SMS outbox (log driver) | All booking + concurrency tests green |
-| 5 | `prod/phase-5-retail-finance` | POS, inventory, expenses, cash sessions, reconciliation, reports, CSV | Finance tests green |
+| 4 | `prod/phase-4-booking` | Calendar, prices, holds, confirmation, payments, voids (void PIN), PIN, receipt, QR, entry, SMS outbox (log driver) | All booking + concurrency tests green |
+| 5 | `prod/phase-5-retail-finance` | POS, inventory, expenses (incl. Refund category for voided bookings), cash sessions, reconciliation, reports, CSV | Finance tests green |
 | 6 | `prod/phase-6-operations` | Staff management, maintenance, scoreboard + TV, audit screen | Role matrix tests green |
 | 6b | `prod/phase-6b-streaming` | Stream Box agent + setup guide, YouTube connect, per-slot broadcasts, watch credentials, fully-paid SMS, public live toggle | Real test: camera → YouTube → booked viewer → link dies after slot |
 | 7 | `prod/phase-7-integrations` | Real SMS provider, 80 mm print tuning, scheduler jobs, backup scripts | Test SMS received; receipt printed on real printer |
