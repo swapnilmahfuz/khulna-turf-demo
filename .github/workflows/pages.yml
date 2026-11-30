@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read   # lets deploy-pages list the uploaded artifact (without it the list comes back empty)
   pages: write
   id-token: write
 concurrency:
