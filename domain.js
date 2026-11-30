@@ -148,3 +148,17 @@ export const paidOn=b=>b.total-b.due;
 export const refundOf=b=>b.void?.refund?.amount||0;
 /** Money kept from a voided booking: paid − refunded. 0 for active bookings. */
 export const keptOf=b=>isActive(b)?0:paidOn(b)-refundOf(b);
+
+/**
+ * Money actually received on an operational date (docs/01 §3.12: collections are kept apart from sales value).
+ * bookings = every booking payment made that day (including bookings voided later, the money was received);
+ * retail = shop sales that day; refunds = refunds given that day at void time; net = bookings + retail − refunds.
+ * Payments saved before dates were recorded fall back to the booking's creation time.
+ */
+export function collectionOn(state,date){
+  const day=t=>operationalDate(Date.parse(t));
+  const bookings=state.bookings.reduce((n,b)=>n+(b.payments||[{amount:b.advance||0,at:b.created}]).filter(p=>day(p.at||b.created)===date).reduce((a,p)=>a+p.amount,0),0);
+  const retail=state.sales.filter(x=>x.date===date).reduce((n,x)=>n+x.total,0);
+  const refunds=state.bookings.filter(b=>b.void?.refund&&day(b.void.at)===date).reduce((n,b)=>n+b.void.refund.amount,0);
+  return {bookings,retail,refunds,net:bookings+retail-refunds};
+}
