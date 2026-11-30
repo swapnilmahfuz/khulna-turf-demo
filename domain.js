@@ -140,7 +140,7 @@ export const refundableBookings=state=>state.bookings.filter(b=>refundable(state
 /**
  * Record a refund as an expense with category "Refund" linked to a voided booking.
  * Rules: only voided bookings; whole taka; never more than paid − already refunded; reference needed for non-cash;
- * Staff must enter the void PIN (docs/11 O7), Owner does not. Nothing is deleted or edited.
+ * The void PIN is mandatory for Staff and Owner (Owner decision R18). Nothing is deleted or edited.
  */
 export function addRefundExpense(state,{bookingId,amount,method,reference,role,pin,now=Date.now()}){
   const b=state.bookings.find(x=>x.id===bookingId);
@@ -152,7 +152,7 @@ export function addRefundExpense(state,{bookingId,amount,method,reference,role,p
   if(!METHODS.includes(method))throw Error('Choose a payment method.');
   const ref=String(reference??'').trim();
   if(method!=='Cash'&&!ref)throw Error('Enter a reference for a non-cash refund.');
-  if(role!=='Owner')checkPin(state,pin,now);
+  checkPin(state,pin,now);
   const e={name:`Refund · ${b.id} · ${b.name}`,amount,method,reference:ref||undefined,date:operationalDate(now),at:new Date(now).toISOString(),category:'Refund',bookingId:b.id,by:role==='Owner'?'Owner':'Staff'};
   state.expenses.push(e);return e;
 }

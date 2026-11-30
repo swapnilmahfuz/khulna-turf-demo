@@ -119,8 +119,9 @@ await v.locator('#add-expense').click();await v.locator('#exp-cat').selectOption
 // Owner needs no PIN; a cash refund lowers expected cash; a non-cash refund does not
 await v.getByRole('button',{name:'Close dialog'}).click();
 assert.equal(await v.locator('.cart-total strong').innerText(),'৳800');
-await v.locator('#role').selectOption('Owner');await v.locator('#add-expense').click();await v.locator('#exp-cat').selectOption('Refund');assert.equal(await v.locator('[name=rpin]').count(),0);
-await v.locator('[name=booking]').selectOption({index:1});assert.equal(await v.locator('[name=ramount]').inputValue(),'400');await v.locator('[name=rmethod]').selectOption('Cash');await v.locator('#refund-form').getByRole('button',{name:'Save refund'}).click();await v.getByText(/Refund recorded · ৳400/).waitFor();
+await v.locator('#role').selectOption('Owner');await v.locator('#add-expense').click();await v.locator('#exp-cat').selectOption('Refund');assert.equal(await v.locator('[name=rpin]').count(),1); // Owner needs the void PIN too
+await v.locator('[name=booking]').selectOption({index:1});assert.equal(await v.locator('[name=ramount]').inputValue(),'400');await v.locator('[name=rmethod]').selectOption('Cash');await v.locator('[name=rpin]').fill('123456');await v.locator('#refund-form').getByRole('button',{name:'Save refund'}).click();await v.getByText(/Wrong void PIN/).waitFor();assert.equal(await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).expenses.filter(e=>e.category==='Refund').length),1);
+await v.locator('[name=rpin]').fill('482913');await v.locator('#refund-form').getByRole('button',{name:'Save refund'}).click();await v.getByText(/Refund recorded · ৳400/).waitFor();
 assert.equal(await v.locator('.cart-total strong').innerText(),'৳400'); // cash refund lowers expected cash; the bKash refund did not
 await v.locator('nav [data-tab="Reports"]').click();await v.getByText(/refunds paid ৳550 shown separately/).waitFor();
 const rd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(rd.expenses.filter(e=>e.category==='Refund').length,2);assert.equal(rd.bookings.length,2);
