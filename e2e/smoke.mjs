@@ -318,10 +318,10 @@ await pb.setViewportSize({width:390,height:844});
 for(const h of ['#/public','#/public/news','#/public/live']){await pb.goto(BASE+h);await pb.reload();assert.equal(await pb.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow on '+h);}
 await pb.goto(BASE+'#/public');await pb.reload();assert.equal(await pb.locator('[data-pub-slot]').count(),16);
 
-// ───── Public site look: logo, legend photo, dates, phone number, read more, folded ended slots, reduced motion ─────
+// ───── Public site look: logo, no player photo, dates, phone number, read more, folded ended slots, reduced motion ─────
 await pb.setViewportSize({width:1280,height:900});await openPublic();
 const loaded=async sel=>pb.locator(sel).evaluate(i=>i.complete&&i.naturalWidth>0);
-assert.equal(await loaded('.pub-brand img'),true);assert.equal(await loaded('.pub-legend img'),true);assert.equal(await pb.locator('.pub-legend img').getAttribute('alt'),'A legend of Bangladesh football');
+assert.equal(await loaded('.pub-brand img'),true);assert.equal(await pb.locator('.pub-legend, img[src*="legend"]').count(),0);assert.equal(await pb.locator('.pub-prime').count(),1);assert.equal(await pb.locator('.pub-ticker').count(),1);assert.equal(await pb.locator('[data-pub-day]').count(),7);
 assert.equal(await pb.locator('.pub-ticker').count(),1);assert.equal(await pb.locator('[data-pub-day]').count(),7);
 await pb.waitForFunction(()=>document.querySelector('.pub-stats em')?.textContent==='13',null,{polling:100,timeout:8000}); // count-up ends on the real number (16 slots minus the booked, blocked and held ones)
 await pb.locator('[data-pub-day]').nth(2).click();assert.equal(await pb.locator('#pub-date').inputValue(),'2026-12-03');assert.match(await pb.locator('.pub-h2').innerText(),/thursday, 3 december 2026/i);assert.equal(await pb.locator('[data-pub-day].on').count(),1);
@@ -345,10 +345,10 @@ assert.equal(await pl.locator('.pub-grid:not(.pub-ended .pub-grid) .ps.ended').c
 await pl.locator('.pub-ended summary').click();assert.equal(await pl.locator('[data-pub-slot="0"]').isVisible(),true);
 // visitors who asked for less motion get none
 const rmCtx=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'});const rm=await rmCtx.newPage();rm.on('pageerror',e=>errors.push(e.message));await rm.goto(BASE+'#/public');
-assert.equal(await rm.locator('.pub-legend').evaluate(e=>getComputedStyle(e).animationName),'none');assert.equal(await rm.locator('.pub-ticker .track').evaluate(e=>getComputedStyle(e).animationName),'none');
+assert.equal(await rm.locator('.pub-ball').evaluate(e=>getComputedStyle(e).animationName),'none');assert.equal(await rm.locator('.pub-ticker .track').evaluate(e=>getComputedStyle(e).animationName),'none');
 const mo=await browser.newContext({viewport:{width:1280,height:900}});const mp=await mo.newPage();await mp.goto(BASE+'#/public');
-assert.notEqual(await mp.locator('.pub-legend').evaluate(e=>getComputedStyle(e).animationName),'none'); // and everyone else gets the dynamic touch
+assert.notEqual(await mp.locator('.pub-ball').evaluate(e=>getComputedStyle(e).animationName),'none'); // and everyone else gets the dynamic touch
 // the workspace shows the logo too
 const wk=await newPage(START);await wk.goto(BASE);assert.equal(await wk.locator('aside .brandlogo').evaluate(i=>i.complete&&i.naturalWidth>0),true);
 
-assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, regular-day dates + ended slots + migration, staff 60-day limit, POS stock + escaping, daily cash check + daily report, YouTube embed, streaming role controls, public site (slots without private data, news, live only when allowed, logo + legend photo, phone number, motion), mobile overflow; no JS errors');await browser.close();
+assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, regular-day dates + ended slots + migration, staff 60-day limit, POS stock + escaping, daily cash check + daily report, YouTube embed, streaming role controls, public site (slots without private data, news, live only when allowed, logo, phone number, motion), mobile overflow; no JS errors');await browser.close();
