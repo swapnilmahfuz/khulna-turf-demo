@@ -69,14 +69,14 @@ const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-
 
 // Void, receipt navigation, share and reprint
 const v=await newPage(START);
-await v.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={title:d.title,text:d.text,name:d.files[0].name,type:d.files[0].type,size:d.files[0].size};};window.print=()=>{window.__printed=(window.__printed||0)+1;};});
+await v.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={px:await(async()=>{const bm=await createImageBitmap(d.files[0]);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);return [...g.getImageData(48,32,1,1).data];})(),title:d.title,text:d.text,name:d.files[0].name,type:d.files[0].type,size:d.files[0].size};};window.print=()=>{window.__printed=(window.__printed||0)+1;};});
 await v.goto(BASE);await v.locator('nav [data-tab="Bookings"]').click();
 const book=async(slot,name)=>{await v.locator(`[data-slot="${slot}"]`).click();await v.locator('[name=name]').fill(name);await v.locator('[name=mobile]').fill('01812345678');await v.locator('[name=advance]').fill('400');await v.getByRole('button',{name:'Confirm booking'}).click();await v.getByRole('button',{name:'Share image'}).waitFor();};
 await book(9,'Void Test');
 // receipt has a visible Close button plus Back to bookings / Home (not only Esc)
 for(const n of ['Close dialog','← Back to bookings','⌂ Home','Share image','Download image','Print receipt','Void booking'])assert.equal(await v.locator('.dialog').getByRole('button',{name:n,exact:true}).isVisible(),true,n);
 const dl=v.waitForEvent('download');await v.getByRole('button',{name:'Download image'}).click();assert.match((await dl).suggestedFilename(),/-receipt\.png$/);
-await v.getByRole('button',{name:'Share image'}).click();await v.waitForFunction(()=>window.__shared);const sh=await v.evaluate(()=>window.__shared);assert.equal(sh.type,'image/png');assert.match(sh.name,/-receipt\.png$/);assert.ok(sh.size>5000,'image size '+sh.size);assert.doesNotMatch(sh.text,/Void Test|01812345678/);
+await v.getByRole('button',{name:'Share image'}).click();await v.waitForFunction(()=>window.__shared);const sh=await v.evaluate(()=>window.__shared);assert.equal(sh.type,'image/png');assert.ok(sh.px[0]>240&&sh.px[1]>240&&sh.px[2]>240,'booking receipt image has the logo: '+sh.px);assert.equal(await v.locator('.dialog .receipt-logo').evaluate(i=>i.complete&&i.naturalWidth>0),true);assert.match(sh.name,/-receipt\.png$/);assert.ok(sh.size>5000,'image size '+sh.size);assert.doesNotMatch(sh.text,/Void Test|01812345678/);
 await v.locator('.dialog #print').click();assert.equal(await v.evaluate(()=>window.__printed),1);assert.equal(await v.getByText(/Printed \d/).count(),0);
 await v.getByRole('button',{name:'← Back to bookings'}).click();assert.equal(await v.locator('.dialog').count(),0);assert.equal(await v.locator('nav [data-tab="Bookings"]').getAttribute('class'),'active');
 // Booked is orange, with white text on the badge
@@ -128,7 +128,7 @@ await v.locator('nav [data-tab="Reports"]').click();await v.getByText('Collected
 
 // Daily cash check + daily report
 const cc=await newPage(START);
-await cc.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={name:d.files[0].name,type:d.files[0].type,size:d.files[0].size,text:d.text};};window.print=()=>{window.__printed=(window.__printed||0)+1;};});
+await cc.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={px:await(async()=>{const bm=await createImageBitmap(d.files[0]);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);return [...g.getImageData(48,32,1,1).data];})(),name:d.files[0].name,type:d.files[0].type,size:d.files[0].size,text:d.text};};window.print=()=>{window.__printed=(window.__printed||0)+1;};});
 await cc.goto(BASE);
 // a booking (৳500 cash advance), a cash shop sale (৳120), a bKash shop sale and a cash expense (৳100) on 1 Dec
 await cc.locator('nav [data-tab="Bookings"]').click();await cc.locator('[data-slot="9"]').click();await cc.locator('[name=name]').fill('Cash Team');await cc.locator('[name=mobile]').fill('01712345670');await cc.locator('[name=advance]').fill('500');await cc.getByRole('button',{name:'Confirm booking'}).click();await cc.getByRole('button',{name:'Close dialog'}).click();
@@ -173,7 +173,7 @@ const rp=await cc.locator('.dialog').innerText();
 for(const t of ['Booking sales value','৳1,800 · 1 booking','Booking collections (received today)','Booking outstanding','Retail sales','৳370 · 2 sales','Digital (not in the drawer)','bKash','Expected cash','৳370','Counted cash','Match ✓','Checked by','Staff','Expenses paid today','Cleaning','Total paid today','Cash update','Previous day closing','Today actual closing'])assert.ok(rp.toLowerCase().includes(t.toLowerCase()),'report missing: '+t);
 for(const n of ['Close dialog','Share image','Download image','Print report','← Back to daily cash','⌂ Home'])assert.equal(await cc.locator('.dialog').getByRole('button',{name:n,exact:true}).isVisible(),true,n);
 const rdl=cc.waitForEvent('download');await cc.getByRole('button',{name:'Download image'}).click();assert.equal((await rdl).suggestedFilename(),'daily-report-2026-12-01.png');
-await cc.getByRole('button',{name:'Share image'}).click();await cc.waitForFunction(()=>window.__shared);const rs=await cc.evaluate(()=>window.__shared);assert.equal(rs.type,'image/png');assert.ok(rs.size>8000);assert.match(rs.text,/Expected cash ৳370 · Counted ৳370 \(Match\)/);
+await cc.getByRole('button',{name:'Share image'}).click();await cc.waitForFunction(()=>window.__shared);const rs=await cc.evaluate(()=>window.__shared);assert.equal(rs.type,'image/png');assert.ok(rs.px[0]>240&&rs.px[1]>240&&rs.px[2]>240,'daily report image has the logo: '+rs.px);assert.equal(await cc.locator('.dialog .receipt-logo').evaluate(i=>i.complete&&i.naturalWidth>0),true);assert.ok(rs.size>8000);assert.match(rs.text,/Expected cash ৳370 · Counted ৳370 \(Match\)/);
 await cc.getByRole('button',{name:'Print report'}).click();assert.equal(await cc.evaluate(()=>window.__printed),1);
 await cc.getByRole('button',{name:'← Back to daily cash'}).click();assert.equal(await cc.locator('.dialog').count(),0);assert.equal(await cc.locator('#cash-date').count(),1);
 const ccs=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(ccs.cashChecks.length,2);assert.equal(ccs.cashMoves.length,2);assert.deepEqual(ccs.cashMoves.map(m=>[m.by,m.type,m.amount]),[['Owner','removed',200],['Staff','added',50]]);assert.deepEqual(ccs.cashChecks.map(c=>[c.by,c.counted,c.expected,c.verdict]),[['Owner',520,520,'Match'],['Staff',370,370,'Match']]);
@@ -194,7 +194,7 @@ const dr=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')
 
 // Simple retail POS: add product, price, discount, receipt, share
 const r=await newPage(START);
-await r.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={name:d.files[0].name,type:d.files[0].type,size:d.files[0].size,text:d.text};};});
+await r.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={px:await(async()=>{const bm=await createImageBitmap(d.files[0]);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);return [...g.getImageData(48,32,1,1).data];})(),name:d.files[0].name,type:d.files[0].type,size:d.files[0].size,text:d.text};};});
 await r.goto(BASE);await r.locator('nav [data-tab="Retail POS"]').click();
 await r.locator('#inventory').click();
 await r.locator('#product-form [name=name]').fill('Energy drink');await r.locator('#product-form [name=category]').fill('Drinks');await r.locator('#product-form [name=price]').fill('90');await r.locator('#product-form [name=stock]').fill('10');await r.locator('#product-form').getByRole('button',{name:'Add product'}).click();
@@ -210,7 +210,7 @@ await r.locator('#pos-discount').fill('100');assert.equal(await r.locator('#pos-
 await r.locator('#pos-method').selectOption('Cash');await r.locator('#checkout').click();await r.getByText('Thank you!').waitFor();
 const dlg=r.locator('.dialog');assert.match(await dlg.innerText(),/Energy drink × 2/);assert.match(await dlg.innerText(),/Club jersey × 1/);assert.match(await dlg.innerText(),/Discount\s*−৳100/);assert.match(await dlg.innerText(),/Total\s*৳980/);
 for(const n of ['Close dialog','Share image','Download image','Print receipt','← New sale','⌂ Home'])assert.equal(await dlg.getByRole('button',{name:n,exact:true}).isVisible(),true,n);
-await r.getByRole('button',{name:'Share image'}).click();await r.waitForFunction(()=>window.__shared);const shr=await r.evaluate(()=>window.__shared);assert.equal(shr.type,'image/png');assert.ok(shr.size>5000);assert.match(shr.text,/Total ৳980/);
+await r.getByRole('button',{name:'Share image'}).click();await r.waitForFunction(()=>window.__shared);const shr=await r.evaluate(()=>window.__shared);assert.equal(shr.type,'image/png');assert.ok(shr.px[0]>240&&shr.px[1]>240&&shr.px[2]>240,'shop receipt image has the logo: '+shr.px);assert.equal(await r.locator('.dialog .receipt-logo').evaluate(i=>i.complete&&i.naturalWidth>0),true);assert.ok(shr.size>5000);assert.match(shr.text,/Total ৳980/);
 await r.getByRole('button',{name:'← New sale'}).click();assert.equal(await r.locator('.dialog').count(),0);assert.match(await tile.innerText(),/8 in stock/);assert.equal(await r.locator('#pos-total').innerText(),'৳0');assert.equal(await r.locator('#pos-discount').inputValue(),'');
 const sale=await r.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).sales[0]);assert.equal(sale.subtotal,1080);assert.equal(sale.discount,100);assert.equal(sale.total,980);assert.equal(sale.items[1].price,900);
 await r.locator('nav [data-tab="Reports"]').click();await r.locator('[data-sale]').click();await r.getByText('Thank you!').waitFor();await r.getByRole('button',{name:'Close dialog'}).click();
