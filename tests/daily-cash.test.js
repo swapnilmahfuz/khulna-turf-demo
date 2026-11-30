@@ -95,3 +95,37 @@ test('daily report without any count, and for a quiet day',()=>{
   assert.equal(r.check,null);assert.equal(r.cash.expected,0);assert.equal(r.bookingSales,0);assert.equal(r.checkCount,0);
   assert.throws(()=>dailyReport(mk(),'2026-12-02',{now:NOW}),/future/);
 });
+
+import {generateDailyReport,lastReport,reportIsOutdated,reportSignature} from '../domain.js';
+test('generating the report saves it as the report of that date; nothing saved before',()=>{
+  const st=mk();assert.equal(lastReport(st,D),null);assert.equal(reportIsOutdated(st,D,NOW),false);
+  const rec=generateDailyReport(st,D,{role:'Staff',now:NOW});
+  assert.equal(rec.count,1);assert.equal(rec.generatedBy,'Staff');assert.equal(rec.report.date,D);assert.equal(rec.report.bookingCollections,2500);assert.equal(lastReport(st,D),rec);
+  assert.equal(lastReport(st,NEXT),null); // other dates are separate
+});
+test('it can be generated many times a day: each run replaces the previous one and counts up; Staff and Owner are equal',()=>{
+  const st=mk();
+  generateDailyReport(st,D,{role:'Staff',now:NOW});
+  st.sales.push({id:'S9',date:D,at:at(D,'20:00'),total:50,method:'Cash',items:[]});
+  const second=generateDailyReport(st,D,{role:'Owner',now:NOW+3600000});
+  assert.equal(second.count,2);assert.equal(second.generatedBy,'Owner');assert.equal(second.report.retailSales,400);               // 350 + the new ৳50 sale
+  assert.equal(lastReport(st,D).report.cash.expected,cashExpectedFor(st,D).expected);assert.equal(Object.keys(st.dailyReports).length,1); // one report per date
+  assert.equal(generateDailyReport(st,D,{role:'Staff',now:NOW+7200000}).count,3);
+});
+test('the saved report is a snapshot: later changes do not alter it until it is generated again; outdated is detected',()=>{
+  const st=mk();const rec=generateDailyReport(st,D,{role:'Staff',now:NOW});const before=reportSignature(rec.report);
+  assert.equal(reportIsOutdated(st,D,NOW),false);
+  st.sales.push({id:'S9',date:D,at:at(D,'20:00'),total:50,method:'Cash',items:[]});
+  addCashMove(st,{date:D,type:'removed',amount:10,reason:'x',role:'Staff',now:NOW});
+  assert.equal(reportSignature(lastReport(st,D).report),before);                    // still exactly as generated
+  assert.equal(lastReport(st,D).report.retailSales,350);assert.equal(reportIsOutdated(st,D,NOW),true);
+  generateDailyReport(st,D,{role:'Staff',now:NOW});assert.equal(reportIsOutdated(st,D,NOW),false);assert.equal(lastReport(st,D).report.retailSales,400);
+});
+test('saved reports keep the cash check that existed at generation time and survive a JSON round-trip (browser storage)',()=>{
+  const st=mk();saveCashCheck(st,{date:D,denoms:{1000:1,500:1,200:2,20:2},role:'Staff',now:NOW});
+  generateDailyReport(st,D,{role:'Owner',now:NOW});
+  saveCashCheck(st,{date:D,denoms:{1000:1},role:'Staff',now:NOW+1000}); // a newer count after the report
+  const back=JSON.parse(JSON.stringify(st));
+  assert.equal(lastReport(back,D).report.check.counted,1940);assert.equal(lastReport(back,D).report.check.verdict,'Match');assert.equal(reportIsOutdated(back,D,NOW),true);
+});
+test('a report cannot be generated for a future date',()=>{assert.throws(()=>generateDailyReport(mk(),NEXT,{role:'Staff',now:NOW}),/future/);});

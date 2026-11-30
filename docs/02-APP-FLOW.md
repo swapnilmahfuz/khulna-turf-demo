@@ -44,10 +44,11 @@ There is **no standalone refund**. A refund can only be given once, during the v
 POS → tap products (stock shown) → adjust qty → method (+ reference) → **Complete sale** (idempotency key) → transaction locks product rows, checks stock, deducts, inserts sale/items/payment/movements → receipt → new sale.
 
 ## F9. Expense
-Expenses → **Add** → category, description, amount, method, date/time (default now), reference → save. Cash expenses join today's cash session.
+Expenses → **Add** → category, description, amount, method, date/time (default now), reference → save. Cash expenses count in that day's cash check (F10).
 
-## F10. Daily cash check and report (R21)
-Daily cash → pick the day → screen shows starting cash (last counted cash; Owner may override), cash in (bookings, shop), cash expenses, cash refunds, manual adjustments by Staff or Owner (cash taken out / added, with reason) → **expected cash**. Staff or Owner enters the count by note × quantity + others → **difference** (green Match / orange Tolerance within ±৳100 / red Mismatch) → **Save cash check** (every save kept with who and when). **Generate daily report** shows the day's figures and the cash check; print, share as an image or download. Owner can **Close session**; the next day's starting cash is the last counted cash.
+## F10. Daily cash check and report (R21–R23)
+Daily cash → pick the day → screen shows starting cash (last counted cash; Staff or Owner may override), cash in (bookings, shop), cash expenses, cash refunds, manual adjustments by Staff or Owner (cash taken out / added, with reason) → **expected cash**. Staff or Owner enters the count by note × quantity + others → **difference** (green Match / orange Tolerance within ±৳100 / red Mismatch) → **Save cash check** (every save kept with who and when). There is **no cash session to open or close**; each date stands on its own and the next day's starting cash is the last counted cash.
+**Generate daily report** builds the report for that date from the current figures and saves it as **the** report of that date. It can be generated **many times a day** by Staff or Owner; each run replaces the previous one (the screen says how many times it was generated). **View last report** reopens the saved report exactly as generated (print, share as an image, download). If figures changed after it was generated the screen says so, and Generate again updates it.
 
 ## F11. Scoreboard
 Scoreboard → team names → +/− scores, Start/Pause/Resume/Reset timer → **Open TV view** (display link). TV polls state every 2 s; timer computed from server timestamps so it never drifts.

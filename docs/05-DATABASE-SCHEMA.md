@@ -51,11 +51,11 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 **booking_status_history** — `booking_id`, `from_status`, `to_status`, `reason` NULL, `user_id`, `created_at`.
 
-**booking_payments** — `booking_id`, `amount` > 0, `method` ENUM(cash, bkash, nagad, card, bank_other), `reference` NULL, `kind` ENUM(advance, additional), `received_by`, `received_at`, `cash_session_id` NULL, `request_key` UNIQUE. Index (received_at), (method, received_at).
+**booking_payments** — `booking_id`, `amount` > 0, `method` ENUM(cash, bkash, nagad, card, bank_other), `reference` NULL, `kind` ENUM(advance, additional), `received_by`, `received_at`, `request_key` UNIQUE. Index (received_at), (method, received_at).
 
 **booking_voids** — `booking_id` UNIQUE, `reason`, `initiated_by` (Staff or Owner), `pin_verified_at`, `created_at`.
 
-**refunds** — `source_type` ENUM(booking) (retail refunds are not in release 1, O13), `source_id` **UNIQUE per source** (at most one refund per booking, created inside the void transaction), `amount` > 0 and ≤ the booking's paid total, `method`, `reference` NULL (required for non-cash), `reason`, `processed_by`, `refunded_at`, `cash_session_id` NULL, `request_key` UNIQUE. Money kept from a voided booking = paid − refund (derived, not stored).
+**refunds** — `source_type` ENUM(booking) (retail refunds are not in release 1, O13), `source_id` **UNIQUE per source** (at most one refund per booking, created inside the void transaction), `amount` > 0 and ≤ the booking's paid total, `method`, `reference` NULL (required for non-cash), `reason`, `processed_by`, `refunded_at`, `request_key` UNIQUE. Money kept from a voided booking = paid − refund (derived, not stored).
 
 ## 4. Maintenance
 
@@ -73,15 +73,16 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 **stock_movements** — `product_id`, `change` INT (signed), `balance_after` INT UNSIGNED, `reason` ENUM(sale, adjustment, restock, void_sale), `reference_type`/`reference_id` NULL, `note` NULL, `user_id`, `created_at`.
 **retail_sales** — `turf_id`, `code` UNIQUE (`RS-000045`), `request_key` UNIQUE, `subtotal`, `total`, `status` ENUM(completed, voided), `sold_by`, `sold_at`.
 **retail_sale_items** — `retail_sale_id`, `product_id`, `name_snapshot`, `sku_snapshot`, `unit_price`, `qty` > 0, `line_total`.
-**retail_payments** — `retail_sale_id`, `amount`, `method`, `reference` NULL, `cash_session_id` NULL, `received_at`.
+**retail_payments** — `retail_sale_id`, `amount`, `method`, `reference` NULL, `received_at`.
 
 ## 7. Expenses and cash
 
 **expense_categories** — `turf_id`, `name` UNIQUE per turf.
-**expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `cash_session_id` NULL, `voided_at` NULL, `voided_by` NULL.
-**cash_sessions** — `turf_id`, `slot_date` UNIQUE per turf, `opening_cash`, `opening_set_by`, `status` ENUM(open, closed), `closed_by` NULL, `closed_at` NULL.
-**cash_movements** — `cash_session_id`, `type` ENUM(removed, added), `amount` > 0, `reason`, `user_id`, `created_at` (owner withdrawals, bank deposits, float top-ups).
-**cash_reconciliations** — `cash_session_id`, `expected_cash`, `counted_cash`, `denominations` JSON (note value → quantity), `others` INT, `difference` INT (signed), `verdict` ENUM(match, tolerance, mismatch), `direction` ENUM(none, short, over), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
+**expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `voided_at` NULL, `voided_by` NULL.
+**cash_openings** — `turf_id`, `cash_date` UNIQUE per turf, `amount` INT UNSIGNED, `set_by`, `set_at` (override of a day's starting cash; without a row the starting cash is the last counted cash of an earlier date). There are **no cash sessions** (R23).
+**cash_movements** — `turf_id`, `cash_date`, `type` ENUM(removed, added), `amount` > 0, `reason`, `user_id`, `created_at` (owner withdrawals, bank deposits, float top-ups).
+**cash_reconciliations** — `turf_id`, `cash_date` (many rows per date, newest = current), `expected_cash`, `counted_cash`, `denominations` JSON (note value → quantity), `others` INT, `difference` INT (signed), `verdict` ENUM(match, tolerance, mismatch), `direction` ENUM(none, short, over), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
+**daily_reports** — `turf_id`, `report_date` UNIQUE per turf (one row per date, **overwritten each time the report is generated**), `snapshot` JSON (the full report as generated), `generated_by`, `generated_at`, `times_generated` INT (R23).
 
 ## 8. Operations
 

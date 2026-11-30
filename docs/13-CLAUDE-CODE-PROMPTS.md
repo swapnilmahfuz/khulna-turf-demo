@@ -66,7 +66,7 @@ Plan first. After my OK: implement, run tests, open a PR listing each test.
 
 ```
 Read CLAUDE.md and docs/ fully. Do Phase 5 only.
-On branch prod/phase-5-retail-finance implement: products/categories/SKU, stock movements, POS checkout (row locks, request_key), retail receipt, sales history, expenses, cash sessions, cash movements, reconciliation (PRD §3.13 formula), and reports keeping all 9 figures separate (PRD §3.12) with date range + CSV.
+On branch prod/phase-5-retail-finance implement: products/categories/SKU, stock movements, POS checkout (row locks, request_key), retail receipt, sales history, expenses, the daily cash check by date (no cash sessions; manual cash adjustments, starting-cash override, count by notes, Match / Tolerance ±৳100 / Mismatch — R21–R23), the saved daily report (generated many times a day, last one kept per date), and reports keeping all 9 figures separate (PRD §3.12) with date range + CSV.
 Include parallel stock test (last item, two checkouts → one wins) and the finance examples in docs/08-TESTING.md.
 Plan first. After my OK: implement, test, open a PR.
 ```

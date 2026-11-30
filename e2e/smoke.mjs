@@ -167,7 +167,8 @@ assert.equal(await cc.locator('#cash-expected').innerText(),'৳370');assert.mat
 await cc.locator('[name=d500]').fill('0');await cc.locator('[name=d200]').fill('1');await cc.locator('[name=d100]').fill('1');await cc.locator('[name=d50]').fill('1');await cc.locator('[name=d20]').fill('1');assert.equal(await cc.locator('#cash-counted').innerText(),'৳370');
 await cc.locator('#save-cash').click();await cc.getByText('Cash check saved · Match').waitFor();assert.match(await cc.locator('body').innerText(),/by Staff: counted ৳370, Match/);assert.match(await cc.locator('body').innerText(),/Earlier counts for this day/);
 // Generate daily report
-await cc.getByRole('button',{name:'Generate daily report'}).click();await cc.getByText('Tuesday, 1 December 2026').waitFor();
+assert.equal(await cc.locator('#view-report').count(),0);assert.match(await cc.locator('#report-info').innerText(),/No report generated yet/); // nothing saved before the first run
+await cc.getByRole('button',{name:'Generate daily report'}).click();await cc.getByText('Tuesday, 1 December 2026').waitFor();assert.doesNotMatch(await cc.locator('#report-meta').innerText(),/times/);
 const rp=await cc.locator('.dialog').innerText();
 for(const t of ['Booking sales value','৳1,800 · 1 booking','Booking collections (received today)','Booking outstanding','Retail sales','৳370 · 2 sales','Digital (not in the drawer)','bKash','Expected cash','৳370','Counted cash','Match ✓','Checked by','Staff','Expenses paid today','Cleaning','Total paid today','Cash update','Previous day closing','Today actual closing'])assert.ok(rp.toLowerCase().includes(t.toLowerCase()),'report missing: '+t);
 for(const n of ['Close dialog','Share image','Download image','Print report','← Back to daily cash','⌂ Home'])assert.equal(await cc.locator('.dialog').getByRole('button',{name:n,exact:true}).isVisible(),true,n);
@@ -176,6 +177,20 @@ await cc.getByRole('button',{name:'Share image'}).click();await cc.waitForFuncti
 await cc.getByRole('button',{name:'Print report'}).click();assert.equal(await cc.evaluate(()=>window.__printed),1);
 await cc.getByRole('button',{name:'← Back to daily cash'}).click();assert.equal(await cc.locator('.dialog').count(),0);assert.equal(await cc.locator('#cash-date').count(),1);
 const ccs=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(ccs.cashChecks.length,2);assert.equal(ccs.cashMoves.length,2);assert.deepEqual(ccs.cashMoves.map(m=>[m.by,m.type,m.amount]),[['Owner','removed',200],['Staff','added',50]]);assert.deepEqual(ccs.cashChecks.map(c=>[c.by,c.counted,c.expected,c.verdict]),[['Owner',520,520,'Match'],['Staff',370,370,'Match']]);
+// The report can be generated many times a day; the LAST one is kept for that date and can be reopened
+assert.equal(await cc.locator('#view-report').isVisible(),true);assert.match(await cc.locator('#report-info').innerText(),/Last report for this day: generated \d\d:\d\d by Staff/);assert.doesNotMatch(await cc.locator('#report-info').innerText(),/changed/);
+await cc.locator('#move-form [name=type]').selectOption('added');await cc.locator('#move-form [name=amount]').fill('10');await cc.locator('#move-form [name=reason]').fill('Tip');await cc.locator('#move-form').getByRole('button',{name:'Add adjustment'}).click();await cc.getByText('Adjustment added').waitFor();
+assert.match(await cc.locator('#report-info').innerText(),/Figures have changed since/);
+await cc.locator('#view-report').click();await cc.locator('#report-meta').waitFor();                                     // opens the SAVED report, not a new one
+assert.ok((await cc.locator('.dialog').innerText()).includes('৳370'));assert.ok(!(await cc.locator('.dialog').innerText()).includes('৳380'));assert.equal(await cc.locator('#report-outdated').isVisible(),true);assert.doesNotMatch(await cc.locator('#report-meta').innerText(),/times/);
+await cc.getByRole('button',{name:'Generate again'}).click();await cc.waitForFunction(()=>/generated 2 times, this is the latest/.test(document.querySelector('#report-meta')?.textContent||''));
+assert.ok((await cc.locator('.dialog').innerText()).includes('৳380'));assert.equal(await cc.locator('#report-outdated').count(),0);   // regenerated: new figures, replaces the old one
+await cc.getByRole('button',{name:'← Back to daily cash'}).click();assert.match(await cc.locator('#report-info').innerText(),/generated 2 times; this is the latest/);assert.doesNotMatch(await cc.locator('#report-info').innerText(),/changed/);
+await cc.reload();await cc.locator('nav [data-tab="Daily cash"]').click();await cc.locator('#view-report').click();assert.ok((await cc.locator('.dialog').innerText()).includes('৳380')); // still there after a reload
+await cc.getByRole('button',{name:'← Back to daily cash'}).click();
+await cc.locator('#cash-date').fill('2026-11-30');await cc.locator('#cash-date').dispatchEvent('change');assert.equal(await cc.locator('#view-report').count(),0);assert.match(await cc.locator('#report-info').innerText(),/No report generated yet/); // each date has its own
+const dr=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).dailyReports);assert.deepEqual(Object.keys(dr),['2026-12-01']);assert.equal(dr['2026-12-01'].count,2);
+
 
 // Simple retail POS: add product, price, discount, receipt, share
 const r=await newPage(START);

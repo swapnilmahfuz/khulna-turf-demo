@@ -273,3 +273,21 @@ export function dailyReport(state,date,{role,now=Date.now()}={}){
     expenseList:(state.expenses||[]).filter(e=>e.date===date).map(e=>({name:e.name,method:e.method,amount:e.amount})),
     digital,check,checkStale:!!check&&check.expected!==e.expected,checkCount:checks.length};
 }
+
+// ───────────── Saved daily reports (Owner decision R23): generate many times a day, the last one per date is kept ─────────────
+const clone=o=>JSON.parse(JSON.stringify(o));
+/** Everything in a report except who/when it was generated; used to tell whether the figures changed since. */
+export const reportSignature=r=>{const {generatedAt,generatedBy,...rest}=r;return JSON.stringify(rest);};
+/**
+ * Generate the daily report for a date and keep it as THE report of that date, replacing the previous one.
+ * It can be generated any number of times a day by Staff or Owner; `count` says how many times.
+ */
+export function generateDailyReport(state,date,{role,now=Date.now()}={}){
+  const r=dailyReport(state,date,{role,now}),prev=state.dailyReports?.[date];
+  const rec={report:clone(r),generatedAt:r.generatedAt,generatedBy:r.generatedBy,count:(prev?.count||0)+1};
+  (state.dailyReports||(state.dailyReports={}))[date]=rec;return rec;
+}
+/** The last saved report for a date, exactly as it was generated (never recomputed), or null. */
+export const lastReport=(state,date)=>state.dailyReports?.[date]||null;
+/** True when today's figures differ from the saved report (so the Owner can generate it again). */
+export const reportIsOutdated=(state,date,now=Date.now())=>{const rec=lastReport(state,date);if(!rec)return false;return reportSignature(dailyReport(state,date,{now}))!==reportSignature(rec.report);};

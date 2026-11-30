@@ -45,10 +45,12 @@ Every money-changing request includes `request_key` (UUID generated when the for
 ## Expenses and cash
 | GET/POST | `/expenses` | |
 | POST | `/expenses/{id}/void` | `{reason, owner_pin?}` |
-| GET | `/cash` | current session summary |
+| GET | `/cash?date=` | daily cash check for a date (no sessions) |
 | POST | `/cash/counts` | `{counted_cash, note}` |
 | POST | `/cash/movements` | `{type, amount, reason}` |
-| POST | `/cash/sessions/{id}/close` | Owner |
+| POST | `/cash/openings` | `{date, amount}` override starting cash (Staff or Owner) |
+| POST | `/reports/daily?date=` | generate the daily report and save it as the report of that date (replaces the previous one; any number of times) |
+| GET | `/reports/daily?date=` | the last saved report of that date, as generated |
 
 ## Reports
 | GET | `/reports?from=&to=` | page with 9 figures + per-method breakdown |
