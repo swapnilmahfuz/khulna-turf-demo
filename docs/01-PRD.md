@@ -20,8 +20,7 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 ## 3. Locked business rules
 
 ### 3.1 Schedule
-- Open 24 hours. 16 fixed slots of 90 minutes, slot 1 = 06:00–07:30 … slot 16 = 04:30–06:00.
-- Operational date runs 06:00 → 06:00. Slots 13–16 (00:00–06:00) belong to the **previous** calendar date.
+- Open 24 hours. 16 fixed slots of 90 minutes covering the regular day: slot 1 = 00:00–01:30 … slot 5 = 06:00–07:30 … slot 16 = 22:30–24:00. Every slot belongs to its own calendar date; there is no 06:00 day boundary (R20).
 - Timezone Asia/Dhaka (UTC+6, no DST).
 
 ### 3.2 Holds
@@ -31,14 +30,14 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 - Confirming with a positive payment before expiry turns the hold into a booking.
 
 ### 3.3 Booking
-- Required: customer name, valid BD mobile `01[3-9]XXXXXXXX`, operational date, slot, price snapshot, discount (optional), **payment > ৳0**, payment method, staff identity.
+- Required: customer name, valid BD mobile `01[3-9]XXXXXXXX`, date, slot, price snapshot, discount (optional), **payment > ৳0**, payment method, staff identity.
 - Final total after discount **must be > ৳0**. Payment must be ≤ total.
 - Staff may book up to 2 months ahead; Owner has no limit.
 - Confirmation is one server-side database transaction.
 - A confirmed booking never disappears because of an unpaid balance.
 
 ### 3.4 Pricing and discount
-- Weekday = Sunday–Thursday, Weekend = Friday–Saturday (by operational date).
+- Weekday = Sunday–Thursday, Weekend = Friday–Saturday (by the booking's calendar date; a Friday 00:00 slot is a weekend slot).
 - Owner sets price per day-type per slot from Settings. Every change audited with old/new values.
 - Discount: fixed ৳ or percentage. Total stays > 0.
 - Booking stores a permanent snapshot: base price, discount type/value/amount, total.
@@ -54,7 +53,7 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 
 ### 3.7 SMS (updated 2026-11-29 — see 12-STREAMING §5)
 - Maximum **two** SMS per booking, English, sent after the transaction commits:
-  1. **Confirmation** — code, operational date, slot time, paid, due (plus watch login if already fully paid).
+  1. **Confirmation** — code, date, slot time, paid, due (plus watch login if already fully paid).
   2. **Fully paid** — sent once, the first time due reaches 0 after confirmation; contains watch login.
 - No QR, no reminder, cancellation or other SMS.
 - Outbox with unique event keys `booking.confirmed:{id}` and `booking.fully_paid:{id}`; retries never create a second successful send.
@@ -65,7 +64,7 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 - Reprint never sends SMS or records payment.
 
 ### 3.9 Maintenance
-- Owner only. Owner picks an operational day → each free slot of that day is locked individually.
+- Owner only. Owner picks a day → each free slot of that day is locked individually.
 - Slots with existing bookings are **not** overridden; they are listed as conflicts for manual resolution.
 - Owner can release any locked slot. All block/release actions audited.
 
@@ -82,7 +81,7 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 ### 3.12 Finance
 Reports MUST keep these separate: booking sales value, booking collections, booking outstanding, retail sales, retail collections, refunds, expenses, physical cash, digital totals (per method). A refund is **not** an expense: the refunds figure is separate and is not included in the expenses figure. Money kept from a voided booking (paid − refunded) is reported as its own figure, so every collected taka is explained.
 
-A partially paid booking adds its full total to booking sales (on its operational date) and only paid money to collections (on the payment date). Later balance payments add to collections only.
+A partially paid booking adds its full total to booking sales (on its date) and only paid money to collections (on the payment date). Later balance payments add to collections only.
 
 ### 3.13 Cash reconciliation
 `Expected = Opening + Cash inflows − Cash expenses − Cash refunds − Cash removed`

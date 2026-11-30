@@ -22,7 +22,7 @@ The dev server binds to all interfaces, port 5173 by default. `npm run build` pr
 5. Reports show all-time booking and retail sales, outstanding balances and expenses; export booking data as CSV. Expenses includes a cash count and variance against the all-time cash ledger, with zero opening balance. Other payment methods do not affect cash.
 6. Owner can enter an HTTPS YouTube URL and use Start/Stop Streaming. This only changes local demo status and provides a link; it neither creates a stream nor broadcasts video.
 
-The 16 slots begin at 06:00, last 90 minutes each, and end at 06:00 the next day. After-midnight slots belong to the selected schedule date. Weekdays are Sunday–Thursday (৳1,800), weekends Friday–Saturday (৳2,200); slots 9–12 add ৳400. Dates use Asia/Dhaka. Discounts cannot exceed slot price and advance cannot exceed discounted total.
+The 16 slots are 90 minutes each and cover the regular day, 00:00 to 24:00 (slot 1 = 00:00–01:30, slot 5 = 06:00–07:30, slot 16 = 22:30–24:00), all on the selected date. Weekdays are Sunday–Thursday (৳1,800), weekends Friday–Saturday (৳2,200); the evening slots 13–16 (18:00–24:00) add ৳400. Dates use Asia/Dhaka. Discounts cannot exceed slot price and advance cannot exceed discounted total.
 
 ## Limitations
 

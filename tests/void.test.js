@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {confirmBooking,voidBooking,isActive,receiptText,DEMO_PIN,PIN_LOCK_MS,setVoidPin,voidPinOf,isDefaultVoidPin} from '../domain.js';
-const NOW=Date.parse('2026-12-01T00:00:00Z');
+const NOW=Date.parse('2026-12-01T00:00:00+06:00');
 const hold={date:'2026-12-01',slot:4,until:NOW+300000};
 const input={name:'Team A',mobile:'01712345678',discount:0,advance:500,method:'Cash',role:'Staff'};
 const mk=()=>{const state={bookings:[]};state.bookings.push(confirmBooking(state,hold,input,NOW));return state;};
@@ -47,7 +47,7 @@ test('a correct PIN resets the wrong-PIN counter',()=>{
 });
 test('receipt text for sharing shows code, slot, amounts and void status',()=>{
   const st=mk(),b=st.bookings[0];const t=receiptText(b);
-  assert.match(t,new RegExp(b.id));assert.match(t,/2026-12-01 12:00–13:30/);assert.match(t,/Paid ৳500/);assert.match(t,/Confirmed/);
+  assert.match(t,new RegExp(b.id));assert.match(t,/2026-12-01 06:00–07:30/);assert.match(t,/Paid ৳500/);assert.match(t,/Confirmed/);
   voidBooking(st,b.id,{pin:DEMO_PIN,reason:'x',role:'Owner',now:NOW});assert.match(receiptText(b),/VOIDED/);
   assert.doesNotMatch(receiptText(b),/01712345678|Team A/); // share text carries no name or mobile
 });

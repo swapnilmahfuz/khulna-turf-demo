@@ -26,14 +26,14 @@
 
 ## 3. Time and dates
 - `APP_TIMEZONE=Asia/Dhaka`; DB session `time_zone='+06:00'`. Bangladesh has no DST.
-- One service `OperationalClock`: `currentOperationalDate(now)` = calendar date of (now − 6 h); `slotStart(date, n)` = date 06:00 + (n−1)×90 min; `slotEnd` = start + 90 min.
-- Day type (weekday/weekend) is read from the operational date (O3).
-- All business logic uses `OperationalClock`; never `date('Y-m-d')` directly.
+- One service `BusinessClock`: `today(now)` = Asia/Dhaka calendar date of `now`; `slotStart(date, n)` = date 00:00 + (n−1)×90 min; `slotEnd` = start + 90 min. The day is the regular calendar day, 00:00–24:00 (R20).
+- Day type (weekday/weekend) is read from the booking's calendar date (so Friday 00:00 is weekend).
+- All business logic uses `BusinessClock`; never `date('Y-m-d')` directly.
 
 ## 4. Concurrency design
 
 ### 4.1 Slot occupancy table (the lock)
-`slot_occupancies` has PRIMARY KEY `(turf_id, operational_date, slot_no)`. A row exists only while a slot is held, booked or blocked. This single key makes double-booking impossible at the database level.
+`slot_occupancies` has PRIMARY KEY `(turf_id, slot_date, slot_no)`. A row exists only while a slot is held, booked or blocked. This single key makes double-booking impossible at the database level.
 
 **Create hold** (one transaction):
 1. `DELETE FROM slot_holds WHERE user_id = ?` (and its occupancy) — one hold per user. `slot_holds.user_id` is UNIQUE as a second guard.
@@ -64,7 +64,6 @@ Calendar polls `GET /api/slots?date=` every 10 s; scoreboard TV every 2 s; publi
 - Provider adapter interface `SmsGateway::send(to, text): result`. Drivers: `log` (dev, now), real provider later (O17). Provider message id stored; a row with status `sent` is never re-sent.
 - Text (≤ 160 GSM chars, uses `Tk` not `৳` to avoid Unicode double cost):
   `Khulna Turf: Booking KT-000123 confirmed. 29 Nov 2026, 18:00-19:30. Paid Tk 500. Due Tk 2,100. Thank you.`
-  Slots 13–16: `29 Nov 2026 night (30 Nov 00:00-01:30)`.
 
 ## 6. Security
 - Passwords: bcrypt (Laravel default). Owner-set void PIN (used by both Staff and Owner to void a booking): separate 6-digit hash, 5 wrong tries → 15 min lock, per-action verification (never cached in session).

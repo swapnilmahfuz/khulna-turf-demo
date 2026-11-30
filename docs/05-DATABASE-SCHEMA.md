@@ -23,10 +23,10 @@ Index (turf_id, day_type, slot_no, effective_from).
 
 ## 3. Holds and bookings
 
-**slot_occupancies** — PK(`turf_id`, `operational_date`, `slot_no`), `kind` ENUM(hold, booking, block), `slot_hold_id` NULL, `booking_id` NULL, `maintenance_slot_id` NULL, `expires_at` NULL (holds only).
+**slot_occupancies** — PK(`turf_id`, `slot_date`, `slot_no`), `kind` ENUM(hold, booking, block), `slot_hold_id` NULL, `booking_id` NULL, `maintenance_slot_id` NULL, `expires_at` NULL (holds only).
 ➜ The single source of truth for "is this slot taken". See 04-TRD §4.
 
-**slot_holds** — `turf_id`, `operational_date`, `slot_no`, `user_id` UNIQUE, `expires_at`, `token` CHAR(36).
+**slot_holds** — `turf_id`, `slot_date`, `slot_no`, `user_id` UNIQUE, `expires_at`, `token` CHAR(36).
 
 **bookings**
 | Column | Notes |
@@ -35,7 +35,7 @@ Index (turf_id, day_type, slot_no, effective_from).
 | `code` | `KT-000123`, UNIQUE |
 | `verify_token` | CHAR(32) random, UNIQUE |
 | `request_key` | CHAR(36) UNIQUE (idempotency) |
-| `operational_date`, `slot_no` | Index (turf_id, operational_date, slot_no) — not unique (voided bookings stay) |
+| `slot_date`, `slot_no` | Index (turf_id, slot_date, slot_no) — not unique (voided bookings stay) |
 | `starts_at`, `ends_at` | DATETIME, computed at creation |
 | `customer_name_snapshot`, `customer_mobile_snapshot` | as printed on receipt |
 | `day_type`, `base_price` | snapshot |
@@ -59,7 +59,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 ## 4. Maintenance
 
-**maintenance_blocks** — `turf_id`, `operational_date`, `reason`, `created_by`. UNIQUE(turf_id, operational_date) for an active block (soft: `released_at` NULL).
+**maintenance_blocks** — `turf_id`, `slot_date`, `reason`, `created_by`. UNIQUE(turf_id, slot_date) for an active block (soft: `released_at` NULL).
 **maintenance_slots** — `maintenance_block_id`, `slot_no`, `state` ENUM(blocked, conflict, released), `conflict_booking_id` NULL, `released_by` NULL, `released_at` NULL; UNIQUE(block_id, slot_no).
 
 ## 5. SMS
@@ -79,7 +79,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 **expense_categories** — `turf_id`, `name` UNIQUE per turf.
 **expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `cash_session_id` NULL, `voided_at` NULL, `voided_by` NULL.
-**cash_sessions** — `turf_id`, `operational_date` UNIQUE per turf, `opening_cash`, `opening_set_by`, `status` ENUM(open, closed), `closed_by` NULL, `closed_at` NULL.
+**cash_sessions** — `turf_id`, `slot_date` UNIQUE per turf, `opening_cash`, `opening_set_by`, `status` ENUM(open, closed), `closed_by` NULL, `closed_at` NULL.
 **cash_movements** — `cash_session_id`, `type` ENUM(removed, added), `amount` > 0, `reason`, `user_id`, `created_at` (owner withdrawals, bank deposits, float top-ups).
 **cash_reconciliations** — `cash_session_id`, `expected_cash`, `counted_cash`, `difference` INT (signed), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
 

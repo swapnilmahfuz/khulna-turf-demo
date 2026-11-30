@@ -7,8 +7,8 @@ const shot=n=>path.join(os.tmpdir(),n);
 // CI uses Playwright's own Chromium. Locally set CHROMIUM_PATH to use another binary.
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
 const errors=[];
-// Fixed clock so the test never depends on the time of day: 2026-12-01 06:00 Asia/Dhaka (= 00:00 UTC), start of the operational day.
-const START='2026-12-01T00:00:00Z';
+// Fixed clock so the test never depends on the time of day: 2026-12-01 00:00 Asia/Dhaka (= 2026-11-30 18:00 UTC), start of the day.
+const START='2026-11-30T18:00:00Z';
 async function newPage(time,viewport={width:1440,height:1000}){const ctx=await browser.newContext({viewport});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{errors.push('unexpected dialog: '+d.message());d.dismiss();});await p.clock.install({time:new Date(time)});return p;}
 const page=await newPage(START);
 await page.goto(BASE);await page.getByRole('heading',{name:'A good day for a great game.'}).waitFor();
@@ -25,25 +25,25 @@ assert.equal(await page.locator('#booking-date').inputValue(),'2026-12-01');asse
 assert.equal(await page.locator('#booking-date').getAttribute('max'),null);
 
 // Fix 1: advance defaults to empty and a zero advance is refused
-await page.locator('[data-slot="0"]').click();
+await page.locator('[data-slot="4"]').click();
 assert.equal(await page.locator('[name=advance]').inputValue(),'');
 await page.locator('[name=name]').fill('Weekend Warriors');await page.locator('[name=mobile]').fill('01712345678');await page.locator('[name=discount]').fill('200');
 await page.locator('[name=advance]').fill('0');await page.evaluate(()=>document.querySelector('#booking-form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})));
 await page.getByText('Advance payment must be greater than zero.').first().waitFor();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings.length),0);
 await page.locator('[name=advance]').fill('500');await page.getByRole('button',{name:'Confirm booking'}).click();
-await page.getByRole('button',{name:'Verify booking',exact:true}).click();await page.getByText('✓ Verified in this browser’s demo register.').waitFor();await page.waitForFunction(()=>document.querySelector('#qr')?.width>0);await page.getByRole('button',{name:'Close dialog'}).click();await page.reload();await page.locator('nav [data-tab="Bookings"]').click();assert.match(await page.locator('[data-slot="0"]').innerText(),/Booked/);
-await page.locator('[data-slot="1"]').click();await page.getByRole('button',{name:'Block this slot'}).click();assert.match(await page.locator('[data-slot="1"]').innerText(),/Blocked/);
-await page.locator('[data-slot="2"]').click();
+await page.getByRole('button',{name:'Verify booking',exact:true}).click();await page.getByText('✓ Verified in this browser’s demo register.').waitFor();await page.waitForFunction(()=>document.querySelector('#qr')?.width>0);await page.getByRole('button',{name:'Close dialog'}).click();await page.reload();await page.locator('nav [data-tab="Bookings"]').click();assert.match(await page.locator('[data-slot="4"]').innerText(),/Booked/);
+await page.locator('[data-slot="5"]').click();await page.getByRole('button',{name:'Block this slot'}).click();assert.match(await page.locator('[data-slot="5"]').innerText(),/Blocked/);
+await page.locator('[data-slot="6"]').click();
 // While a hold is active, the slot shows "On Hold" for other users (second tab simulated by closing the dialog UI state: check stored hold renders as On Hold)
-await page.evaluate(()=>{let s=JSON.parse(localStorage.getItem('khulna-turf-v2'));s.holds.forEach(h=>h.until=Date.now()-1);localStorage.setItem('khulna-turf-v2',JSON.stringify(s));});await page.reload();await page.locator('nav [data-tab="Bookings"]').click();assert.match(await page.locator('[data-slot="2"]').innerText(),/Available/);
-await page.evaluate(()=>{let s=JSON.parse(localStorage.getItem('khulna-turf-v2'));s.holds=[{date:'2026-12-01',slot:3,until:Date.now()+240000,token:'other'}];localStorage.setItem('khulna-turf-v2',JSON.stringify(s));});await page.reload();await page.locator('nav [data-tab="Bookings"]').click();assert.match(await page.locator('[data-slot="3"]').innerText(),/On Hold/);
+await page.evaluate(()=>{let s=JSON.parse(localStorage.getItem('khulna-turf-v2'));s.holds.forEach(h=>h.until=Date.now()-1);localStorage.setItem('khulna-turf-v2',JSON.stringify(s));});await page.reload();await page.locator('nav [data-tab="Bookings"]').click();assert.match(await page.locator('[data-slot="6"]').innerText(),/Available/);
+await page.evaluate(()=>{let s=JSON.parse(localStorage.getItem('khulna-turf-v2'));s.holds=[{date:'2026-12-01',slot:7,until:Date.now()+240000,token:'other'}];localStorage.setItem('khulna-turf-v2',JSON.stringify(s));});await page.reload();await page.locator('nav [data-tab="Bookings"]').click();assert.match(await page.locator('[data-slot="7"]').innerText(),/On Hold/);
 
 // Fix 3: Staff limited to 60 days (picker max), Owner unlimited
 await page.locator('#role').selectOption('Staff');assert.equal(await page.locator('#booking-date').getAttribute('max'),'2027-01-30');
 await page.locator('#booking-date').fill('2027-01-31');await page.locator('#booking-date').dispatchEvent('change');assert.equal(await page.locator('#booking-date').inputValue(),'2027-01-30');
-await page.locator('#booking-date').fill('2027-01-30');await page.locator('#booking-date').dispatchEvent('change');await page.locator('[data-slot="4"]').click();await page.locator('[name=name]').waitFor();await page.getByRole('button',{name:'Close dialog'}).click();
+await page.locator('#booking-date').fill('2027-01-30');await page.locator('#booking-date').dispatchEvent('change');await page.locator('[data-slot="8"]').click();await page.locator('[name=name]').waitFor();await page.getByRole('button',{name:'Close dialog'}).click();
 await page.locator('#role').selectOption('Owner');await page.locator('#booking-date').fill('2028-06-01');await page.locator('#booking-date').dispatchEvent('change');assert.equal(await page.locator('#booking-date').inputValue(),'2028-06-01');
-await page.locator('[data-slot="4"]').click();await page.locator('[name=name]').waitFor();await page.getByRole('button',{name:'Close dialog'}).click();
+await page.locator('[data-slot="8"]').click();await page.locator('[name=name]').waitFor();await page.getByRole('button',{name:'Close dialog'}).click();
 await page.locator('#booking-date').fill('2026-12-01');await page.locator('#booking-date').dispatchEvent('change');
 
 // Fix 6: HTML in a product name must not run or create elements in the cart
@@ -72,7 +72,7 @@ const v=await newPage(START);
 await v.addInitScript(()=>{navigator.canShare=d=>!!d?.files?.length;navigator.share=async d=>{window.__shared={title:d.title,text:d.text,name:d.files[0].name,type:d.files[0].type,size:d.files[0].size};};window.print=()=>{window.__printed=(window.__printed||0)+1;};});
 await v.goto(BASE);await v.locator('nav [data-tab="Bookings"]').click();
 const book=async(slot,name)=>{await v.locator(`[data-slot="${slot}"]`).click();await v.locator('[name=name]').fill(name);await v.locator('[name=mobile]').fill('01812345678');await v.locator('[name=advance]').fill('400');await v.getByRole('button',{name:'Confirm booking'}).click();await v.getByRole('button',{name:'Share image'}).waitFor();};
-await book(5,'Void Test');
+await book(9,'Void Test');
 // receipt has a visible Close button plus Back to bookings / Home (not only Esc)
 for(const n of ['Close dialog','← Back to bookings','⌂ Home','Share image','Download image','Print receipt','Void booking'])assert.equal(await v.locator('.dialog').getByRole('button',{name:n,exact:true}).isVisible(),true,n);
 const dl=v.waitForEvent('download');await v.getByRole('button',{name:'Download image'}).click();assert.match((await dl).suggestedFilename(),/-receipt\.png$/);
@@ -80,7 +80,7 @@ await v.getByRole('button',{name:'Share image'}).click();await v.waitForFunction
 await v.locator('.dialog #print').click();assert.equal(await v.evaluate(()=>window.__printed),1);assert.equal(await v.getByText(/Printed \d/).count(),0);
 await v.getByRole('button',{name:'← Back to bookings'}).click();assert.equal(await v.locator('.dialog').count(),0);assert.equal(await v.locator('nav [data-tab="Bookings"]').getAttribute('class'),'active');
 // Booked is orange, with white text on the badge
-assert.equal(await v.locator('[data-slot="5"] b').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(194, 87, 12)');assert.equal(await v.locator('.legend .booked').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(194, 87, 12)');
+assert.equal(await v.locator('[data-slot="9"] b').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(194, 87, 12)');assert.equal(await v.locator('.legend .booked').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(194, 87, 12)');
 // Reprint from the register keeps the counter
 await v.locator('tbody [data-receipt]').click();await v.locator('.dialog #print').waitFor();assert.equal(await v.getByText(/Printed|times/).count(),0);await v.locator('.dialog #print').click();assert.equal(await v.evaluate(()=>window.__printed),2);
 await v.getByRole('button',{name:'Close dialog'}).click();
@@ -90,7 +90,7 @@ assert.equal(await v.locator('#refund-fields').isHidden(),true);await v.locator(
 await v.locator('[name=reason]').fill('Customer cancelled');await v.locator('[name=pin]').fill('000000');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.getByText('Wrong void PIN. 4 tries left.').waitFor();
 assert.equal(await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings[0].status??null),null);
 await v.locator('[name=pin]').fill('123456');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();
-await v.locator('[data-slot="5"]').filter({hasText:'Available'}).waitFor();await v.locator('#booking-date').waitFor();
+await v.locator('[data-slot="9"]').filter({hasText:'Available'}).waitFor();await v.locator('#booking-date').waitFor();
 assert.equal(await v.locator('tbody .status.blocked').innerText(),'Voided');assert.equal(await v.locator('[data-void]').count(),0);
 let vd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings);assert.equal(vd.length,1);assert.equal(vd[0].status,'Voided');assert.equal(vd[0].void.by,'Staff');
 // Void PIN is separate: only the Owner can change it, then the default PIN stops working
@@ -100,7 +100,7 @@ await v.locator('[name=current]').fill('123456');await v.locator('[name=next]').
 await v.locator('[name=again]').fill('482913');await v.locator('#pin-form').getByRole('button',{name:'Save new PIN'}).click();await v.getByText('Void PIN changed').waitFor();
 await v.locator('#role').selectOption('Staff');
 // the freed slot can be booked again; Staff void with a PARTIAL refund (decided once, at void time)
-await book(5,'Second Team');await v.getByRole('button',{name:'Close dialog'}).click();vd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings);assert.equal(vd.length,2);
+await book(9,'Second Team');await v.getByRole('button',{name:'Close dialog'}).click();vd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings);assert.equal(vd.length,2);
 await v.locator('[data-void]').click();await v.locator('[name=reason]').fill('Cancelled 20h before');await v.locator('[name=pin]').fill('482913');await v.locator('#void-refund').check();
 const vf=v.locator('#void-form');
 await v.locator('[name=ramount]').fill('401');assert.equal(await v.locator('[name=ramount]').evaluate(e=>e.validity.rangeOverflow),true); // browser blocks it first
@@ -110,9 +110,9 @@ await v.locator('[name=ramount]').fill('150');await v.locator('[name=rmethod]').
 await v.locator('[name=rref]').fill('TX-9001');await v.locator('[name=pin]').fill('123456');await vf.getByRole('button',{name:'Void booking'}).click();await v.getByText('Wrong void PIN. 4 tries left.').waitFor(); // old default PIN no longer works
 assert.equal(await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings[1].status??null),null);
 await v.locator('[name=pin]').fill('482913');await vf.getByRole('button',{name:'Void booking'}).click();await v.getByText(/৳150 refunded/).waitFor();
-await v.locator('[data-slot="5"]').filter({hasText:'Available'}).waitFor();
+await v.locator('[data-slot="9"]').filter({hasText:'Available'}).waitFor();
 // the Owner voids a third booking with a FULL cash refund (also with the PIN)
-await book(7,'Third Team');await v.getByRole('button',{name:'Close dialog'}).click();
+await book(11,'Third Team');await v.getByRole('button',{name:'Close dialog'}).click();
 await v.locator('#role').selectOption('Owner');await v.locator('[data-void]').click();await v.locator('[name=reason]').fill('Rain');await v.locator('[name=pin]').fill('482913');await v.locator('#void-refund').check();assert.equal(await v.locator('[name=ramount]').inputValue(),'400');await v.locator('[name=rmethod]').selectOption('Cash');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.getByText(/৳400 refunded/).waitFor();
 const vb=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(vb.bookings.length,3);assert.equal(vb.bookings.filter(b=>b.status==='Voided').length,3);
 assert.deepEqual(vb.bookings.map(b=>b.void.refund),[null,{amount:150,method:'bKash',reference:'TX-9001'},{amount:400,method:'Cash'}]);
@@ -156,7 +156,7 @@ const d=await newPage(START);await d.goto(BASE);
 const stat=async l=>d.locator(`.stats .stat:has(span:text-is("${l}")) strong`).innerText();
 assert.equal(await d.locator('.stats .stat').first().locator('span').innerText(),'Today’s collection');
 assert.equal(await stat('Today’s collection'),'৳0');
-await d.locator('nav [data-tab="Bookings"]').click();await d.locator('[data-slot="6"]').click();await d.locator('[name=name]').fill('Dash Team');await d.locator('[name=mobile]').fill('01912345678');await d.locator('[name=discount]').fill('250');await d.locator('[name=advance]').fill('500');await d.getByRole('button',{name:'Confirm booking'}).click();await d.getByRole('button',{name:'Close dialog'}).click();
+await d.locator('nav [data-tab="Bookings"]').click();await d.locator('[data-slot="10"]').click();await d.locator('[name=name]').fill('Dash Team');await d.locator('[name=mobile]').fill('01912345678');await d.locator('[name=discount]').fill('250');await d.locator('[name=advance]').fill('500');await d.getByRole('button',{name:'Confirm booking'}).click();await d.getByRole('button',{name:'Close dialog'}).click();
 await d.locator('nav [data-tab="Overview"]').click();
 assert.equal(await stat('Today’s collection'),'৳500');assert.equal(await stat('Today’s sales value'),'৳1,550');assert.equal(await stat('Payments due'),'৳1,050'); // value ৳1,550 but only ৳500 received
 await d.locator('nav [data-tab="Retail POS"]').click();await d.locator('[data-product="6"]').click();await d.locator('#checkout').click();await d.getByText('Thank you!').waitFor();await d.getByRole('button',{name:'Close dialog'}).click();
@@ -168,21 +168,31 @@ await d.locator('nav [data-tab="Overview"]').click();
 assert.equal(await stat('Today’s collection'),'৳520');assert.match(await d.locator('.stats .stat').first().innerText(),/Refunds −৳200/); // 500 + 100 + 120 − 200 refund
 assert.equal(await stat('Today’s sales value'),'৳120');assert.equal(await stat('Payments due'),'৳0'); // voided booking no longer counts as sales or due
 
-// Fix 2: at 03:00 Dhaka on 2 Dec it is still operational day 1 Dec. Slots 1–14 have ended, 15–16 are open.
+// R20: the day is the regular calendar day. At 03:00 Dhaka on 2 Dec it is already 2 Dec: slots 1–2 (00:00–03:00) have ended, the rest are open.
 const late=await newPage('2026-12-01T21:00:00Z');await late.goto(BASE);await late.locator('nav [data-tab="Bookings"]').click();
-assert.equal(await late.locator('#booking-date').inputValue(),'2026-12-01');assert.equal(await late.locator('#booking-date').getAttribute('min'),'2026-12-01');
-for(let i=0;i<=13;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Ended/,'slot index '+i);
-assert.match(await late.locator('[data-slot="14"]').innerText(),/Available/);assert.match(await late.locator('[data-slot="15"]').innerText(),/Available/);
-await late.locator('[data-slot="3"]').click();await late.getByText('This slot has already ended.').waitFor();assert.equal(await late.locator('[name=name]').count(),0);assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0);
-await late.locator('[data-slot="14"]').click();await late.locator('[name=name]').waitFor();await late.getByRole('button',{name:'Close dialog'}).click();
-await late.locator('nav [data-tab="Overview"]').click();await late.getByText('1 Dec 2026').first().waitFor();
-// "Today's collection" uses the calendar day: at 03:00 Dhaka on 2 Dec only money received since 00:00 counts, although the operational day is still 1 Dec
-await late.evaluate(()=>{const mk=(id,slot,at,amt)=>({id,name:'T'+id,mobile:'01712345678',date:'2026-12-01',slot,base:1800,discount:0,total:1800,due:1800-amt,advance:amt,method:'Cash',created:at,payments:[{amount:amt,method:'Cash',at}],sms:{count:1}});localStorage.setItem('khulna-turf-v2',JSON.stringify({bookings:[mk('A',2,'2026-12-01T17:00:00Z',500),mk('B',3,'2026-12-01T19:00:00Z',300)],holds:[],blocked:[],sales:[],expenses:[],reconciliations:[],stream:'',live:false,products:[]}));});
+assert.equal(await late.locator('#booking-date').inputValue(),'2026-12-02');assert.equal(await late.locator('#booking-date').getAttribute('min'),'2026-12-02');
+for(let i=0;i<=1;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Ended/,'slot index '+i);
+for(let i=2;i<=15;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Available/,'slot index '+i);
+assert.match(await late.locator('[data-slot="0"]').innerText(),/00:00 – 01:30/);assert.match(await late.locator('[data-slot="4"]').innerText(),/06:00 – 07:30/);assert.match(await late.locator('[data-slot="15"]').innerText(),/22:30 – 24:00/);
+await late.locator('[data-slot="1"]').click();await late.getByText('This slot has already ended.').waitFor();assert.equal(await late.locator('[name=name]').count(),0);assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0);
+await late.locator('[data-slot="2"]').click();await late.locator('[name=name]').waitFor();await late.getByRole('button',{name:'Close dialog'}).click();
+await late.locator('nav [data-tab="Overview"]').click();await late.getByText('2 Dec 2026').first().waitFor();
+// Everything on the dashboard uses the same calendar day: only money received and bookings of 2 Dec count
+await late.evaluate(()=>{const mk=(id,date,slot,at,amt)=>({id,name:'T'+id,mobile:'01712345678',date,slot,base:1800,discount:0,total:1800,due:1800-amt,advance:amt,method:'Cash',created:at,payments:[{amount:amt,method:'Cash',at}],sms:{count:1}});localStorage.setItem('khulna-turf-v2',JSON.stringify({v:2,bookings:[mk('A','2026-12-01',20,'2026-12-01T17:00:00Z',500),mk('B','2026-12-02',3,'2026-12-01T19:00:00Z',300)],holds:[],blocked:[],sales:[],expenses:[],reconciliations:[],stream:'',live:false,products:[]}));});
 await late.reload();await late.locator('nav [data-tab="Overview"]').click();
 const lstat=async l=>late.locator(`.stats .stat:has(span:text-is("${l}")) strong`).innerText();
-assert.equal(await lstat('Today’s collection'),'৳300'); // 23:00 Dhaka on 1 Dec (৳500) is yesterday; 01:00 on 2 Dec (৳300) is today
+assert.equal(await lstat('Today’s collection'),'৳300'); // 23:00 on 1 Dec (৳500) is yesterday; 01:00 on 2 Dec (৳300) is today
 assert.match(await late.locator('.stats .stat').first().innerText(),/12 am to 12 am/);
-assert.equal(await lstat('Turf bookings'),'02'); // booking/slot figures still use the operational day (1 Dec)
+assert.equal(await lstat('Turf bookings'),'01'); // only the booking dated 2 Dec
+assert.equal(await lstat('Today’s sales value'),'৳1,800');
 
+// Data saved under the old 06:00–06:00 rule is migrated once: old slot 0 (06:00) → index 4; old slot 12 (00:00 next day) → next date, index 0
+const mg=await newPage(START);
+await mg.addInitScript(()=>{if(!localStorage.getItem('khulna-turf-v2'))localStorage.setItem('khulna-turf-v2',JSON.stringify({bookings:[{id:'OLD1',name:'Old Six',mobile:'01712345678',date:'2026-12-01',slot:0,base:1800,discount:0,total:1800,due:1300,advance:500,method:'Cash',created:'2026-11-30T10:00:00Z',payments:[{amount:500,method:'Cash'}],sms:{count:1}},{id:'OLD2',name:'Old Midnight',mobile:'01712345679',date:'2026-12-01',slot:12,base:1800,discount:0,total:1800,due:1300,advance:500,method:'Cash',created:'2026-11-30T10:00:00Z',payments:[{amount:500,method:'Cash'}],sms:{count:1}}],holds:[],blocked:['2026-12-01:5'],sales:[],expenses:[],reconciliations:[],stream:'',live:false,products:[]}));});
+await mg.goto(BASE);const md=await mg.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));
+assert.equal(md.v,2);assert.deepEqual(md.bookings.map(b=>[b.id,b.date,b.slot]),[['OLD1','2026-12-01',4],['OLD2','2026-12-02',0]]);assert.deepEqual(md.blocked,['2026-12-01:9']);
+await mg.locator('nav [data-tab="Bookings"]').click();assert.match(await mg.locator('[data-slot="4"]').innerText(),/Booked/);assert.match(await mg.locator('[data-slot="4"]').innerText(),/06:00 – 07:30/);assert.match(await mg.locator('[data-slot="9"]').innerText(),/Blocked/);
+await mg.locator('#booking-date').fill('2026-12-02');await mg.locator('#booking-date').dispatchEvent('change');assert.match(await mg.locator('[data-slot="0"]').innerText(),/Booked/);assert.match(await mg.locator('[data-slot="0"]').innerText(),/00:00 – 01:30/);
+await mg.reload();assert.equal((await mg.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')))).bookings[1].slot,0); // not migrated twice
 
-assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, operational date + ended slots, staff 60-day limit, POS stock + escaping, expense/cash reconciliation, YouTube embed, streaming role controls, mobile overflow; no JS errors');await browser.close();
+assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, regular-day dates + ended slots + migration, staff 60-day limit, POS stock + escaping, expense/cash reconciliation, YouTube embed, streaming role controls, mobile overflow; no JS errors');await browser.close();

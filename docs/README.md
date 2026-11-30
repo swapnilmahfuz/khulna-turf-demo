@@ -23,7 +23,7 @@ The GitHub Pages demo at the repository root is unchanged by these documents.
 
 ## Conventions used in all documents
 
-- **Operational date** = the business day that starts 06:00 and ends 06:00 next calendar day (Asia/Dhaka).
-- **Slot numbers are 1–16** (the demo uses 0–15 internally).
+- **Business day** = the regular calendar day, 00:00 to 24:00 Asia/Dhaka (R20). There is no 06:00 boundary.
+- **Slot numbers are 1–16**: slot 1 = 00:00–01:30 … slot 16 = 22:30–24:00 (the demo uses 0–15 internally).
 - **Money** is whole Bangladeshi Taka (integer), shown as `৳1,800` in the UI and `Tk 1,800` in SMS.
 - **MUST / MUST NOT** = locked rule. **DEFAULT** = proposed, changeable by Owner decision.
