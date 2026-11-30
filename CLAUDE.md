@@ -15,7 +15,7 @@ Read this file fully at the start of every session.
 4. Make a short plan and show it before editing files.
 
 ## Hard rules (never break)
-- Operational date runs 06:00 → 06:00 Asia/Dhaka. Slots 1–16; slots 13–16 belong to the previous calendar date. Always use the `OperationalClock` service, never raw `date()`.
+- Operational date runs 06:00 → 06:00 Asia/Dhaka. Slots 1–16; slots 13–16 belong to the previous calendar date. Always use the `OperationalClock` service, never raw `date()`. One exception (R19): the dashboard card "Today's collection" uses the regular calendar day 00:00–24:00 Asia/Dhaka (`OperationalClock::calendarDate()`).
 - Money is whole taka (`INT UNSIGNED`). No floats.
 - Double booking must be impossible at **database** level (`slot_occupancies` primary key + transactions + `FOR UPDATE`). Never rely on frontend timers or JS checks.
 - Every money-changing request carries a `request_key` (UNIQUE) so retries can't duplicate anything.

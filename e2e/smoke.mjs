@@ -176,5 +176,13 @@ assert.match(await late.locator('[data-slot="14"]').innerText(),/Available/);ass
 await late.locator('[data-slot="3"]').click();await late.getByText('This slot has already ended.').waitFor();assert.equal(await late.locator('[name=name]').count(),0);assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0);
 await late.locator('[data-slot="14"]').click();await late.locator('[name=name]').waitFor();await late.getByRole('button',{name:'Close dialog'}).click();
 await late.locator('nav [data-tab="Overview"]').click();await late.getByText('1 Dec 2026').first().waitFor();
+// "Today's collection" uses the calendar day: at 03:00 Dhaka on 2 Dec only money received since 00:00 counts, although the operational day is still 1 Dec
+await late.evaluate(()=>{const mk=(id,slot,at,amt)=>({id,name:'T'+id,mobile:'01712345678',date:'2026-12-01',slot,base:1800,discount:0,total:1800,due:1800-amt,advance:amt,method:'Cash',created:at,payments:[{amount:amt,method:'Cash',at}],sms:{count:1}});localStorage.setItem('khulna-turf-v2',JSON.stringify({bookings:[mk('A',2,'2026-12-01T17:00:00Z',500),mk('B',3,'2026-12-01T19:00:00Z',300)],holds:[],blocked:[],sales:[],expenses:[],reconciliations:[],stream:'',live:false,products:[]}));});
+await late.reload();await late.locator('nav [data-tab="Overview"]').click();
+const lstat=async l=>late.locator(`.stats .stat:has(span:text-is("${l}")) strong`).innerText();
+assert.equal(await lstat('Today’s collection'),'৳300'); // 23:00 Dhaka on 1 Dec (৳500) is yesterday; 01:00 on 2 Dec (৳300) is today
+assert.match(await late.locator('.stats .stat').first().innerText(),/12 am to 12 am/);
+assert.equal(await lstat('Turf bookings'),'02'); // booking/slot figures still use the operational day (1 Dec)
+
 
 assert.deepEqual(errors,[]);console.log('PASS: booking (advance>0), void + separate void PIN, receipt share/reprint, retail POS (add product, discount, receipt), QR, persistence, blocking, hold expiry + On Hold, operational date + ended slots, staff 60-day limit, POS stock + escaping, expense/cash reconciliation, YouTube embed, streaming role controls, mobile overflow; no JS errors');await browser.close();

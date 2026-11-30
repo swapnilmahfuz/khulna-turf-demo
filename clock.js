@@ -17,6 +17,14 @@ export function operationalDate(now = Date.now()) {
   return new Date(now + DHAKA_OFFSET - OPERATIONAL_START).toISOString().slice(0, 10);
 }
 
+/**
+ * Regular calendar date in Asia/Dhaka (00:00–24:00). Used ONLY for the dashboard's "Today's collection" (Owner decision R19);
+ * slots, bookings and cash sessions keep using the operational date above.
+ */
+export function calendarDate(now = Date.now()) {
+  return new Date(now + DHAKA_OFFSET).toISOString().slice(0, 10);
+}
+
 /** Start of slot `id` (0–15) on an operational date, in epoch ms. */
 export const slotStartMs = (date, id) => dayStartMs(date) + id * SLOT_MINUTES * MIN;
 /** End of slot `id` (0–15) on an operational date, in epoch ms. */
