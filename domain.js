@@ -128,3 +128,31 @@ export function completeSale(state,cart,{discount=0,method,now=Date.now()}){
 export function saleReceiptText(sale){
   return [`Khulna Turf shop — ${sale.id}`,...sale.items.map(i=>`${i.name} × ${i.qty}${i.line!=null?' = '+money(i.line):''}`),...(sale.discount?[`Discount −${money(sale.discount)}`]:[]),`Total ${money(sale.total)} · ${sale.method}`].join('\n');
 }
+
+/** Money already paid on a booking (cash received, before any refund). */
+export const paidOn=b=>b.total-b.due;
+/** Sum of Refund-category expenses recorded against a booking. */
+export const refundedOn=(state,b)=>state.expenses.filter(e=>e.category==='Refund'&&e.bookingId===b.id).reduce((n,e)=>n+e.amount,0);
+/** What can still be refunded for a voided booking: paid − already refunded. Active bookings can't be refunded. */
+export const refundable=(state,b)=>isActive(b)?0:Math.max(0,paidOn(b)-refundedOn(state,b));
+/** Voided bookings that still have money to refund (the Refund dropdown). */
+export const refundableBookings=state=>state.bookings.filter(b=>refundable(state,b)>0);
+/**
+ * Record a refund as an expense with category "Refund" linked to a voided booking.
+ * Rules: only voided bookings; whole taka; never more than paid − already refunded; reference needed for non-cash;
+ * Staff must enter the void PIN (docs/11 O7), Owner does not. Nothing is deleted or edited.
+ */
+export function addRefundExpense(state,{bookingId,amount,method,reference,role,pin,now=Date.now()}){
+  const b=state.bookings.find(x=>x.id===bookingId);
+  if(!b)throw Error('Choose a voided booking.');
+  if(isActive(b))throw Error('Only voided bookings can be refunded. Void the booking first.');
+  if(!Number.isInteger(amount)||amount<1)throw Error('Refund amount must be a whole number of taka, at least ৳1.');
+  const left=refundable(state,b);
+  if(amount>left)throw Error(left?`You can refund at most ${money(left)} for this booking.`:'Nothing left to refund for this booking.');
+  if(!METHODS.includes(method))throw Error('Choose a payment method.');
+  const ref=String(reference??'').trim();
+  if(method!=='Cash'&&!ref)throw Error('Enter a reference for a non-cash refund.');
+  if(role!=='Owner')checkPin(state,pin,now);
+  const e={name:`Refund · ${b.id} · ${b.name}`,amount,method,reference:ref||undefined,date:operationalDate(now),at:new Date(now).toISOString(),category:'Refund',bookingId:b.id,by:role==='Owner'?'Owner':'Staff'};
+  state.expenses.push(e);return e;
+}
