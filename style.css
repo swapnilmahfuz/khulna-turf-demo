@@ -5,3 +5,4 @@
 @media print{body *{visibility:hidden}#modal,#modal *{visibility:visible}.overlay{position:absolute;background:white;inset:0;padding:0;backdrop-filter:none}.dialog{box-shadow:none;max-height:none;overflow:visible;width:100%;border:0}.dialog button,.dialog-bar{display:none}.dialog-body{padding:0;overflow:visible}.dialog{display:block}.receipt{max-width:400px;margin:auto}}
 
 [hidden]{display:none!important}
+.check{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:13px}.check input{width:20px;height:20px;flex:none}

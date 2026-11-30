@@ -86,6 +86,7 @@ await v.locator('tbody [data-receipt]').click();await v.locator('.dialog #print'
 await v.getByRole('button',{name:'Close dialog'}).click();
 // Void from the register as Staff: wrong PIN refused, right PIN voids, slot is free again
 await v.locator('#role').selectOption('Staff');await v.locator('[data-void]').click();
+assert.equal(await v.locator('#refund-fields').isHidden(),true);await v.locator('#void-refund').check();assert.equal(await v.locator('#refund-fields').isHidden(),false);assert.equal(await v.locator('[name=ramount]').inputValue(),'400');await v.locator('#void-refund').uncheck();assert.equal(await v.locator('#refund-fields').isHidden(),true); // refund is optional; default = no refund
 await v.locator('[name=reason]').fill('Customer cancelled');await v.locator('[name=pin]').fill('000000');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.getByText('Wrong void PIN. 4 tries left.').waitFor();
 assert.equal(await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings[0].status??null),null);
 await v.locator('[name=pin]').fill('123456');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();
@@ -98,31 +99,32 @@ await v.locator('#role').selectOption('Owner');await v.locator('#change-pin').cl
 await v.locator('[name=current]').fill('123456');await v.locator('[name=next]').fill('482913');await v.locator('[name=again]').fill('482914');await v.locator('#pin-form').getByRole('button',{name:'Save new PIN'}).click();await v.getByText('The two new PINs do not match.').waitFor();
 await v.locator('[name=again]').fill('482913');await v.locator('#pin-form').getByRole('button',{name:'Save new PIN'}).click();await v.getByText('Void PIN changed').waitFor();
 await v.locator('#role').selectOption('Staff');
-// the freed slot can be booked again, and the Owner can void too
+// the freed slot can be booked again; Staff void with a PARTIAL refund (decided once, at void time)
 await book(5,'Second Team');await v.getByRole('button',{name:'Close dialog'}).click();vd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings);assert.equal(vd.length,2);
-await v.locator('[data-void]').click();await v.locator('[name=reason]').fill('Duplicate');await v.locator('[name=pin]').fill('123456');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.getByText('Wrong void PIN. 4 tries left.').waitFor();await v.locator('[name=pin]').fill('482913');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.locator('[data-slot="5"]').filter({hasText:'Available'}).waitFor();
-assert.equal((await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings)).filter(b=>b.status==='Voided').length,2);
-// voided receipt can still be reprinted and is marked Voided; Overview does not count voided bookings
-await v.locator('tbody [data-receipt]').first().click();await v.getByText('Booking voided.').waitFor();await v.getByRole('button',{name:'⌂ Home'}).click();await v.getByText('00',{exact:true}).first().waitFor();
-// Refund = an expense with category Refund, picked from voided bookings only
-await v.locator('nav [data-tab="Expenses"]').click();await v.locator('#add-expense').click();
-assert.equal(await v.locator('#refund-form').isHidden(),true);await v.locator('#exp-cat').selectOption('Refund');assert.equal(await v.locator('#expense-form').isHidden(),true);
-const opts=await v.locator('#refund-form [name=booking] option').allInnerTexts();assert.equal(opts.length,2);assert.ok(opts.every(t=>/refundable ৳400/.test(t)),opts.join('|'));
-assert.equal(await v.locator('[name=ramount]').inputValue(),'400');
-const rf=v.locator('#refund-form');
-assert.equal(await v.locator('[name=rpin]').count(),0); // no PIN for refunds
-await v.locator('[name=ramount]').fill('150');await v.locator('[name=rmethod]').selectOption('bKash');await rf.getByRole('button',{name:'Save refund'}).click();await v.getByText('Enter a reference for a non-cash refund.').waitFor();
-await v.locator('[name=rref]').fill('TX-9001');await rf.getByRole('button',{name:'Save refund'}).click();await v.getByText(/Refund recorded · ৳150/).waitFor();
-assert.match(await v.locator('tbody').innerText(),/Refund/);assert.match(await v.locator('tbody').innerText(),/Ref: TX-9001/);
-// over-refund is refused: only ৳250 is left on that booking
-await v.locator('#add-expense').click();await v.locator('#exp-cat').selectOption('Refund');await v.locator('[name=ramount]').fill('251');await v.locator('#refund-form').getByRole('button',{name:'Save refund'}).click();await v.getByText('You can refund at most ৳250 for this booking.').waitFor();
-// no PIN for either role; a cash refund lowers expected cash; a non-cash refund does not
-await v.getByRole('button',{name:'Close dialog'}).click();
-assert.equal(await v.locator('.cart-total strong').innerText(),'৳800');
-await v.locator('#role').selectOption('Owner');await v.locator('#add-expense').click();await v.locator('#exp-cat').selectOption('Refund');await v.locator('[name=booking]').selectOption({index:1});assert.equal(await v.locator('[name=ramount]').inputValue(),'400');await v.locator('[name=rmethod]').selectOption('Cash');assert.equal(await v.locator('[name=rpin]').count(),0);await v.locator('#refund-form').getByRole('button',{name:'Save refund'}).click();await v.getByText(/Refund recorded · ৳400/).waitFor();
-assert.equal(await v.locator('.cart-total strong').innerText(),'৳400'); // cash refund lowers expected cash; the bKash refund did not
-await v.locator('nav [data-tab="Reports"]').click();await v.getByText(/refunds paid ৳550 shown separately/).waitFor();
-const rd=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(rd.expenses.filter(e=>e.category==='Refund').length,2);assert.equal(rd.bookings.length,2);
+await v.locator('[data-void]').click();await v.locator('[name=reason]').fill('Cancelled 20h before');await v.locator('[name=pin]').fill('482913');await v.locator('#void-refund').check();
+const vf=v.locator('#void-form');
+await v.locator('[name=ramount]').fill('401');assert.equal(await v.locator('[name=ramount]').evaluate(e=>e.validity.rangeOverflow),true); // browser blocks it first
+await vf.evaluate(f=>f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))); // and the app refuses it too
+await v.getByText('Refund cannot be more than ৳400, the amount paid.').waitFor();
+await v.locator('[name=ramount]').fill('150');await v.locator('[name=rmethod]').selectOption('bKash');await v.locator('[name=pin]').fill('482913');await vf.getByRole('button',{name:'Void booking'}).click();await v.getByText('Enter a reference for a non-cash refund.').waitFor();
+await v.locator('[name=rref]').fill('TX-9001');await v.locator('[name=pin]').fill('123456');await vf.getByRole('button',{name:'Void booking'}).click();await v.getByText('Wrong void PIN. 4 tries left.').waitFor(); // old default PIN no longer works
+assert.equal(await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')).bookings[1].status??null),null);
+await v.locator('[name=pin]').fill('482913');await vf.getByRole('button',{name:'Void booking'}).click();await v.getByText(/৳150 refunded/).waitFor();
+await v.locator('[data-slot="5"]').filter({hasText:'Available'}).waitFor();
+// the Owner voids a third booking with a FULL cash refund (also with the PIN)
+await book(7,'Third Team');await v.getByRole('button',{name:'Close dialog'}).click();
+await v.locator('#role').selectOption('Owner');await v.locator('[data-void]').click();await v.locator('[name=reason]').fill('Rain');await v.locator('[name=pin]').fill('482913');await v.locator('#void-refund').check();assert.equal(await v.locator('[name=ramount]').inputValue(),'400');await v.locator('[name=rmethod]').selectOption('Cash');await v.locator('#void-form').getByRole('button',{name:'Void booking'}).click();await v.getByText(/৳400 refunded/).waitFor();
+const vb=await v.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(vb.bookings.length,3);assert.equal(vb.bookings.filter(b=>b.status==='Voided').length,3);
+assert.deepEqual(vb.bookings.map(b=>b.void.refund),[null,{amount:150,method:'bKash',reference:'TX-9001'},{amount:400,method:'Cash'}]);
+assert.equal(vb.expenses.length,0); // refunds never create expenses
+// voided receipts show the refund result; Overview does not count voided bookings
+const rows=v.locator('tbody tr');assert.match(await rows.nth(0).innerText(),/No refund/);assert.match(await rows.nth(1).innerText(),/Refunded ৳150/);assert.match(await rows.nth(2).innerText(),/Refunded ৳400/);
+await v.locator('tbody [data-receipt]').nth(0).click();await v.getByText('Booking voided.').waitFor();assert.match(await v.locator('.dialog').innerText(),/No refund · paid amount kept/);await v.getByRole('button',{name:'Close dialog'}).click();
+await v.locator('tbody [data-receipt]').nth(1).click();await v.getByText('Booking voided.').waitFor();assert.match(await v.locator('.dialog').innerText(),/Refunded ৳150 \(bKash · TX-9001\)/);await v.getByRole('button',{name:'⌂ Home'}).click();await v.getByText('00',{exact:true}).first().waitFor();
+// no Refund category in Expenses; only the cash refund lowers expected cash (cash received 1200 − 400)
+await v.locator('nav [data-tab="Expenses"]').click();assert.equal(await v.locator('.cart-total strong').innerText(),'৳800');await v.locator('#add-expense').click();assert.equal(await v.locator('#exp-cat').count(),0);await v.getByRole('button',{name:'Close dialog'}).click();
+// Reports: collected = refunded + kept, refunds are not an expense
+await v.locator('nav [data-tab="Reports"]').click();await v.getByText('Collected ৳1,200 · Refunded ৳550 · Kept ৳650.',{exact:false}).waitFor();assert.equal(await v.locator('.stat:has(span:text-is("Expenses")) strong').innerText(),'৳0');
 
 // Simple retail POS: add product, price, discount, receipt, share
 const r=await newPage(START);

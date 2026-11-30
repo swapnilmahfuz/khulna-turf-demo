@@ -28,11 +28,11 @@ Booking details → **Collect payment** → amount (≤ due), method, reference 
 3. If due > 0 → "Collect ৳X first" button (F3). If due = 0 → **Authorize Entry** → `POST /bookings/{id}/entry` (once per booking).
 4. Public (not logged in) view shows only code, date, slot, "Confirmed / Fully paid / Balance due / Void".
 
-## F5. Void (void PIN)
-Booking details → **Void** → reason + void PIN (Staff and Owner both) → transaction: verify PIN (lockout after 5 wrong) → booking status Voided → void record → free slot occupancy → audit. No refund option, no money change, no SMS.
+## F5. Void (void PIN) with optional one-time refund
+Booking details → **Void** → reason + void PIN (Staff and Owner both) → optionally tick **Refund money to the customer** → amount (1 … paid, full or partial), method, reference (non-cash) → transaction: verify PIN (lockout after 5 wrong) → booking status Voided → void record → refund row if ticked → free slot occupancy → audit. No SMS. Not ticked = the paid money is kept.
 
-## F6. Refund (after a void)
-Expenses → **Add** → category **Refund** → choose a **voided** booking (only voided bookings with money left are listed) → amount (≤ paid − already refunded), method, reference (non-cash). No PIN for Staff or Owner. Saved as a normal expense row linked to the booking. The booking stays voided; due is not reopened.
+## F6. Refund
+There is **no standalone refund**. A refund can only be given once, during the void (F5).
 
 ## F7. Maintenance day (Owner)
 1. Maintenance Calendar → pick operational day → reason → **Block day**.

@@ -41,7 +41,7 @@ Index (turf_id, day_type, slot_no, effective_from).
 | `day_type`, `base_price` | snapshot |
 | `discount_type` ENUM(none, fixed, percent), `discount_value`, `discount_amount` | snapshot |
 | `total` | > 0 (CHECK) |
-| `paid_total`, `refunded_total` | cached, recomputed in transactions (`refunded_total` = sum of Refund-category expenses for this booking, R18) |
+| `paid_total`, `refunded_total` | cached, recomputed in transactions |
 | `status` | ENUM(confirmed, voided) |
 | `entry_authorized_at`, `entry_authorized_by` | NULL until entry |
 | `created_by` | FK users |
@@ -55,7 +55,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 
 **booking_voids** — `booking_id` UNIQUE, `reason`, `initiated_by` (Staff or Owner), `pin_verified_at`, `created_at`.
 
-**refunds** — **not created in release 1 (R18).** A booking refund is an `expenses` row with category `Refund` and `booking_id` (see §7). Retail refunds are not in release 1 (O13).
+**refunds** — `source_type` ENUM(booking) (retail refunds are not in release 1, O13), `source_id` **UNIQUE per source** (at most one refund per booking, created inside the void transaction), `amount` > 0 and ≤ the booking's paid total, `method`, `reference` NULL (required for non-cash), `reason`, `processed_by`, `refunded_at`, `cash_session_id` NULL, `request_key` UNIQUE. Money kept from a voided booking = paid − refund (derived, not stored).
 
 ## 4. Maintenance
 
@@ -78,7 +78,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 ## 7. Expenses and cash
 
 **expense_categories** — `turf_id`, `name` UNIQUE per turf.
-**expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `cash_session_id` NULL, `voided_at` NULL, `voided_by` NULL, `booking_id` NULL FK (set only for Refund-category rows; must reference a voided booking; sum per booking ≤ paid_total; `request_key` UNIQUE).
+**expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `cash_session_id` NULL, `voided_at` NULL, `voided_by` NULL.
 **cash_sessions** — `turf_id`, `operational_date` UNIQUE per turf, `opening_cash`, `opening_set_by`, `status` ENUM(open, closed), `closed_by` NULL, `closed_at` NULL.
 **cash_movements** — `cash_session_id`, `type` ENUM(removed, added), `amount` > 0, `reason`, `user_id`, `created_at` (owner withdrawals, bank deposits, float top-ups).
 **cash_reconciliations** — `cash_session_id`, `expected_cash`, `counted_cash`, `difference` INT (signed), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.

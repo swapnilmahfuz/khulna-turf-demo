@@ -12,7 +12,7 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Book > 2 months ahead | ✅ | — | — | — |
 | Give discount (total stays > 0) | ✅ | ✅ | — | — |
 | Collect booking payment | ✅ | ✅ | — | — |
-| Refund a voided booking (Expenses → category Refund, no PIN) | ✅ | ✅ | — | — |
+| Refund a booking (only during its void, once, any amount ≤ paid) | ✅ | ✅ | — | — |
 | Void booking | 🔑 | 🔑 | — | — |
 | Print / reprint receipt | ✅ | ✅ | — | — |
 | Authorize entry | ✅ | ✅ | — | — |
@@ -43,4 +43,4 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Audit history | ✅ | — | — | — |
 | Set / change own Owner PIN | ✅ | — | — | — |
 
-Void PIN rule: one separate 6-digit PIN (not the login password), set by the Owner. Staff and Owner both type it to void a booking; the record stores who voided. Booking refunds need no PIN (R18).
+Void PIN rule: one separate 6-digit PIN (not the login password), set by the Owner. Staff and Owner both type it to void a booking; the record stores who voided. The refund decided during the void needs no extra PIN (R18).

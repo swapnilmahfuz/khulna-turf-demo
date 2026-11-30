@@ -62,24 +62,37 @@ export function setVoidPin(state,{role,current,next,now=Date.now()}){
   state.voidPin=String(next);
 }
 /**
- * Void a booking (docs/01 §3.10): reason + void PIN required for Staff and Owner.
- * The booking is never deleted; its slot becomes free. 5 wrong PINs lock voiding for 15 minutes.
+ * Void a booking (docs/01 §3.10, Owner decision R18). Staff and Owner both need a reason + the void PIN.
+ * The refund decision is made once, here: `refund` is null/omitted (no refund, the paid money is kept) or
+ * {amount, method, reference} with 1 <= amount <= paid (full or partial is the Staff/Owner's business call).
+ * No instalments and no later refund. The booking is never deleted; its slot becomes free.
+ * 5 wrong PINs lock voiding for 15 minutes.
  */
-export function voidBooking(state,id,{pin,reason,role,now=Date.now()}){
+export function voidBooking(state,id,{pin,reason,role,refund=null,now=Date.now()}){
   const guard=state.pin||(state.pin={fails:0,lockedUntil:0});
   if(guard.lockedUntil>now)throw Error(`Too many wrong PINs. Try again in ${Math.ceil((guard.lockedUntil-now)/60000)} minute(s).`);
   const b=state.bookings.find(x=>x.id===id);
   if(!b)throw Error('Booking not found.');
   if(!isActive(b))throw Error('This booking is already voided.');
   if(!String(reason??'').trim())throw Error('Enter a reason for the void.');
+  let r=null;
+  if(refund&&refund.amount!==undefined&&refund.amount!==null&&refund.amount!==0){
+    const paid=paidOn(b);
+    if(!Number.isInteger(refund.amount)||refund.amount<1)throw Error('Refund must be a whole number of taka, at least ৳1.');
+    if(refund.amount>paid)throw Error(`Refund cannot be more than ${money(paid)}, the amount paid.`);
+    if(!METHODS.includes(refund.method))throw Error('Choose a refund payment method.');
+    const ref=String(refund.reference??'').trim();
+    if(refund.method!=='Cash'&&!ref)throw Error('Enter a reference for a non-cash refund.');
+    r={amount:refund.amount,method:refund.method,...(ref?{reference:ref}:{})};
+  }
   checkPin(state,pin,now);
-  b.status='Voided';b.void={reason:String(reason).trim(),by:role==='Owner'?'Owner':'Staff',at:new Date(now).toISOString()};
+  b.status='Voided';b.void={reason:String(reason).trim(),by:role==='Owner'?'Owner':'Staff',at:new Date(now).toISOString(),refund:r};
   return b;
 }
 /** Plain-text receipt (used for the WhatsApp/share message). */
 export function receiptText(b){
   const t=slots[b.slot];const paid=b.total-b.due;
-  return [`Khulna Turf — Booking ${b.id}`,`${b.date} ${t.start}–${t.end}${t.next?' (ends next day)':''}`,`Total ${money(b.total)} · Paid ${money(paid)} · Due ${money(b.due)}`,isActive(b)?'Status: Confirmed':'Status: VOIDED'].join('\n');
+  return [`Khulna Turf — Booking ${b.id}`,`${b.date} ${t.start}–${t.end}${t.next?' (ends next day)':''}`,`Total ${money(b.total)} · Paid ${money(paid)} · Due ${money(b.due)}`,isActive(b)?'Status: Confirmed':`Status: VOIDED${refundOf(b)?` · Refunded ${money(refundOf(b))}`:' · No refund'}`].join('\n');
 }
 
 export const METHODS=['Cash','bKash','Nagad','Card','Other'];
@@ -129,29 +142,9 @@ export function saleReceiptText(sale){
   return [`Khulna Turf shop — ${sale.id}`,...sale.items.map(i=>`${i.name} × ${i.qty}${i.line!=null?' = '+money(i.line):''}`),...(sale.discount?[`Discount −${money(sale.discount)}`]:[]),`Total ${money(sale.total)} · ${sale.method}`].join('\n');
 }
 
-/** Money already paid on a booking (cash received, before any refund). */
+/** Money already paid on a booking (before any refund). */
 export const paidOn=b=>b.total-b.due;
-/** Sum of Refund-category expenses recorded against a booking. */
-export const refundedOn=(state,b)=>state.expenses.filter(e=>e.category==='Refund'&&e.bookingId===b.id).reduce((n,e)=>n+e.amount,0);
-/** What can still be refunded for a voided booking: paid − already refunded. Active bookings can't be refunded. */
-export const refundable=(state,b)=>isActive(b)?0:Math.max(0,paidOn(b)-refundedOn(state,b));
-/** Voided bookings that still have money to refund (the Refund dropdown). */
-export const refundableBookings=state=>state.bookings.filter(b=>refundable(state,b)>0);
-/**
- * Record a refund as an expense with category "Refund" linked to a voided booking.
- * Rules: only voided bookings; whole taka; never more than paid − already refunded; reference needed for non-cash;
- * No PIN: a refund is a regular expense entry for Staff and Owner (Owner decision R18); only voiding needs the void PIN. Nothing is deleted or edited.
- */
-export function addRefundExpense(state,{bookingId,amount,method,reference,role,now=Date.now()}){
-  const b=state.bookings.find(x=>x.id===bookingId);
-  if(!b)throw Error('Choose a voided booking.');
-  if(isActive(b))throw Error('Only voided bookings can be refunded. Void the booking first.');
-  if(!Number.isInteger(amount)||amount<1)throw Error('Refund amount must be a whole number of taka, at least ৳1.');
-  const left=refundable(state,b);
-  if(amount>left)throw Error(left?`You can refund at most ${money(left)} for this booking.`:'Nothing left to refund for this booking.');
-  if(!METHODS.includes(method))throw Error('Choose a payment method.');
-  const ref=String(reference??'').trim();
-  if(method!=='Cash'&&!ref)throw Error('Enter a reference for a non-cash refund.');
-  const e={name:`Refund · ${b.id} · ${b.name}`,amount,method,reference:ref||undefined,date:operationalDate(now),at:new Date(now).toISOString(),category:'Refund',bookingId:b.id,by:role==='Owner'?'Owner':'Staff'};
-  state.expenses.push(e);return e;
-}
+/** Refund given to the customer when the booking was voided (0 if none). */
+export const refundOf=b=>b.void?.refund?.amount||0;
+/** Money kept from a voided booking: paid − refunded. 0 for active bookings. */
+export const keptOf=b=>isActive(b)?0:paidOn(b)-refundOf(b);

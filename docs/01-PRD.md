@@ -47,7 +47,7 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 - Methods: Cash, bKash, Nagad, Card, Bank/Other. Reference required for non-cash methods.
 - Supports advance, additional payments, full payment, refunds, history.
 - No negative amounts, no negative due, no overpayment.
-- `paid = Σ payments − Σ refunds` (refunds = Refund-category expenses, R18), `due = total − paid` (voided bookings: due = 0).
+- `paid = Σ payments − Σ refunds`, `due = total − paid` (voided bookings: due = 0).
 
 ### 3.6 Entry
 - Entry authorized only when the booking is **fully paid**, not voided, and Staff presses **Authorize Entry**. A valid QR alone never authorizes entry.
@@ -70,8 +70,8 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 - Owner can release any locked slot. All block/release actions audited.
 
 ### 3.10 Void and refund
-- Void requires the **void PIN** (a separate 6-digit PIN, not the login password) for both Staff and Owner. Records booking, reason, who voided, time. Frees the slot. Void has no refund option and changes no money records.
-- A refund is recorded afterwards as a **regular expense with category Refund**, linked to a voided booking (only voided bookings can be refunded). Staff and Owner, **no PIN**. Amount ≤ paid − already refunded; reference required for non-cash methods. (Owner decision R18.)
+- Void requires the **void PIN** (a separate 6-digit PIN, not the login password) for both Staff and Owner. Records booking, reason, who voided, time. Frees the slot.
+- **The refund is decided once, during the void.** Staff or Owner ticks "refund" and enters any amount from ৳1 up to the amount paid; full or partial is the business's own call (for example by how early the customer cancels) and the system applies no policy. No instalments, no later and no standalone refund. If not ticked, the paid money is kept. Method is required, and a reference for non-cash. The void PIN covers the refund; no other PIN. (Owner decision R18.)
 - Refunds are manual accounting records. Nothing is ever hard-deleted.
 
 ### 3.11 Retail POS
@@ -80,7 +80,7 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 - Every stock change is a stock movement with user and reason.
 
 ### 3.12 Finance
-Reports MUST keep these separate: booking sales value, booking collections, booking outstanding, retail sales, retail collections, refunds, expenses, physical cash, digital totals (per method). The refunds figure is the sum of Refund-category expenses and is **not** included in the expenses figure (R18).
+Reports MUST keep these separate: booking sales value, booking collections, booking outstanding, retail sales, retail collections, refunds, expenses, physical cash, digital totals (per method). A refund is **not** an expense: the refunds figure is separate and is not included in the expenses figure. Money kept from a voided booking (paid − refunded) is reported as its own figure, so every collected taka is explained.
 
 A partially paid booking adds its full total to booking sales (on its operational date) and only paid money to collections (on the payment date). Later balance payments add to collections only.
 
