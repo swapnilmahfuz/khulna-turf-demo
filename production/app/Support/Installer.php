@@ -51,7 +51,7 @@ class Installer
         foreach (self::EXTENSIONS as $ext) {
             $rows[] = ['label' => "PHP extension {$ext}", 'ok' => extension_loaded($ext), 'hint' => 'cPanel → Select PHP Version → Extensions → tick '.$ext.'.'];
         }
-        foreach (['storage/app', 'storage/framework', 'storage/logs', 'bootstrap/cache'] as $dir) {
+        foreach (['storage/app', 'storage/framework', 'storage/logs', 'bootstrap/cache', 'public/uploads'] as $dir) {
             $rows[] = ['label' => "Folder {$dir} is writable", 'ok' => is_dir($this->base.'/'.$dir) && is_writable($this->base.'/'.$dir), 'hint' => 'File Manager → right-click the folder → Change Permissions → 755 (or 775).'];
         }
         $rows[] = ['label' => 'The app folder can create the .env file', 'ok' => is_file($this->envPath) ? is_writable($this->envPath) : is_writable(dirname($this->envPath)), 'hint' => 'The app folder must be writable by your hosting account.'];

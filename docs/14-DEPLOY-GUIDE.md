@@ -25,6 +25,8 @@ cPanel → **MySQL Databases**
 4. cPanel → **Domains** → ডোমেইনের **Document Root** বদলে `khulna-turf/public` করুন।
    (Document root বদলানো না গেলে: `khulna-turf`-এর ভেতরের সব কিছু `public_html`-এ রাখুন। folder-এর `.htaccess` সব request `public/`-এ পাঠায়।)
 
+**ছবি আপলোডের জন্য (Feed):** cPanel → **MultiPHP INI Editor** → `upload_max_filesize` আর `post_max_size` **8M** করুন। না করলে বড় ছবি উঠবে না। `public/uploads` ফোল্ডার লিখতে পারার মতো (755) থাকতে হবে। installer নিজেই দেখে নেবে।
+
 ## ধাপ ৪: Installer চালানো (৩ মিনিট)
 1. File Manager-এ `khulna-turf/INSTALL-KEY.txt` খুলে লেখাটা copy করুন।
 2. ব্রাউজারে যান: `https://আপনার-ডোমেইন/install.php`
