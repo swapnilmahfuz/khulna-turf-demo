@@ -30,7 +30,7 @@ Text label always shown (not colour alone). Status text ≥ 12 px. Phone: 2 card
 | 4 | Booking Details | Status, customer, snapshot, payment history, actions: Collect, Refund, Entry, Receipt, Void |
 | 5 | Payment Collection | Due shown large, amount (default = due), method chips, reference |
 | 6 | Booking Receipt | 80 mm preview + Print; reprint counter |
-| 7 | QR Verification | Public: code/date/slot/status. Staff: full + Authorize Entry |
+| 7 | QR Verification | Public: code/date/slot/status. Staff/Owner: a **Verify QR** menu option (camera scan or type the code, R30) shows full details + Authorize Entry |
 | 8 | Retail POS | Category tabs, product tiles with stock, cart drawer (bottom sheet on phone), method, Complete |
 | 9 | Product Inventory | List, add/edit product, stock adjust with reason, movement history |
 | 10 | Sales History | Filter by date/method, open receipt |

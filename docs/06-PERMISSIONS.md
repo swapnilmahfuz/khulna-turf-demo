@@ -17,6 +17,7 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Print / reprint receipt | ✅ | ✅ | — | — |
 | Authorize entry | ✅ | ✅ | — | — |
 | QR page (full details) | ✅ | ✅ | — | — |
+| **Verify QR** menu option (scan camera / enter code; R30) | ✅ | ✅ | — | — |
 | QR page (limited status) | ✅ | ✅ | ✅ | ✅ |
 | Edit slot prices | ✅ | ⚙ `prices.edit` | — | — |
 | Maintenance block / release | ✅ | — | — | — |
