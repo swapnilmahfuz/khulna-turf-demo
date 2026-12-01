@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ক্যামেরা সেটআপ · Camera setup</title>
+<style>
+@font-face{font-family:'KT';src:url(panel/fonts/noto-sans-bengali-bengali-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0980-09FF,U+200C-200D,U+25CC,U+0964-0965}
+@font-face{font-family:'KT';src:url(panel/fonts/noto-sans-bengali-latin-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2212}
+body{margin:0;font-family:'KT','Nirmala UI',system-ui,sans-serif;font-size:19px;line-height:1.65;color:#14231a;background:#f4f8f2}
+main{max-width:820px;margin:0 auto;padding:20px 18px 60px}
+h1{font-size:32px;margin:8px 0 2px}h2{font-size:25px;margin:34px 0 8px;padding:8px 14px;background:#0e2218;color:#c8ff2e;border-radius:12px}
+.sub{color:#51655a;margin:0 0 14px}
+.step{display:flex;gap:14px;margin:14px 0;padding:14px;background:#fff;border:2px solid #cfe0d3;border-radius:16px;break-inside:avoid}
+.step>b{flex:none;width:44px;height:44px;border-radius:50%;background:#c8ff2e;color:#07140e;display:grid;place-items:center;font-size:22px}
+.step div{flex:1}.en{display:block;font-size:.8em;color:#51655a}
+code,.app{background:#e5efe7;border-radius:6px;padding:1px 7px;font-weight:600;font-family:inherit}
+.warn{border-color:#e0a000;background:#fff8e6}.bad{border-color:#d33;background:#fff0f0}.good{border-color:#2a8;background:#eefaf3}
+table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #cfe0d3;padding:8px 10px;text-align:left;vertical-align:top}th{background:#e5efe7}
+@media print{body{background:#fff}h2{background:#fff;color:#000;border:2px solid #000}}
+</style>
+</head>
+<body><main>
+<h1>ক্যামেরা সেটআপ</h1>
+<p class="sub">EZVIZ CS-H8c (H8c Pro 4K) · লাইভ চালানোর আগে একবার করতে হবে · Camera setup, once, before going live</p>
+
+<div class="step warn"><b>!</b><div>অ্যাপের মেনুর নাম অ্যাপের ভার্সন অনুযায়ী একটু আলাদা হতে পারে। নাম হুবহু না মিললে কাছাকাছি নামের মেনু খুঁজুন। কোনো অপশন না পেলে সেটা বাদ দিন — <b>Stream Box প্রোগ্রাম নিজে বাকিটা সামলে নেয়।</b><span class="en">Menu names can differ a little. If an option does not exist, skip it.</span></div></div>
+
+<h2>ক ) ক্যামেরা বসানো</h2>
+<div class="step"><b>১</b><div>ক্যামেরা এমন জায়গায় লাগান যেখান থেকে <b>পুরো মাঠ</b> দেখা যায়, আর <b>রাউটারের কাছাকাছি</b>। ক্যামেরা শুধু ২.৪GHz Wi-Fi-তে চলে, দূরে হলে ছবি কেটে যায়।<span class="en">Camera sees the whole pitch and is close to the router (2.4 GHz Wi-Fi only).</span></div></div>
+<div class="step"><b>২</b><div>পাওয়ার দিন। কিছুক্ষণ পর ক্যামেরা কথা বলবে বা লাইট জ্বলবে।<span class="en">Power it on and wait.</span></div></div>
+<div class="step"><b>৩</b><div>ক্যামেরার <b>স্টিকারের Verification code</b> (৬ অক্ষর) একটা কাগজে লিখে রাখুন। এটাই ক্যামেরার পাসওয়ার্ড। কাউকে দেখাবেন না।<span class="en">Write down the Verification code from the sticker. It is the camera password.</span></div></div>
+
+<h2>খ ) মোবাইলে EZVIZ অ্যাপ</h2>
+<div class="step"><b>১</b><div>Play Store / App Store থেকে <span class="app">EZVIZ</span> অ্যাপ নামিয়ে অ্যাকাউন্ট খুলুন (Register)।</div></div>
+<div class="step"><b>২</b><div>অ্যাপে <span class="app">+</span> চাপুন → ক্যামেরার QR কোড স্ক্যান করুন (বাক্সে/ক্যামেরায় থাকে) → <span class="app">Wi-Fi</span> বাছাই করুন।<br><b>অবশ্যই ২.৪GHz Wi-Fi</b> (নামে 5G লেখা থাকলে সেটা নয়)। আর <b>এই Wi-Fi-ই turf PC-র Wi-Fi/রাউটার হতে হবে</b>, নইলে PC ক্যামেরা খুঁজে পাবে না।<span class="en">Use the 2.4 GHz network of the SAME router the PC is on.</span></div></div>
+<div class="step good"><b>✔</b><div>অ্যাপে ক্যামেরার ছবি দেখা গেলে এই ধাপ শেষ।</div></div>
+
+<h2>গ ) অ্যাপে সেটিং — এগুলো করতেই হবে</h2>
+<p class="sub">অ্যাপে ক্যামেরা খুলুন → ওপরে ডানে <span class="app">⚙ Settings</span></p>
+<div class="step bad"><b>১</b><div><b>RTSP চালু করা (সবচেয়ে জরুরি)।</b> ডিফল্টে এটা বন্ধ থাকে, বন্ধ থাকলে লাইভ হবে না।<br>
+মেনু (ভার্সনভেদে একটু আলাদা): অ্যাপের <span class="app">Me / Account</span> → <span class="app">Settings</span> → <span class="app">LAN Live View</span> → ক্যামেরা বাছুন → <span class="app">⚙</span> → <span class="app">Local Service Settings</span> → <b>RTSP চালু (ON)</b> → ওপরে ডানে <span class="app">Save</span>।<br>
+<b>Save না চাপলে কাজ করে না।</b><span class="en">Turn RTSP ON and press Save (top right).</span></div></div>
+<div class="step"><b>২</b><div><b>ছবির মান:</b> <span class="app">Image / Video Quality</span> বা <span class="app">Resolution</span> থেকে <b>Full HD (1080p) বা 2K</b> বাছুন, <b>4K রাখবেন না</b> (YouTube-এ ১০৮০p-ই যথেষ্ট, আর ৪K Wi-Fi-তে ভারী)। <span class="app">Video Encoding</span> বা কোডেকের অপশন থাকলে <b>H.264</b> বাছুন। না থাকলে সমস্যা নেই।<span class="en">Choose 1080p / 2K, not 4K. H.264 if offered.</span></div></div>
+<div class="step"><b>৩</b><div><b>ক্যামেরা যেন নিজে না ঘোরে:</b> <span class="app">Auto-Zoom Tracking</span> / <span class="app">Smart Tracking</span> / <span class="app">Patrol</span> / <span class="app">Cruise</span> — সব <b>বন্ধ (OFF)</b>। নইলে মাঠে কেউ দৌড়ালে ক্যামেরা তার পিছনে ঘুরে যাবে।<span class="en">Turn off tracking and patrol so the view stays fixed.</span></div></div>
+<div class="step"><b>৪</b><div><b>ক্যামেরা মাঠের দিকে ঘুরিয়ে স্থির করুন:</b> অ্যাপের লাইভ ছবিতে আঙুল দিয়ে ঘুরিয়ে পুরো মাঠ ফ্রেমে আনুন। (<span class="app">Privacy Mode</span> বন্ধ থাকতে হবে, চালু থাকলে ক্যামেরা নিচের দিকে ঘুরে ছবি বন্ধ করে দেয়।)</div></div>
+<div class="step"><b>৫</b><div><b>অ্যালার্ম বন্ধ:</b> <span class="app">Active Defense</span> / <span class="app">Siren</span> / <span class="app">Strobe light</span> বন্ধ করুন, নইলে খেলার মাঝে সাইরেন বাজতে পারে।</div></div>
+
+<h2>ঘ ) অ্যাপে সেটিং — ইচ্ছা হলে</h2>
+<div class="step"><b>৬</b><div><b>রাতের ছবি:</b> <span class="app">Night Vision</span> → <b>Full-color</b> (রঙিন) নিলে ফ্লাডলাইটের আলোতে ছবি ভালো আসে। সাদা-কালো (IR) চাইলে সেটাও চলবে।</div></div>
+<div class="step"><b>৭</b><div><b>শব্দ:</b> মাঠের শব্দ চাইলে <span class="app">Audio / Microphone</span> চালু রাখুন, না চাইলে বন্ধ। বন্ধ হলে প্রোগ্রাম নিজে নীরব শব্দ জুড়ে দেয় (YouTube-এর জন্য দরকার)।</div></div>
+<div class="step warn"><b>৮</b><div><b>ক্যামেরার সফটওয়্যার আপডেট (Firmware) এখনই দেবেন না।</b> EZVIZ-এর কিছু মডেলে আপডেটের পর RTSP বন্ধ হয়ে গেছে বলে রিপোর্ট আছে। আগে লাইভ চালিয়ে দেখুন, ঠিকঠাক চললে আপডেট থেকে দূরে থাকাই ভালো।<span class="en">Do not update the camera firmware before testing.</span></div></div>
+
+<h2>ঙ ) রাউটারে একটা কাজ (বলে দেওয়া ভালো)</h2>
+<div class="step warn"><b>৯</b><div>ক্যামেরার <b>IP ঠিকানা যেন বদলে না যায়</b> সেজন্য রাউটারের সেটিংয়ে ক্যামেরার জন্য <b>"IP Reservation" / "DHCP Binding" / "Static IP"</b> দিন। রাউটারের পাতায় ক্যামেরার নাম "EZVIZ_..." বা এমন কিছু দেখাবে। কাজটা রাউটার কোম্পানির সাপোর্ট বা কোনো টেকনিশিয়ান মিনিটে করে দিতে পারে।<span class="en">Reserve a fixed IP for the camera in the router so the address never changes.</span></div></div>
+
+<h2>চ ) এবার Stream Box</h2>
+<div class="step"><b>১</b><div>PC আর ক্যামেরা একই রাউটারে আছে কি না দেখুন (PC তারে লাগানো থাকলে সবচেয়ে ভালো)।</div></div>
+<div class="step"><b>২</b><div><code>START.bat</code> ডাবল-ক্লিক → <b>ধাপ ২ "ক্যামেরা খুঁজি"</b> চাপুন → ক্যামেরা বাছুন → <b>Verification code</b> লিখুন → ছবি দেখে <b>"হ্যাঁ, এটাই"</b>।</div></div>
+<div class="step good"><b>✔</b><div>বাকিটা প্রোগ্রামের পাতায় বাংলায় বলা আছে।</div></div>
+
+<h2>সমস্যা হলে</h2>
+<table>
+<tr><th>কী হচ্ছে</th><th>কী করবেন</th></tr>
+<tr><td>"কোনো ক্যামেরা পাইনি"</td><td>(১) অ্যাপে RTSP চালু করে <b>Save</b> চেপেছেন কি? (২) PC আর ক্যামেরা একই রাউটারে? (৩) ক্যামেরা রিস্টার্ট করে ১ মিনিট পর আবার "ক্যামেরা খুঁজি"। (৪) অ্যাপ বা রাউটারের পাতা থেকে ক্যামেরার IP (যেমন 192.168.1.64) দেখে হাতে লিখুন।</td></tr>
+<tr><td>"পাসওয়ার্ড ভুল"</td><td>স্টিকারের Verification code আবার দেখুন। বড় হাতের অক্ষর আর সংখ্যা মিলিয়ে লিখুন। (অ্যাপে পাসওয়ার্ড বদলে থাকলে ওই নতুনটা)।</td></tr>
+<tr><td>ছবি কেটে কেটে যায়</td><td>ক্যামেরা রাউটারের কাছে আনুন। অ্যাপে মান 1080p/2K-তে নামান। PC তারে লাগান।</td></tr>
+<tr><td>ক্যামেরা ঘুরে যাচ্ছে</td><td>অ্যাপে Auto-Zoom Tracking / Patrol বন্ধ করুন (গ-৩)।</td></tr>
+<tr><td>আগে চলছিল, এখন আর ক্যামেরা পায় না</td><td>ক্যামেরার IP বদলে গেছে হতে পারে। প্রোগ্রামে সেটিং → ধাপ ২ → "ক্যামেরা খুঁজি" আবার করুন। রাউটারে IP Reservation (ঙ) দিলে আর হবে না।</td></tr>
+<tr><td>অ্যাপে আর RTSP-এর অপশনই নেই</td><td>ক্যামেরার সফটওয়্যার আপডেটে RTSP উঠে গিয়ে থাকতে পারে। মালিককে জানান, আমরা অন্য উপায় দেখব।</td></tr>
+</table>
+</main></body></html>

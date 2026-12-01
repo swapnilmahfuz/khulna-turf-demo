@@ -13,6 +13,8 @@ Camera ──(cable/Wi-Fi, same network)──► Turf PC (this program + ffmpeg
 - A YouTube channel that can go live (YouTube asks you to verify the channel; the first time can take up to 24 hours).
 - Internet **upload** speed: nothing to set. The program assumes up to 20 Mbps and uses **at most 45 %** of it (about 9 Mbps). If the internet gets slow, **it lowers the picture quality by itself** (5 steps, down to 720p) and the live keeps going; after about 10 quiet minutes it tries a better step again. A small note on the home page says when the quality was lowered. (Advanced: `UPLOAD_MBPS` in `.env` changes the assumed speed. With `MODE=copy` the picture is never changed.)
 
+> **Camera first:** open `CAMERA-SETUP.html` (double-click, Bangla) and set up the camera in the EZVIZ app (turn RTSP on, 1080p, tracking off).
+
 ## Windows: the easy way (everything is explained on screen, in Bangla)
 1. Copy the whole `stream-box` folder to the PC, for example to `C:\KhulnaTurf\stream-box`.
 2. **Double-click `START.bat`.**
