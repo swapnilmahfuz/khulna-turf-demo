@@ -61,6 +61,8 @@ Customers never book online. They phone or walk in; Staff or Owner books for the
 ### 3.8 Receipt and QR
 - 80 mm printable receipt with turf name, booking code, customer name/mobile, date, slot, price, discount, total, paid, due, method, QR.
 - QR → `/v/{random token}`. Public view shows booking code, date, slot and status only (no name, mobile or amounts). Logged-in staff see full details and the entry action.
+- The receipt shown to the customer and the shared image **do include name and mobile** (R30). Only the public QR page hides them.
+- Staff and Owner have a **Verify QR** option in the app: camera scan or type the code; it shows full details and the Authorize Entry button (R30).
 - Reprint never sends SMS or records payment.
 
 ### 3.9 Maintenance
