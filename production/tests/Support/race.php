@@ -13,10 +13,13 @@ use App\Services\Booking\BookingService;
 use App\Services\Booking\HoldService;
 use App\Services\Finance\CashService;
 use App\Services\Finance\ReportService;
+use App\Services\Online\FakeGateway;
+use App\Services\Online\OnlineBookingService;
 use App\Services\Ops\MaintenanceService;
 use App\Services\Ops\ScoreboardService;
 use App\Services\Retail\SaleService;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
 
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
@@ -31,8 +34,17 @@ while (microtime(true) < ($p['start_at'] ?? 0)) {
 }
 
 try {
-    $user = User::findOrFail($p['user_id']);
+    $user = isset($p['user_id']) ? User::findOrFail($p['user_id']) : null;
     $result = match ($action) {
+        'online_start' => ['token' => app(OnlineBookingService::class)->start(['date' => $p['date'], 'slot' => $p['slot'], 'name' => 'Racer', 'mobile' => $p['mobile'], 'amount' => $p['amount']], $p['ip'])['token']],
+        'online_finalize' => (function () use ($p) {
+            $svc = app(OnlineBookingService::class);
+            $c = DB::table('online_checkouts')->where('id', $p['checkout_id'])->first();
+            FakeGateway::press($c->tran_id, 'success', (int) $c->amount);   // this process's own pretend gateway says "paid"
+            $r = $svc->finalize($c, []);
+
+            return ['state' => $r['state'], 'booking' => $r['booking']?->id];
+        })(),
         'hold' => ['hold' => app(HoldService::class)->create($user, $p['date'], $p['slot'])],
         'confirm' => ['booking' => app(BookingService::class)->confirm($user, $p['input'])->only(['id', 'code', 'paid_total', 'total'])],
         'pay' => ['booking' => app(BookingService::class)->collectPayment($user, $p['code'], $p['input'])->only(['id', 'paid_total', 'total'])],

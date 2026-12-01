@@ -64,7 +64,7 @@ class OpsTest extends TestCase
         }
         $svc->create($o, 'B', 'Boss@Example.com', 'staff', 'long-password-1');
         $this->assertSame('INVALID', $this->code(fn () => $svc->create($o, 'C', 'boss@example.com', 'staff', 'long-password-1')), 'logins are unique whatever the letter case');
-        $this->assertSame(3, User::count());
+        $this->assertSame(3, User::where('is_system', false)->count());
     }
 
     public function test_only_the_owner_manages_staff(): void

@@ -148,7 +148,7 @@ class StaffService
     {
         $grants = DB::table('user_permissions')->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')->where('user_permissions.allow', true)->get(['user_id', 'key'])->groupBy('user_id');
 
-        return DB::table('users')->orderByRaw("FIELD(role,'owner','staff','pos_operator')")->orderBy('name')->get()
+        return DB::table('users')->where('is_system', false)->orderByRaw("FIELD(role,'owner','staff','pos_operator')")->orderBy('name')->get()
             ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'login' => $u->login, 'role' => $u->role, 'is_active' => (bool) $u->is_active, 'last_login_at' => $u->last_login_at, 'grants' => ($grants[$u->id] ?? collect())->pluck('key')->all()])->all();
     }
 }

@@ -19,7 +19,7 @@
   </table></div>
   <h2>By payment method</h2>
   <div class="tablewrap"><table class="prices"><thead><tr><th>Method</th><th>Bookings</th><th>Shop</th><th>Refunds</th><th>Expenses</th><th>Net</th></tr></thead><tbody>
-  @foreach (['cash' => 'Cash'] + ['bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other'] as $k => $label)
+  @foreach (['cash' => 'Cash'] + ['bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other', 'online' => 'Online (gateway)'] as $k => $label)
     @php
       $b = $f['booking_collections_by_method'][$k]; $s = $f['retail_collections_by_method'][$k]; $r = $f['refunds_by_method'][$k]; $x = $f['expenses_by_method'][$k];
     @endphp

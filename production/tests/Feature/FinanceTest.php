@@ -29,7 +29,7 @@ class FinanceTest extends TestCase
     public function test_figures_of_the_first_day_keep_everything_separate(): void
     {
         $f = $this->fin->day(self::D);
-        $this->assertSame(['cash' => 500 + 1000 + 700, 'bkash' => 300, 'nagad' => 0, 'card' => 0, 'bank_other' => 0], $f['booking_collections_by_method'], 'voided booking B: the money WAS received; C: only the part before midnight');
+        $this->assertSame(['cash' => 500 + 1000 + 700, 'bkash' => 300, 'nagad' => 0, 'card' => 0, 'bank_other' => 0, 'online' => 0], $f['booking_collections_by_method'], 'voided booking B: the money WAS received; C: only the part before midnight');
         $this->assertSame(2500, $f['booking_collections']);
         $this->assertSame(['cash' => 200, 'card' => 150], array_filter($f['retail_collections_by_method']));
         $this->assertSame(350, $f['retail_collections']);
@@ -79,7 +79,7 @@ class FinanceTest extends TestCase
         $this->assertSame(['booking_cash' => 2200, 'shop_cash' => 200, 'cash_in' => 2400, 'expenses' => 60, 'refunds' => 400, 'removed' => 0, 'added' => 0, 'net' => 2400 - 60 - 400], $f['cash']);
         $this->assertSame(['collected' => 300, 'shop' => 0, 'refunded' => 0, 'spent' => 40, 'net' => 260], $f['digital']['bkash']);
         $this->assertSame(['collected' => 0, 'shop' => 150, 'refunded' => 0, 'spent' => 0, 'net' => 150], $f['digital']['card']);
-        $this->assertSame(['bkash', 'nagad', 'card', 'bank_other'], array_keys($f['digital']), 'cash is not a digital method');
+        $this->assertSame(['bkash', 'nagad', 'card', 'bank_other', 'online'], array_keys($f['digital']), 'cash is not a digital method');
     }
 
     public function test_a_range_is_the_sum_of_its_days(): void

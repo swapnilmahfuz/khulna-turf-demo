@@ -7,7 +7,16 @@ use App\Exceptions\BookingException;
 /** Whole-taka arithmetic. No floats are ever stored or compared. */
 final class Money
 {
-    public const METHODS = ['cash', 'bkash', 'nagad', 'card', 'bank_other'];
+    /** 'online' is only ever written by the system (a gateway payment); staff cannot pick it. */
+    public const METHODS = ['cash', 'bkash', 'nagad', 'card', 'bank_other', 'online'];
+
+    public const STAFF_METHODS = ['cash', 'bkash', 'nagad', 'card', 'bank_other'];
+
+    /** "500" or "500.00" -> 500; anything with real paisa ("500.50"), signs or text -> null. No floats. */
+    public static function parseTaka(string $v): ?int
+    {
+        return preg_match('/^(\d{1,9})(?:\.0{1,4})?$/', trim($v), $m) ? (int) $m[1] : null;
+    }
 
     public static function format(int $taka): string
     {
@@ -20,9 +29,9 @@ final class Money
         return 'Tk '.number_format($taka);
     }
 
-    public static function checkMethod(string $method, ?string $reference): ?string
+    public static function checkMethod(string $method, ?string $reference, bool $system = false): ?string
     {
-        if (! in_array($method, self::METHODS, true)) {
+        if (! in_array($method, $system ? self::METHODS : self::STAFF_METHODS, true)) {
             throw BookingException::invalid('Choose a payment method.');
         }
         $reference = $reference === null ? null : trim($reference);

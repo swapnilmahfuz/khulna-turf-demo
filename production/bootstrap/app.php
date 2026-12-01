@@ -19,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class]);
+        // the payment gateway posts to these from another site, so it cannot carry our form token; they trust nothing they receive (the server asks the gateway)
+        $middleware->validateCsrfTokens(except: ['pay/success/*', 'pay/fail/*', 'pay/cancel/*', 'pay/ipn']);
         $middleware->appendToGroup('web', SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -141,7 +141,7 @@ class InstallerTest extends TestCase
         // the database: all tables, the Owner (password hashed), the turf with 16 slots of prices
         $q = fn ($sql) => $this->root->query($sql)->fetchAll(PDO::FETCH_ASSOC);
         $this->assertGreaterThan(30, (int) $q('SELECT COUNT(*) c FROM information_schema.tables WHERE table_schema = "'.self::DB.'"')[0]['c']);
-        $owner = $q('SELECT login, role, password FROM '.self::DB.'.users')[0];
+        $owner = $q('SELECT login, role, password FROM '.self::DB.'.users WHERE is_system = 0')[0];
         $this->assertSame(['01712345678', 'owner'], [$owner['login'], $owner['role']]);
         $this->assertStringStartsWith('$2y$', $owner['password']);
         $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM '.self::DB.'.turfs')[0]['c']);
@@ -149,8 +149,8 @@ class InstallerTest extends TestCase
         // locked: a second install is refused and nothing changes
         $again = $this->page($this->form(['owner_login' => '01999999999']));
         $this->assertStringContainsString('Already installed', $again);
-        $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM '.self::DB.'.users')[0]['c']);
-        $this->assertSame('01712345678', $q('SELECT login FROM '.self::DB.'.users')[0]['login']);
+        $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM '.self::DB.'.users WHERE is_system = 0')[0]['c']);
+        $this->assertSame('01712345678', $q('SELECT login FROM '.self::DB.'.users WHERE is_system = 0')[0]['login']);
 
         // the installed app starts and reports its health (cron not yet run = the one expected FAIL)
         $pre = $this->php(['artisan', 'app:preflight']);
