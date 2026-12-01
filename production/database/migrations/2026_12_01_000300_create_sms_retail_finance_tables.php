@@ -151,7 +151,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('turf_id')->constrained('turfs')->restrictOnDelete();
             $table->date('cash_date');                            // many rows per date; the newest is the current one
-            $table->unsignedInteger('expected_cash');
+            $table->integer('expected_cash');                    // signed: a day with big cash refunds and little cash in can expect less than 0
             $table->unsignedInteger('counted_cash');
             $table->json('denominations');
             $table->unsignedInteger('others')->default(0);

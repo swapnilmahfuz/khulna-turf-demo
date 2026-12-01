@@ -81,7 +81,7 @@ CHECKs (MySQL 8.0.16+/MariaDB 10.2+): `total > 0`, `paid_total - refunded_total 
 **expenses** — `turf_id`, `category_id`, `description`, `amount` > 0, `method`, `spent_at`, `reference` NULL, `entered_by`, `voided_at` NULL, `voided_by` NULL.
 **cash_openings** — `turf_id`, `cash_date` UNIQUE per turf, `amount` INT UNSIGNED, `set_by`, `set_at` (override of a day's starting cash; without a row the starting cash is the last counted cash of an earlier date). There are **no cash sessions** (R23).
 **cash_movements** — `turf_id`, `cash_date`, `type` ENUM(removed, added), `amount` > 0, `reason`, `user_id`, `created_at` (owner withdrawals, bank deposits, float top-ups).
-**cash_reconciliations** — `turf_id`, `cash_date` (many rows per date, newest = current), `expected_cash`, `counted_cash`, `denominations` JSON (note value → quantity), `others` INT, `difference` INT (signed), `verdict` ENUM(match, tolerance, mismatch), `direction` ENUM(none, short, over), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
+**cash_reconciliations** — `turf_id`, `cash_date` (many rows per date, newest = current), `expected_cash` (**signed**, R33), `counted_cash`, `denominations` JSON (note value → quantity), `others` INT, `difference` INT (signed), `verdict` ENUM(match, tolerance, mismatch), `direction` ENUM(none, short, over), `breakdown` JSON (opening, inflows, expenses, refunds, removed), `note` NULL, `performed_by`, `performed_at`.
 **daily_reports** — `turf_id`, `report_date` UNIQUE per turf (one row per date, **overwritten each time the report is generated**), `snapshot` JSON (the full report as generated), `generated_by`, `generated_at`, `times_generated` INT (R23).
 
 ## 8. Operations

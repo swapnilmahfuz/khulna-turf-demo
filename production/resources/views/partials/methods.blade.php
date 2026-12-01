@@ -1,0 +1,1 @@
+@foreach (['cash' => 'Cash', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other'] as $k => $v)<option value="{{ $k }}" @selected(old($name ?? 'method', $selected ?? 'cash') === $k)>{{ $v }}</option>@endforeach

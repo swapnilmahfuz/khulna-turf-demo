@@ -11,6 +11,9 @@ use App\Exceptions\BookingException;
 use App\Models\User;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\HoldService;
+use App\Services\Finance\CashService;
+use App\Services\Finance\ReportService;
+use App\Services\Retail\SaleService;
 use Illuminate\Contracts\Console\Kernel;
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -32,6 +35,13 @@ try {
         'confirm' => ['booking' => app(BookingService::class)->confirm($user, $p['input'])->only(['id', 'code', 'paid_total', 'total'])],
         'pay' => ['booking' => app(BookingService::class)->collectPayment($user, $p['code'], $p['input'])->only(['id', 'paid_total', 'total'])],
         'void' => ['booking' => app(BookingService::class)->void($user, $p['code'], 'race', $p['pin'], $p['refund'] ?? null)->only(['id', 'status'])],
+        'sale' => ['sale' => app(SaleService::class)->checkout($user, $p['input'])],
+        'report' => ['report' => app(ReportService::class)->generate($user, $p['date'])['times_generated']],
+        'opening' => (function () use ($user, $p) {
+            app(CashService::class)->setOpening($user, $p['date'], $p['amount']);
+
+            return ['ok2' => true];
+        })(),
         'entry' => ['booking' => app(BookingService::class)->authorizeEntry($user, $p['code'])->only(['id'])],
         default => throw new InvalidArgumentException("unknown action {$action}"),
     };

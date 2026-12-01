@@ -15,6 +15,11 @@ Phases 3 (foundation) and 4 (booking engine). Spec: `../docs/`. Rules that must 
 - Real race tests start several PHP processes against the real database (`tests/Concurrency`).
 - Scheduler (one cron line `* * * * * php artisan schedule:run`): `sms:process` every minute, `holds:cleanup` every 5 minutes.
 
+## Phase 5: shop and money
+- Products with categories, SKU and stock (every change is a stock movement), POS checkout (row locks, `request_key`, fixed-taka discount), 80 mm sale receipt, sales history, expenses (void: Owner directly, Staff with the void PIN).
+- Daily cash check by date (no cash sessions): expected cash, count by notes, Match / Tolerance (±৳100) / Mismatch with Short or Over, adjustments and starting cash for Staff and Owner (append-only), every save kept.
+- Daily report saved per date (generate many times, the last one is kept, flagged outdated if figures change), Reports page with all figures separate (a refund is not an expense) and CSV export, Dashboard first card "Today's collection".
+
 ## Run it on your computer
 ```
 cd production
@@ -27,4 +32,4 @@ php artisan serve
 Needs PHP 8.3+ (8.4 on the host) and MariaDB 10.6+/11.4 or MySQL 8. Tests need a real MariaDB/MySQL (not SQLite): create a database `khulna_turf_test` and run `php vendor/bin/phpunit` (DB settings can be overridden with `DB_*` environment variables).
 
 ## Not built yet
-Shop and cash (5), public site and operations (6), streaming server part (6b), SMS provider (7), the one-page installer and release zip (8).
+Public site and operations (6), streaming server part (6b), SMS provider (7), the one-page installer and release zip (8).

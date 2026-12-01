@@ -40,10 +40,14 @@ class TurfSeeder extends Seeder
                     SlotPrice::create([
                         'turf_id' => $turf->id, 'day_type' => $type, 'slot_no' => $n,
                         'price' => $base + ($n >= 13 ? self::EVENING_EXTRA : 0),
-                        'effective_from' => $clock->now()->subMinute()->format('Y-m-d H:i:s'), 'created_by' => $owner->id,
+                        'effective_from' => '2020-01-01 00:00:00', 'created_by' => $owner->id,   // the starting prices have always applied
                     ]);
                 }
             }
+        }
+
+        foreach (['Salary', 'Electricity', 'Maintenance', 'Equipment', 'Rent', 'Refreshments', 'Cleaning', 'Other'] as $name) {
+            DB::table('expense_categories')->updateOrInsert(['turf_id' => $turf->id, 'name' => $name], ['updated_at' => now(), 'created_at' => now()]);
         }
 
         DB::table('streaming_settings')->updateOrInsert(['turf_id' => $turf->id], ['camera_live' => false, 'public_live_enabled' => false, 'watch_grace_minutes' => 10, 'updated_at' => now(), 'created_at' => now()]);
