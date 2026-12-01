@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@yield('title', 'Khulna Turf')</title>
+<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+@auth
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="{{ route('dashboard') }}">KHULNA TURF<small>CLUB MANAGEMENT</small></a>
+    <nav>
+      <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Dashboard</a>
+      @can('prices.edit')<a href="{{ route('prices') }}" class="{{ request()->routeIs('prices') ? 'on' : '' }}">Prices</a>@endcan
+      @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
+    </nav>
+    <div class="who">{{ auth()->user()->name }}<small>{{ ucfirst(str_replace('_', ' ', auth()->user()->role)) }}</small>
+      <form method="post" action="{{ route('logout') }}">@csrf<button class="link">Log out</button></form>
+    </div>
+  </aside>
+  <main class="main">
+    @if (session('status'))<div class="flash ok" role="status">{{ session('status') }}</div>@endif
+    @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
+    @yield('content')
+  </main>
+  <nav class="tabs" aria-label="Main">
+    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Home</a>
+    @can('prices.edit')<a href="{{ route('prices') }}" class="{{ request()->routeIs('prices') ? 'on' : '' }}">Prices</a>@endcan
+    @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
+    <form method="post" action="{{ route('logout') }}" class="tabout">@csrf<button class="link">Log out</button></form>
+  </nav>
+</div>
+@else
+<main class="auth">@yield('content')</main>
+@endauth
+</body>
+</html>
