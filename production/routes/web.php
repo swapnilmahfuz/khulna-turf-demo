@@ -95,6 +95,7 @@ Route::middleware('auth')->group(function () {
 
     // booking (docs/07)
     Route::middleware('can:booking.view')->group(function () {
+        Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
         Route::get('/api/slots', [SlotApiController::class, 'slots'])->name('api.slots');
     });

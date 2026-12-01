@@ -227,6 +227,12 @@ try{
   await cust2.fill('#name','Nope Test');await cust2.fill('#mobile','01766666666');await cust2.getByRole('button',{name:'Pay securely'}).click();
   await cust2.getByRole('button',{name:'Cancel'}).click();await cust2.getByText('Payment').first().waitFor();await cust2.getByText('Nothing was charged').waitFor();
   await p.goto(BASE+'/online');await p.getByText('Karim Test').waitFor();
+  // staff find the online booking by the customer's mobile number (typed in part) and collect the rest at the turf
+  await p.goto(BASE+'/bookings');await p.fill('#q','5555555');await p.getByRole('button',{name:'Search'}).click();
+  await p.getByText('Karim Test').waitFor();assert.equal(await p.getByText('Nope Test').count(),0);
+  await p.getByRole('link',{name:/Collect ৳1,350/}).click();
+  await p.fill('#amount','1350');await p.getByRole('button',{name:'Save payment'}).click();await p.getByText('Payment saved').waitFor();
+  await p.getByRole('button',{name:'Authorize entry'}).waitFor();
 
   // Phone width: no sideways scroll on the main pages
   const m=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(m);

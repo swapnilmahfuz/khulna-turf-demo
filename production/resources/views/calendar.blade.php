@@ -40,6 +40,7 @@
 
 <div class="card wide">
   <h2>Booking register · {{ $date }}</h2>
+  <form method="get" action="{{ route('bookings.index') }}" class="inline" style="margin:6px 0 10px" role="search"><label for="find" class="muted">Find any booking by mobile number, name or code:</label> <input id="find" name="q" inputmode="search" placeholder="01711111111" maxlength="60"> <button class="btn small">Search</button></form>
   @if ($bookings->isEmpty())
     <p class="muted">No bookings for this date yet.</p>
   @else

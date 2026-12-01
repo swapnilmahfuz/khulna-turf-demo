@@ -19,6 +19,50 @@ use Illuminate\View\View;
 
 class BookingController extends Controller
 {
+    /** The booking register: search every booking by mobile number (also name or code), with simple filters. */
+    public function index(Request $request, BusinessClock $clock): View
+    {
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:60'], 'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
+            'status' => ['nullable', 'in:all,due,paid,void'], 'source' => ['nullable', 'in:all,staff,online'],
+        ]);
+        $q = trim((string) ($data['q'] ?? ''));
+        $query = Booking::query();
+        if ($q !== '') {
+            $digits = preg_replace('/\D+/', '', $q);
+            $like = fn (string $v) => '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $v).'%';
+            if (strlen($digits) >= 3 && preg_match('/^[\d\s+\-()]+$/', $q)) {
+                $digits = preg_replace('/^(?:\+?88)?(?=01)/', '', $digits);   // +8801711... or 8801711... -> 01711...
+                $query->where('customer_mobile_snapshot', 'like', $like($digits));
+            } elseif (preg_match('/^kt-?\d+$/i', $q)) {
+                $query->where('code', 'like', $like(strtoupper(preg_replace('/^kt-?/i', 'KT-', $q))));
+            } else {
+                $query->where('customer_name_snapshot', 'like', $like($q));
+            }
+        }
+        if (! empty($data['from'])) {
+            $query->where('slot_date', '>=', $data['from']);
+        }
+        if (! empty($data['to'])) {
+            $query->where('slot_date', '<=', $data['to']);
+        }
+        match ($data['status'] ?? 'all') {
+            'void' => $query->where('status', 'voided'),
+            'due' => $query->where('status', 'confirmed')->whereRaw('CAST(total AS SIGNED) - (CAST(paid_total AS SIGNED) - CAST(refunded_total AS SIGNED)) > 0'),
+            'paid' => $query->where('status', 'confirmed')->whereRaw('CAST(total AS SIGNED) - (CAST(paid_total AS SIGNED) - CAST(refunded_total AS SIGNED)) <= 0'),
+            default => null,
+        };
+        if (in_array($data['source'] ?? 'all', ['staff', 'online'], true)) {
+            $query->where('source', $data['source']);
+        }
+
+        return view('bookings.index', [
+            'rows' => $query->orderByDesc('slot_date')->orderByDesc('slot_no')->orderByDesc('id')->paginate(50)->withQueryString(),
+            'f' => ['q' => $q, 'from' => $data['from'] ?? '', 'to' => $data['to'] ?? '', 'status' => $data['status'] ?? 'all', 'source' => $data['source'] ?? 'all'],
+            'clock' => $clock,
+        ]);
+    }
+
     public function create(Request $request, BusinessClock $clock, PriceService $prices): View|RedirectResponse
     {
         $hold = SlotHold::query()->where('user_id', $request->user()->id)->where('expires_at', '>', $clock->now()->format('Y-m-d H:i:s'))->first();

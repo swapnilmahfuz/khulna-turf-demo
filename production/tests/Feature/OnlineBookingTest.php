@@ -461,4 +461,80 @@ class OnlineBookingTest extends TestCase
         $this->assertStringContainsString('online-expire', $events);
         $this->assertNotNull($c);
     }
+
+    // ---------------- the rest is paid at the turf; finding the booking by mobile ----------------
+
+    private function onlineBooking(int $amount = 500, string $mobile = '01711111111', int $slot = 14, string $name = 'Rahim Uddin'): object
+    {
+        $c = $this->checkout(['amount' => $amount, 'mobile' => $mobile, 'slot' => $slot, 'name' => $name], '198.51.100.'.random_int(1, 200));
+        $this->press($c, 'success');
+
+        return DB::table('bookings')->orderByDesc('id')->first();
+    }
+
+    public function test_staff_complete_an_online_booking_at_the_turf_and_the_second_sms_and_watch_login_follow(): void
+    {
+        $b = $this->onlineBooking(500);
+        $staff = $this->staff();
+        $this->assertCount(1, LogSmsGateway::$sent);
+        // the booking page offers the rest and entry waits for it
+        $this->actingAs($staff)->get("/bookings/{$b->code}")->assertOk()->assertSee('Collect payment')->assertSee('2,100')->assertSee('Collect ৳2,100 first');
+        $r = $this->actingAs($staff)->post("/bookings/{$b->code}/entry");
+        $this->assertSame(0, DB::table('watch_credentials')->count());
+        $this->assertNull(DB::table('bookings')->where('id', $b->id)->value('entry_authorized_at'), 'entry needs the full payment: '.$r->getStatusCode());
+        $r = $this->actingAs($staff)->post("/bookings/{$b->code}/payments", ['request_key' => (string) Str::uuid(), 'amount' => '2100', 'method' => 'cash']);
+        $this->assertSame(302, $r->getStatusCode(), (string) $r->getContent());
+        $row = DB::table('bookings')->where('id', $b->id)->first();
+        $this->assertSame([2600, 0], [$row->paid_total, $row->total - $row->paid_total]);
+        $this->assertSame(['online', 'cash'], DB::table('booking_payments')->where('booking_id', $b->id)->orderBy('id')->pluck('method')->all());
+        $this->assertSame(['advance', 'additional'], DB::table('booking_payments')->where('booking_id', $b->id)->orderBy('id')->pluck('kind')->all());
+        $this->assertSame(1, DB::table('watch_credentials')->count(), 'fully paid: the watch login is issued');
+        $this->assertCount(2, LogSmsGateway::$sent, 'exactly the second SMS, never a third');
+        $this->actingAs($staff)->post("/bookings/{$b->code}/entry")->assertSessionHas('status');
+        $this->assertNotNull(DB::table('bookings')->where('id', $b->id)->value('entry_authorized_at'));
+        // the customer's own ticket now says fully paid
+        $this->get(route('ticket.image', DB::table('online_checkouts')->value('ticket_token')))->assertSee('FULLY PAID', false);
+        // paying more than the due is refused
+        $this->actingAs($staff)->post("/bookings/{$b->code}/payments", ['request_key' => (string) Str::uuid(), 'amount' => '1', 'method' => 'cash'])->assertSessionHasErrors();
+    }
+
+    public function test_the_register_finds_a_booking_by_mobile_number_in_any_way_it_is_typed(): void
+    {
+        $this->onlineBooking(500, '01711111111', 14, 'Rahim Uddin');
+        $this->bookSlot($this->staff(), '2026-12-06', 3, 500, ['mobile' => '01822222222', 'name' => 'Salma Begum']);
+        $staff = $this->staff();
+        foreach (['01711111111', '1711111111', '+8801711111111', '8801711111111', '017 1111 1111', '01711-111111', '111111', '1711'] as $typed) {
+            $this->actingAs($staff)->get('/bookings?q='.urlencode($typed))->assertOk()->assertSee('Rahim Uddin')->assertDontSee('Salma Begum');
+        }
+        $this->actingAs($staff)->get('/bookings?q=01822222222')->assertSee('Salma Begum')->assertDontSee('Rahim Uddin');
+        $this->actingAs($staff)->get('/bookings?q=salma')->assertSee('Salma Begum')->assertDontSee('Rahim Uddin');
+        $code = DB::table('bookings')->where('customer_name_snapshot', 'Rahim Uddin')->value('code');
+        $this->actingAs($staff)->get('/bookings?q='.strtolower($code))->assertSee('Rahim Uddin')->assertDontSee('Salma Begum');
+        $this->actingAs($staff)->get('/bookings?q=99999999')->assertOk()->assertSee('No booking matches');
+        $this->actingAs($staff)->get('/bookings?q=%25')->assertOk()->assertSee('No booking matches');   // a % is a letter, not "everything"
+        $this->actingAs($staff)->get('/bookings')->assertOk()->assertSee('Rahim Uddin')->assertSee('Salma Begum');
+    }
+
+    public function test_the_register_shows_the_due_and_a_collect_button_and_filters_by_money_and_source(): void
+    {
+        $due = $this->onlineBooking(500, '01711111111', 14, 'Rahim Uddin');
+        $paid = $this->bookSlot($this->staff(), '2026-12-06', 3, 1800, ['mobile' => '01822222222', 'name' => 'Salma Begum']);
+        $voided = $this->bookSlot($this->staff(), '2026-12-07', 3, 500, ['mobile' => '01933333333', 'name' => 'Void Person']);
+        $this->setPin();
+        app(BookingService::class)->void($this->staff(), $voided->code, 'x', '482913', null);
+        $staff = $this->staff();
+        $this->actingAs($staff)->get('/bookings?q=01711111111')->assertSee('Collect ৳2,100')->assertSee('Online');
+        $this->actingAs($staff)->get('/bookings?status=due')->assertSee('Rahim Uddin')->assertDontSee('Salma Begum')->assertDontSee('Void Person');
+        $this->actingAs($staff)->get('/bookings?status=paid')->assertSee('Salma Begum')->assertDontSee('Rahim Uddin');
+        $this->actingAs($staff)->get('/bookings?status=void')->assertSee('Void Person')->assertDontSee('Salma Begum');
+        $this->actingAs($staff)->get('/bookings?source=online')->assertSee('Rahim Uddin')->assertDontSee('Salma Begum');
+        $this->actingAs($staff)->get('/bookings?source=staff')->assertSee('Salma Begum')->assertDontSee('Rahim Uddin');
+        $this->actingAs($staff)->get('/bookings?from=2026-12-06&to=2026-12-06')->assertSee('Salma Begum')->assertDontSee('Rahim Uddin')->assertDontSee('Void Person');
+        $this->actingAs($staff)->get('/bookings?status=nonsense')->assertSessionHasErrors('status');
+        $this->actingAs($this->pos())->get('/bookings')->assertForbidden();
+        $this->assertNotNull($paid);
+        $this->assertNotNull($due);
+        // the calendar's register has the same search box
+        $this->actingAs($staff)->get('/calendar?date=2026-12-05')->assertSee('Find any booking by mobile number');
+    }
 }

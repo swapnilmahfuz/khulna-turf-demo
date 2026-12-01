@@ -15,7 +15,7 @@
     <a class="publiclink" href="{{ url('/') }}" target="_blank" rel="noopener">Public site ↗</a>
     <nav>
       <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Dashboard</a>
-      @can('booking.view')<a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar','bookings.*') ? 'on' : '' }}">Bookings</a>@endcan
+      @can('booking.view')<a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar','bookings.create','bookings.show','bookings.receipt') ? 'on' : '' }}">Bookings</a><a href="{{ route('bookings.index') }}" class="{{ request()->routeIs('bookings.index') ? 'on' : '' }}">Find booking</a>@endcan
       @can('qr.verify')<a href="{{ route('verify.form') }}" class="{{ request()->routeIs('verify.*') ? 'on' : '' }}">Verify QR</a>@endcan
       @can('retail.checkout')<a href="{{ route('pos') }}" class="{{ request()->routeIs('pos*') ? 'on' : '' }}">Shop (POS)</a>@endcan
       @can('inventory.manage')<a href="{{ route('products') }}" class="{{ request()->routeIs('products*') ? 'on' : '' }}">Products</a>@endcan
