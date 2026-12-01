@@ -11,7 +11,9 @@ Camera ──(cable/Wi-Fi, same network)──► Turf PC (this program + ffmpeg
 - A turf PC that stays on: **Windows 10/11** (Linux / Raspberry Pi 5 also work, see "Advanced"). Plug it into the router with a **network cable** if you can.
 - The camera on the same network, with its power on.
 - A YouTube channel that can go live (YouTube asks you to verify the channel; the first time can take up to 24 hours).
-- Internet **upload** speed. The Owner says it is **more than 20 Mbps**, which is plenty. The program uses **at most 45 %** of the speed set in the panel, so with 20 Mbps it never sends more than about 9 Mbps. That leaves room for everything else.
+- Internet **upload** speed: nothing to set. The program assumes up to 20 Mbps and uses **at most 45 %** of it (about 9 Mbps). If the internet gets slow, **it lowers the picture quality by itself** (5 steps, down to 720p) and the live keeps going; after about 10 quiet minutes it tries a better step again. A small note on the home page says when the quality was lowered. (Advanced: `UPLOAD_MBPS` in `.env` changes the assumed speed. With `MODE=copy` the picture is never changed.)
+
+> **Camera first:** open `CAMERA-SETUP.html` (double-click, Bangla) and set up the camera in the EZVIZ app (turn RTSP on, 1080p, tracking off).
 
 ## Windows: the easy way (everything is explained on screen, in Bangla)
 1. Copy the whole `stream-box` folder to the PC, for example to `C:\KhulnaTurf\stream-box`.
@@ -21,7 +23,7 @@ Camera ──(cable/Wi-Fi, same network)──► Turf PC (this program + ffmpeg
 3. Follow the big steps on the screen:
    1. **Computer** - green ticks for the video program and the internet.
    2. **Camera** - press *Find the camera*. It looks for the camera on the network by itself and tries the usual picture addresses. Type the camera password (the *Verification code* on the camera sticker). It shows the camera picture: *Is this your pitch?* Yes / No.
-   3. **YouTube** - paste the stream key (YouTube Studio -> Create -> Go live -> Stream key). Pick the internet upload speed (20 if you do not know).
+   3. **YouTube** - paste the stream key (YouTube Studio -> Create -> Go live -> Stream key).
    4. **Test** - green ticks for everything. Nothing goes live during the test.
 4. On the home page press the big green **START live** button. When it says **Live is ON**, open YouTube Studio and press **Go live** (the program only makes YouTube *receive* the picture; people see it after you press Go live there).
 5. Optional: switch on **start live by itself when the PC starts** (home page). Also turn on automatic sign-in (Win+R -> `netplwiz`) and stop the PC from sleeping, so after a power cut it comes back alone.

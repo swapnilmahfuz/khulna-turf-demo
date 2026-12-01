@@ -57,11 +57,12 @@ function home(){
   if(!ready)main=`<button class="btn" data-go="wizard">${ICON.play}<span>${B('প্রথমে সেটআপ করো — এখানে চাপো','First, set up — press here')}</span></button>`;
   else if(st?.desired)main=`<button class="btn red" data-act="stop">${ICON.stop}<span>${B('লাইভ বন্ধ করো','STOP live')}</span></button>`;
   else main=`<button class="btn green" data-act="start">${ICON.play}<span>${B('লাইভ চালু করো','START live')}</span></button>`;
+  const slowNote=st?.live&&st.reduced?`<div class="card warn"><div class="check">${ICON.wait}<div>${B('ইন্টারনেট এখন ধীর, তাই ছবির মান একটু কমানো হয়েছে। লাইভ চলছে — কিছু করতে হবে না। ইন্টারনেট ভালো হলে নিজেই ঠিক হয়ে যাবে।','Internet is slow right now, so the picture quality was lowered a little. Live keeps going. It improves by itself.')}</div></div></div>`:'';
   const tip=st?.live?`<div class="card warn"><h2>${B('⚠ আর একটা কাজ বাকি!','One more thing!')}</h2><div>${B('ক্যামেরার ছবি এখন YouTube-এ পৌঁছাচ্ছে। কিন্তু সবাই দেখবে না, যতক্ষণ YouTube Studio খুলে “Go live / লাইভ যাও” বোতাম না চাপো।','The picture reaches YouTube. People can watch only after you press “Go live” in YouTube Studio.')}</div></div>`:'';
   const auto=S.autostart.supported?`<div class="card"><div class="tog"><div style="flex:1">${B('কম্পিউটার চালু হলে নিজে থেকে লাইভ শুরু','Start live by itself when the PC starts')}</div><button class="btn small ${S.autostart.on?'green':'grey'}" data-act="auto">${S.autostart.on?B('চালু ✔','ON'):B('বন্ধ','OFF')}</button></div></div>`:'';
   return `${header()}
   <div class="card big"><div class="disc ${disc}">${ICON.big[disc==='live'?'live':disc==='wait'?'wait':disc==='bad'?'bad':'off']}</div><h1>${discTxt}</h1>${sub}</div>
-  ${st?.problem?explainBox(st.problem):''}${main}${tip}
+  ${st?.problem?explainBox(st.problem):''}${main}${slowNote}${tip}
   <div class="row" style="margin-top:14px">
     <button class="btn grey small" data-go="wizard">${B('⚙ সেটিং','Settings')}</button>
     ${ready?`<button class="btn grey small" data-act="peek">${B('📷 ক্যামেরার ছবি দেখো','See camera picture')}</button>`:''}
@@ -113,8 +114,6 @@ function wizard(){
     <div class="num"><b>৪</b><div>${B('নিচের ঘরে ক্লিক করে Ctrl + V চাপো (পেস্ট)','Click the box below, press Ctrl + V')}</div></div></div>
     ${S.key.set?`<div class="card good"><div class="check">${ICON.ok}<div>${B('কী বসানো আছে','A key is already saved')}<div class="help">…${esc(S.key.tail)}</div></div></div></div>`:''}
     <div class="card"><label for="key">${B('YouTube কী এখানে পেস্ট করো','Paste the YouTube key here')}</label><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx"><div class="help">${B('🔒 এই কী গোপন — কাউকে দেখিও না।','🔒 Keep this key secret.')}</div></div>
-    <div class="card"><h2>${B('ইন্টারনেটের আপলোড স্পিড (Mbps)','Internet upload speed')}</h2><div class="help">${B('না জানলে ২০ রাখো।','Not sure? Keep 20.')}</div>
-    <div class="row" style="margin-top:8px">${[10,20,30,50].map(n=>`<button class="btn small ${(ui.speed??S.uploadMbps)===n?'':'grey'}" data-speed="${n}">${n}</button>`).join('')}</div></div>
     ${ui.err?explainBox(ui.err):''}
     <button class="btn green" data-act="savekey">${ICON.ok}<span>${B('সেভ করো','Save')}</span></button>${nav(2,S.key.set?4:0)}`;
   }else{
@@ -170,7 +169,6 @@ document.addEventListener('click',async e=>{
   if(t.dataset.go){go(t.dataset.go);return;}
   if(t.dataset.step){step=Number(t.dataset.step);screen='wizard';ui.err=null;ui.shot=null;draw(true);if(step===1)runPc();return;}
   if(t.dataset.ip){ui.ip=t.dataset.ip;draw(true);return;}
-  if(t.dataset.speed){ui.speed=Number(t.dataset.speed);draw(true);return;}
   const a=t.dataset.act;if(!a)return;
   if(a==='start'||a==='stop'){await api(a,{});await refresh();draw(true);}
   else if(a==='peek'){ui.peek?(ui.peek=null,draw(true)):peek();}
@@ -192,7 +190,6 @@ document.addEventListener('click',async e=>{
   else if(a==='savekey'){
     const k=(document.getElementById('key')?.value||'').trim();ui.err=null;
     if(k){const r=await api('key',{key:k});if(!r?.ok){ui.err={bn:'কী-টা ঠিক মনে হচ্ছে না। YouTube থেকে আবার কপি করো (স্পেস ছাড়া)।',en:'The key looks wrong. Copy it again from YouTube.',steps:[]};draw(true);return;}}
-    if(ui.speed)await api('speed',{mbps:ui.speed});
     await refresh();
     if(S.key.set){step=4;ui.test=null;}else ui.err={bn:'আগে YouTube কী পেস্ট করো।',en:'Paste the YouTube key first.',steps:[]};
     draw(true);

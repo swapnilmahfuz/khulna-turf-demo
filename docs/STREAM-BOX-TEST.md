@@ -13,6 +13,7 @@ Everything in the panel is in Bangla with big buttons. Do these in order and wri
 | 6 | Home: press green **START live** | *Live is ON* in a few seconds. In YouTube Studio the preview shows the pitch. Press *Go live* there. | Note the red box on the home page. |
 | 7 | Pull the camera's power cable for 30 seconds, plug it back | The panel shows it is trying again, then *Live is ON* again by itself. | - |
 | 8 | Pull the internet cable for 1 minute, plug it back | Same: comes back by itself. | - |
+| 8b | (optional) Slow the internet a lot for 5 minutes (for example a big download on another PC) | Live keeps going; after about 20 seconds the home page says the quality was lowered a little. When the internet is free again it improves by itself after ~10 minutes. | Tell us if the live stopped instead. |
 | 9 | Home: switch on *start live by itself when the PC starts*, restart the PC | After sign-in the panel window is minimised and the live is ON again. | - |
 | 10 | Leave it live for a few hours | Still *Live is ON*. | Send the log (Help -> Show the log). |
 

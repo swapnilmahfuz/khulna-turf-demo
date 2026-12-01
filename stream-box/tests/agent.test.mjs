@@ -136,3 +136,78 @@ test('a frozen picture is detected even while ffmpeg keeps printing the same pro
   try{await until(()=>c.signals.includes('SIGTERM'));await until(()=>a.status().last_error);}finally{clearInterval(timer);}   // the message is set once ffmpeg has really ended
   assert.match(a.status().last_error,/picture stopped/);
 });
+
+/* ---- automatic picture quality ---- */
+function mkQ(cfgExtra={}){
+  let t=1_000_000;const spawned=[];
+  const m=mk({now:()=>t,adaptSlowMs:20000,adaptUpMs:600000,spawnFn:(bin,args)=>{const c=fakeChild();m.children.push(c);spawned.push(args);return c;}},cfgExtra);
+  return {...m,spawned,advance:ms=>{t+=ms;}};
+}
+const vcodec=args=>args[args.indexOf('-c:v')+1];
+const kbpsOf=args=>{const i=args.indexOf('-b:v');return i<0?null:Number(args[i+1].replace('k',''));};
+
+test('quality: a slow internet lowers the picture quality by itself, and the stream restarts straight away',async()=>{
+  const {agent,children,spawned,advance}=mkQ();
+  agent.setDesired(true);await until(()=>children.length===1);
+  assert.equal(vcodec(spawned[0]),'copy');assert.equal(agent.status().quality.level,0);
+  children[0].progress(5,'1.0');
+  children[0].progress(6,'0.6');advance(10000);children[0].progress(7,'0.6');
+  assert.equal(children[0].signals.length,0,'not yet: only 10 s of slowness');
+  advance(11000);children[0].progress(8,'0.6');
+  await until(()=>children[0].signals.length>0);
+  await until(()=>children.length===2);
+  const s=agent.status();assert.equal(s.quality.level,1);assert.equal(s.quality.reduced,true);assert.equal(s.last_error,null,'this is not shown as a problem');
+  assert.equal(vcodec(spawned[1]),'libx264');assert.ok(kbpsOf(spawned[1])>=500&&kbpsOf(spawned[1])<=6000);
+  await agent.shutdown();
+});
+test('quality: a short dip (speed recovers in time) changes nothing',async()=>{
+  const {agent,children,advance}=mkQ();
+  agent.setDesired(true);await until(()=>children.length===1);
+  children[0].progress(5,'1.0');children[0].progress(6,'0.7');advance(15000);children[0].progress(7,'0.7');advance(3000);children[0].progress(8,'1.0');advance(30000);children[0].progress(9,'1.0');
+  await new Promise(r=>setTimeout(r,80));
+  assert.equal(children[0].signals.length,0);assert.equal(agent.status().quality.level,0);
+  await agent.shutdown();
+});
+test('quality: keeps stepping down while it stays slow, never below the last step, each step sends less',async()=>{
+  const {agent,children,spawned,advance}=mkQ();
+  agent.setDesired(true);
+  const rates=[];
+  for(let i=0;i<5;i++){
+    await until(()=>children.length===i+1);
+    const c=children[i];c.progress(5,'1.0');
+    c.progress(6,'0.5');advance(21000);c.progress(7,'0.5');
+    if(i<4)await until(()=>children.length===i+2);
+    rates.push(kbpsOf(spawned[i]));
+  }
+  await new Promise(r=>setTimeout(r,80));
+  assert.equal(agent.status().quality.level,4);assert.equal(agent.status().quality.max,4);
+  const sent=rates.filter(Boolean);assert.ok(sent.length>=4);for(let i=1;i<sent.length;i++)assert.ok(sent[i]<=sent[i-1],sent.join());
+  await agent.shutdown();
+});
+test('quality: after a good quiet while it tries one step better; if that fails it waits twice as long',async()=>{
+  const {agent,children,advance}=mkQ();
+  agent.setDesired(true);await until(()=>children.length===1);
+  children[0].progress(5,'1.0');children[0].progress(6,'0.5');advance(21000);children[0].progress(7,'0.5');
+  await until(()=>children.length===2);assert.equal(agent.status().quality.level,1);
+  children[1].progress(3,'1.0');advance(300000);children[1].progress(4,'1.0');
+  await new Promise(r=>setTimeout(r,80));assert.equal(children[1].signals.length,0,'5 minutes is not enough');
+  advance(310000);children[1].progress(5,'1.0');   // past 10 minutes of a smooth picture (ffmpeg keeps printing progress)
+  await until(()=>children[1].signals.length>0);await until(()=>children.length===3);
+  assert.equal(agent.status().quality.level,0,'tried the better step');
+  // the better step is slow again → back down, and the next try is after 20 minutes
+  children[2].progress(3,'1.0');children[2].progress(4,'0.5');advance(21000);children[2].progress(5,'0.5');
+  await until(()=>children.length===4);assert.equal(agent.status().quality.level,1);
+  children[3].progress(3,'1.0');advance(700000);children[3].progress(4,'1.0');
+  await new Promise(r=>setTimeout(r,80));assert.equal(children[3].signals.length,0,'11 minutes is no longer enough: it waits 20');
+  advance(600000);children[3].progress(5,'1.0');
+  await until(()=>children[3].signals.length>0);
+  await agent.shutdown();
+});
+test('quality: MODE=copy (the Owner asked for the picture as it is) is never changed',async()=>{
+  const {agent,children,advance}=mkQ({MODE:'copy'});
+  agent.setDesired(true);await until(()=>children.length===1);
+  children[0].progress(5,'1.0');children[0].progress(6,'0.4');advance(60000);children[0].progress(7,'0.4');
+  await new Promise(r=>setTimeout(r,80));
+  assert.equal(children[0].signals.length,0);assert.equal(agent.status().quality.max,0);
+  await agent.shutdown();
+});
