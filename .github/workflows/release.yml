@@ -1,0 +1,41 @@
+name: Release zip
+on:
+  push:
+    tags: ['prod-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version label for a test build, e.g. v0.0.1-test'
+        required: true
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, bcmath
+          tools: composer:v2
+      - name: Build the zip
+        id: build
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          if [ -z "$VERSION" ]; then VERSION="${GITHUB_REF_NAME#prod-}"; fi
+          mkdir -p /tmp/out
+          production/bin/make-release.sh "$VERSION" /tmp/out
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Check the zip
+        run: bash production/bin/check-release.sh /tmp/out/khulna-turf-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khulna-turf-${{ steps.build.outputs.version }}
+          path: /tmp/out/*.zip
+          retention-days: 30
+      - name: Attach to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/prod-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" /tmp/out/*.zip --title "Khulna Turf ${{ steps.build.outputs.version }}" --notes "Upload this zip to cPanel and open /install.php (see docs/14-DEPLOY-GUIDE.md)."

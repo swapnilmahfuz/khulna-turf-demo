@@ -10,6 +10,12 @@ if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php'))
     require $maintenance;
 }
 
+// Not installed yet (no .env): send the Owner to the one-page installer.
+if (! is_file(__DIR__.'/../.env') && is_file(__DIR__.'/install.php')) {
+    header('Location: /install.php');
+    exit;
+}
+
 // Register the Composer autoloader...
 require __DIR__.'/../vendor/autoload.php';
 

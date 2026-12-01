@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Support;
+
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * "Is this installation healthy?" for the Owner (Health page) and for `php artisan app:preflight`.
+ * level: ok | warn | fail. A fail means the turf will have a real problem.
+ */
+class Preflight
+{
+    public const HEARTBEAT = 'cron.last_run';
+
+    /** @return array<int,array{label:string,level:string,detail:string}> */
+    public function checks(): array
+    {
+        $c = [];
+        $add = function (string $label, string $level, string $detail = '') use (&$c) {
+            $c[] = ['label' => $label, 'level' => $level, 'detail' => $detail];
+        };
+
+        $add('PHP '.PHP_VERSION, version_compare(PHP_VERSION, Installer::MIN_PHP, '>=') ? 'ok' : 'fail', 'Needs '.Installer::MIN_PHP.' or newer.');
+        $missing = array_values(array_filter(Installer::EXTENSIONS, fn ($e) => ! extension_loaded($e)));
+        $add('PHP extensions', $missing ? 'fail' : 'ok', $missing ? 'Missing: '.implode(', ', $missing) : 'All present.');
+
+        foreach (['storage/app', 'storage/logs', 'storage/framework', 'bootstrap/cache'] as $dir) {
+            if (! is_writable(base_path($dir))) {
+                $add("Folder {$dir}", 'fail', 'Not writable. Set its permission to 755 or 775.');
+            }
+        }
+
+        try {
+            DB::select('select 1');
+            $coll = (string) (DB::selectOne('select @@collation_database as c')->c ?? '');
+            $add('Database', 'ok', 'Connected.');
+            $add('Database text format', str_starts_with($coll, 'utf8mb4') ? 'ok' : 'warn', $coll === '' ? 'Unknown.' : "Collation {$coll}".(str_starts_with($coll, 'utf8mb4') ? '' : ' (utf8mb4 is better for Bangla names).'));
+        } catch (\Throwable $e) {
+            $add('Database', 'fail', 'Cannot connect: '.mb_substr($e->getMessage(), 0, 120));
+        }
+
+        $add('Debug mode is off', config('app.debug') ? 'fail' : 'ok', config('app.debug') ? 'APP_DEBUG must be false on the live site.' : '');
+        $add('Production mode', config('app.env') === 'production' ? 'ok' : 'warn', 'APP_ENV is '.config('app.env').'.');
+        $add('Site address uses https', str_starts_with((string) config('app.url'), 'https://') ? 'ok' : 'warn', (string) config('app.url').' (turn on AutoSSL in cPanel and use https).');
+        $add('Timezone', config('app.timezone') === 'Asia/Dhaka' ? 'ok' : 'warn', 'APP_TIMEZONE is '.config('app.timezone').'.');
+
+        $last = $this->lastCron();
+        if ($last === null) {
+            $add('Cron (every minute)', 'fail', 'Has never run. Add the cron line in cPanel → Cron Jobs (it is on the install page).');
+        } else {
+            $age = (int) abs(now()->diffInSeconds($last));
+            $add('Cron (every minute)', $age <= 180 ? 'ok' : ($age <= 900 ? 'warn' : 'fail'), 'Last ran '.$this->ago($age).' ago.');
+        }
+
+        try {
+            $stuck = DB::table('sms_outbox')->whereIn('status', ['pending', 'failed'])->where('created_at', '<', now()->subMinutes(30))->count();
+            $add('SMS queue', $stuck > 0 ? 'warn' : 'ok', $stuck > 0 ? "{$stuck} message(s) waiting for more than 30 minutes." : 'Nothing stuck.');
+        } catch (\Throwable) {
+        }
+        $add('SMS sending', config('sms.driver') === 'log' ? 'warn' : 'ok', config('sms.driver') === 'log' ? 'Driver is "log": messages are written to the log, not sent (provider not set up yet).' : 'Driver '.config('sms.driver').'.');
+
+        return $c;
+    }
+
+    public function failed(): bool
+    {
+        return (bool) array_filter($this->checks(), fn ($x) => $x['level'] === 'fail');
+    }
+
+    public function beat(): void
+    {
+        Cache::forever(self::HEARTBEAT, now()->timestamp);
+    }
+
+    public function lastCron(): ?CarbonInterface
+    {
+        $t = Cache::get(self::HEARTBEAT);
+
+        return $t === null ? null : Carbon::createFromTimestamp((int) $t);
+    }
+
+    private function ago(int $s): string
+    {
+        return $s < 90 ? "{$s} seconds" : ($s < 5400 ? intdiv($s, 60).' minutes' : intdiv($s, 3600).' hours');
+    }
+}

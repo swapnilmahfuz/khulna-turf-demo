@@ -2,7 +2,7 @@
 
 ## 1. Information needed from Owner (Phase 1.5)
 - PHP version available in **MultiPHP Manager** (need 8.3+ for Laravel 13).
-- PHP extensions: `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`, `gd` or `imagick`.
+- PHP extensions: `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo` (no `bcmath`, `gd` or `imagick` needed: money is whole taka and the QR is SVG).
 - MySQL or MariaDB version (**Databases → phpMyAdmin** shows it).
 - **Cron Jobs** menu present? (If not → deployment blocker.)
 - **Terminal / SSH** access? Composer available?
@@ -21,6 +21,9 @@ If the host doesn't allow changing a document root, use `public_html/index.php` 
 - With SSH: upload, unzip to `releases/vX.Y.Z`, switch `current` symlink, `php artisan migrate --force`, `config:cache`, `route:cache`, `view:cache`.
 - Without SSH: upload zip via File Manager, extract, run migrations from a one-time protected maintenance route (disabled after use) or via cron one-shot.
 - `.env` created once on server by hand from `.env.example`; never in Git.
+
+## 3a. Installer (Phase 8, R36)
+The release zip contains the app with `vendor/`, `INSTALL-KEY.txt` and `public/install.php`. The Owner follows `docs/14-DEPLOY-GUIDE.md`: upload, extract, point the document root to `public/`, open `/install.php`, type the key, the database and the Owner, add the cron line. The installer writes `.env`, runs migrations and seeders, builds the caches and locks itself. Update = upload a new zip, press **Update** on the same page.
 
 ## 4. Cron (one line)
 ```

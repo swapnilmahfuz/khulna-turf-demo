@@ -27,6 +27,7 @@
       @can('news.manage')<a href="{{ route('admin.news') }}" class="{{ request()->routeIs('admin.news*') ? 'on' : '' }}">News</a>@endcan
       @can('streaming.manage')<a href="{{ route('admin.live') }}" class="{{ request()->routeIs('admin.live*') ? 'on' : '' }}">Live control</a>@endcan
       @can('staff.manage')<a href="{{ route('staff') }}" class="{{ request()->routeIs('staff*') ? 'on' : '' }}">Staff</a>@endcan
+      @if (auth()->user()?->role === 'owner')<a href="{{ route('admin.health') }}" class="{{ request()->routeIs('admin.health') ? 'on' : '' }}">Health</a>@endif
       @can('audit.view')<a href="{{ route('audit') }}" class="{{ request()->routeIs('audit') ? 'on' : '' }}">Audit</a>@endcan
       @can('prices.edit')<a href="{{ route('prices') }}" class="{{ request()->routeIs('prices') ? 'on' : '' }}">Prices</a>@endcan
       @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan

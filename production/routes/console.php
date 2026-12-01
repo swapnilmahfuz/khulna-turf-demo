@@ -1,8 +1,11 @@
 <?php
 
+use App\Support\Preflight;
 use Illuminate\Support\Facades\Schedule;
 
 // One cron line on the host runs `php artisan schedule:run` every minute (docs/10 §4).
 Schedule::command('sms:process')->everyMinute()->withoutOverlapping();
 Schedule::command('holds:cleanup')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('streams:tick')->everyMinute()->withoutOverlapping();
+// the Health page reads this: "cron last ran at ..."
+Schedule::call(fn () => app(Preflight::class)->beat())->name('cron-heartbeat')->everyMinute();
