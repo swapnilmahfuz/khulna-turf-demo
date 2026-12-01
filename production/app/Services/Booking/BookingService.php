@@ -228,7 +228,7 @@ class BookingService
             }
             $now = $this->clock->now()->format('Y-m-d H:i:s');
             DB::table('bookings')->where('id', $row->id)->update(['status' => 'voided', 'refunded_total' => $refundData['amount'] ?? 0, 'updated_at' => now()]);
-            DB::table('booking_voids')->insert(['booking_id' => $row->id, 'reason' => $reason, 'initiated_by' => $user->id, 'pin_verified_at' => $verifiedAt]);
+            DB::table('booking_voids')->insert(['booking_id' => $row->id, 'reason' => $reason, 'initiated_by' => $user->id, 'pin_verified_at' => $verifiedAt, 'created_at' => $now]);
             DB::table('booking_status_history')->insert(['booking_id' => $row->id, 'from_status' => 'confirmed', 'to_status' => 'voided', 'reason' => $reason, 'user_id' => $user->id, 'created_at' => now()]);
             if ($refundData !== null) {
                 DB::table('refunds')->insert([

@@ -97,10 +97,60 @@ try{
     assert.equal(await p.locator('.slot[data-status="ended"]:visible').count(),ended);
   }
 
+  // ---- Phase 5: shop, expenses, daily cash, reports ----
+  await p.goto(BASE+'/products');
+  await p.fill('#name','Football');await p.fill('#price','800');await p.fill('#stock','5');await p.fill('#category','Balls');
+  await p.getByRole('button',{name:'Add product'}).click();await p.getByText('Product added.').waitFor();
+  await p.goto(BASE+'/pos');
+  await p.locator('input.qty').first().fill('2');
+  await p.waitForFunction(()=>document.getElementById('p-total').textContent==='1,600');
+  await p.fill('#discount','100');
+  await p.waitForFunction(()=>document.getElementById('p-total').textContent==='1,500');
+  await p.screenshot({path:shot('prod-6-pos.png')});
+  await p.getByRole('button',{name:'Complete sale'}).click();
+  await p.waitForURL(/\/pos\/sales\/RS-\d{6}\/receipt/);
+  await p.getByText('2 × 800').waitFor();await p.getByText('Discount').waitFor();
+  await p.goto(BASE+'/pos');
+  assert.equal(await p.locator('tbody tr').first().locator('td').nth(2).innerText(),'3','stock went down to 3');
+  await p.locator('input.qty').first().fill('9');
+  assert.equal(await p.locator('input.qty').first().evaluate(i=>i.validity.rangeOverflow),true,'the browser stops a quantity above the stock (the server checks it again)');
+  // expense (cash)
+  await p.goto(BASE+'/expenses');
+  await p.fill('#amount','250');await p.fill('#description','Bulb');await p.getByRole('button',{name:'Save expense'}).click();
+  await p.getByText('Expense saved.').waitFor();await p.getByText('Total ৳250').waitFor();
+  // daily cash: expected shows, count by notes with live difference, then save
+  await p.goto(BASE+'/cash');
+  const expected=Number((await p.locator('#expected').innerText()).replace(/\D/g,''));
+  const exact=expected;                                            // count exactly the expected amount with 500s and 5s
+  await p.locator('#count input[data-d="500"]').fill(String(Math.floor(exact/500)));
+  await p.locator('#count input[data-d="5"]').fill(String(Math.floor((exact%500)/5)));
+  await p.fill('#others',String(exact%5));
+  await p.waitForFunction(()=>document.getElementById('c-verdict').textContent==='Match');
+  await p.screenshot({path:shot('prod-7-cash.png'),fullPage:true});
+  await p.getByRole('button',{name:'Save cash check'}).click();
+  await p.getByText('The cash count was saved.').waitFor();
+  await p.getByText('Match',{exact:true}).first().waitFor();
+  // adjustment
+  await p.fill('#m-amount','100');await p.fill('#reason','Savings');await p.getByRole('button',{name:'Save',exact:true}).last().click();
+  // daily report: generate twice, the count goes up; changing figures marks it outdated
+  await p.goto(BASE+'/reports/daily');
+  await p.getByRole('button',{name:'Generate daily report'}).click();await p.getByText('Generated 1 time(s)').waitFor();
+  await p.getByRole('button',{name:'Generate daily report'}).click();await p.getByText('Generated 2 time(s)').waitFor();
+  await p.getByText('Refunds (not an expense)').waitFor();
+  await p.screenshot({path:shot('prod-8-report.png'),fullPage:true});
+  // reports page + CSV
+  await p.goto(BASE+'/reports');await p.getByText('Booking sales value').waitFor();await p.getByText('Kept from voided bookings').waitFor();
+  const d0=new Date(Date.now()-864e5).toISOString().slice(0,10),d1=new Date(Date.now()+864e5).toISOString().slice(0,10);
+  const csv=await p.request.get(BASE+`/reports/export.csv?type=sales&from=${d0}&to=${d1}`);
+  assert.equal(csv.status(),200);assert.match(await csv.text(),/RS-\d{6}/);
+  // dashboard: today's collection first
+  await p.goto(BASE+'/');
+  assert.match(await p.locator('.stat').first().innerText(),/Today’s collection/);
+
   // Phone width: no sideways scroll on the main pages
   const m=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(m);
   await m.goto(BASE+'/login');await m.fill('#login',LOGIN);await m.fill('#password',PASS);await m.click('button.btn');await m.waitForURL(BASE+'/');
-  for(const u of ['/calendar','/verify','/bookings/'+code]){await m.goto(BASE+u);assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll: '+u);}
+  for(const u of ['/calendar','/verify','/bookings/'+code,'/pos','/cash','/reports/daily','/expenses']){await m.goto(BASE+u);assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll: '+u);}
   await m.goto(BASE+'/calendar');await m.screenshot({path:shot('prod-5-phone.png')});
   assert.deepEqual(errors,[]);
   console.log('production booking e2e: OK');

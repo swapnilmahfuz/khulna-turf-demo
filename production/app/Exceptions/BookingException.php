@@ -90,6 +90,17 @@ class BookingException extends RuntimeException
         return new self('PIN_NOT_SET', 'The Owner has not set the void PIN yet (Settings).', 403);
     }
 
+    /** @param  array<int,string>  $names */
+    public static function outOfStock(array $names): self
+    {
+        return new self('OUT_OF_STOCK', 'Not enough stock for: '.implode(', ', $names).'.', 409);
+    }
+
+    public static function futureDate(): self
+    {
+        return new self('FUTURE_DATE', 'You cannot record cash for a future date.', 422);
+    }
+
     public static function invalid(string $message): self
     {
         return new self('INVALID', $message, 422);

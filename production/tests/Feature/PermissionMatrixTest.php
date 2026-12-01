@@ -118,7 +118,7 @@ class PermissionMatrixTest extends TestCase
     public function test_routes_obey_the_matrix_for_every_role(): void
     {
         $this->get('/prices')->assertRedirect('/login');
-        $routes = ['/settings' => 'settings.manage', '/prices' => 'prices.edit'];
+        $routes = ['/settings' => 'settings.manage', '/prices' => 'prices.edit', '/calendar' => 'booking.view', '/verify' => 'qr.verify', '/pos' => 'retail.checkout', '/pos/sales' => 'retail.history', '/products' => 'inventory.manage', '/expenses' => 'expense.add', '/cash' => 'cash.count', '/reports/daily' => 'report.daily', '/reports' => 'reports.finance'];
         foreach ($routes as $url => $key) {
             foreach (['owner' => $this->owner(), 'staff' => $this->staff(), 'pos_operator' => $this->pos()] as $role => $user) {
                 $r = $this->actingAs($user)->get($url);

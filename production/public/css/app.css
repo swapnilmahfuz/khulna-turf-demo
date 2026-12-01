@@ -49,3 +49,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #3be0
 .pill{font-size:14px;padding:3px 12px;border-radius:999px;vertical-align:middle}.pill.ok{background:#e6f6ec;color:var(--ok)}.pill.warn{background:#fff3d6;color:#8a6a00}.pill.bad{background:#fdeceb;color:var(--bad)}
 .check{display:flex;gap:8px;align-items:center}.check input{width:auto;min-height:0}.inline{display:inline}.tablewrap{overflow-x:auto}.verify .big{font-size:28px;font-weight:800}
 #cam{width:100%;max-width:420px;border-radius:12px;background:#000;margin-bottom:10px}
+/* shop, money */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:1000px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px}.stat span{color:var(--muted);font-size:14px}.stat strong{display:block;font-size:28px;margin:4px 0}.stat small{color:var(--muted)}
+.stat.first{border-color:#2bb673;background:#eefaf3}
+.narrow{width:110px;min-height:38px}.note{width:210px;min-height:38px}.inline select{width:auto;min-height:38px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.note-row{display:flex;align-items:center;gap:8px;margin:0}.note-row .q{width:90px}
+.muted{color:var(--muted)}

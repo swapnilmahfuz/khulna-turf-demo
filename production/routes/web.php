@@ -3,7 +3,12 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\CashController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\PosController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SlotApiController;
 use App\Http\Controllers\SmsController;
@@ -56,4 +61,42 @@ Route::middleware('auth')->group(function () {
         Route::post('/verify', [VerifyController::class, 'lookup'])->name('verify.lookup');
     });
     Route::post('/sms/{id}/retry', [SmsController::class, 'retry'])->whereNumber('id')->middleware('role:owner')->name('sms.retry');
+
+    // retail POS (docs/07)
+    Route::middleware('can:retail.checkout')->group(function () {
+        Route::get('/pos', [PosController::class, 'index'])->name('pos');
+        Route::post('/pos/sales', [PosController::class, 'checkout'])->name('pos.checkout');
+    });
+    Route::middleware('can:retail.history')->group(function () {
+        Route::get('/pos/sales', [PosController::class, 'history'])->name('pos.history');
+        Route::get('/pos/sales/{code}/receipt', [PosController::class, 'receipt'])->name('pos.receipt');
+    });
+    Route::middleware('can:inventory.manage')->group(function () {
+        Route::get('/products', [ProductController::class, 'index'])->name('products');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::post('/products/{id}', [ProductController::class, 'update'])->whereNumber('id')->name('products.update');
+        Route::post('/products/{id}/adjust', [ProductController::class, 'adjust'])->whereNumber('id')->name('products.adjust');
+        Route::post('/products/{id}/active', [ProductController::class, 'active'])->whereNumber('id')->name('products.active');
+    });
+
+    // expenses and cash
+    Route::middleware('can:expense.add')->group(function () {
+        Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses');
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+    });
+    Route::post('/expenses/{id}/void', [ExpenseController::class, 'void'])->whereNumber('id')->middleware('can:expense.void')->name('expenses.void');
+    Route::get('/cash', [CashController::class, 'index'])->middleware('can:cash.count')->name('cash');
+    Route::post('/cash/counts', [CashController::class, 'count'])->middleware('can:cash.count')->name('cash.count');
+    Route::post('/cash/movements', [CashController::class, 'move'])->middleware('can:cash.adjust')->name('cash.move');
+    Route::post('/cash/openings', [CashController::class, 'opening'])->middleware('can:cash.opening')->name('cash.opening');
+
+    // reports
+    Route::middleware('can:report.daily')->group(function () {
+        Route::get('/reports/daily', [ReportController::class, 'daily'])->name('reports.daily');
+        Route::post('/reports/daily', [ReportController::class, 'generate'])->name('reports.generate');
+    });
+    Route::middleware('can:reports.finance')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+        Route::get('/reports/export.csv', [ReportController::class, 'csv'])->name('reports.csv');
+    });
 });
