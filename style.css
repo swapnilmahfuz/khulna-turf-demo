@@ -130,3 +130,9 @@ a.pub-btn:hover{background:#DBFF7A}.pub-btn.static{background:rgba(7,20,14,.55);
 .pub-prime .bolt{width:44px;height:44px;border-radius:13px;background:#C8FF2E;display:flex;align-items:center;justify-content:center}.pub-prime small{display:block;font-size:11px;letter-spacing:.16em;color:#A9BDB0}.pub-prime b{font-size:26px;line-height:1.05;font-weight:700}
 @media (prefers-reduced-motion:no-preference){.pub-prime{animation:pubFloat 6s ease-in-out infinite}.pub-next{animation:pubFloat 7s 1s ease-in-out infinite}}
 @media (max-width:700px){.pub-prime{right:0;top:6%;max-width:54%;padding:10px 12px 10px 10px;gap:10px}.pub-prime b{font-size:20px}.pub-prime .bolt{width:36px;height:36px;flex:none}}
+.day-count{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:4px 0 14px}
+.day-count .dc{display:flex;align-items:baseline;gap:10px;padding:10px 18px;border-radius:14px;border:2px solid var(--line,#d8e3da);background:#fff}
+.day-count .dc b{font-size:30px;line-height:1}.day-count .dc span{font-size:15px;font-weight:700}
+.day-count .dc.booked{border-color:#f08a24}.day-count .dc.booked b{color:#c25e00}
+.day-count .dc.free{border-color:#2bb673}.day-count .dc.free b{color:#14804a}
+.day-count p{flex:1 1 260px;margin:0}
