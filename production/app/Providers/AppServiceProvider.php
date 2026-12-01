@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Services\PermissionService;
 use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGateway;
+use App\Services\Streaming\StreamProvider;
+use App\Services\Streaming\YouTubeProvider;
 use App\Support\BusinessClock;
 use App\Support\Capabilities;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -20,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(BusinessClock::class);
         $this->app->singleton(PermissionService::class);
+        $this->app->bind(StreamProvider::class, YouTubeProvider::class);
         $this->app->bind(SmsGateway::class, fn () => match (config('sms.driver')) {
             'log' => new LogSmsGateway,
             default => throw new \RuntimeException('Unknown SMS driver: '.config('sms.driver')),
@@ -39,6 +42,10 @@ class AppServiceProvider extends ServiceProvider
         // the public site and its small JSON API: 60 per minute per address; the TV display polls every 2 s
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
         RateLimiter::for('tv', fn (Request $request) => Limit::perMinute(120)->by($request->ip().'|'.$request->route('token')));
+
+        // the watch page and the Stream Box (one request every 10 s per box; the box is found by its token)
+        RateLimiter::for('watch', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        RateLimiter::for('device', fn (Request $request) => Limit::perMinute(60)->by(sha1((string) $request->bearerToken()).'|'.$request->ip()));
 
         // login: 5 tries per minute per login name + address (docs/04 §6)
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(mb_strtolower((string) $request->input('login')).'|'.$request->ip()));

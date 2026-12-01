@@ -8,16 +8,19 @@ use App\Models\User;
 use App\Services\Audit;
 use App\Services\PermissionService;
 use App\Services\Settings;
+use App\Services\Streaming\DeviceService;
+use App\Services\Streaming\WatchViewer;
+use App\Support\BusinessClock;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Public Live (R13, R24): the video is shown only when the feed is on air AND the Owner allowed public viewing.
  * Otherwise "Not live right now" and the stream link is never sent to the public.
- * Phase 6 keeps this simple (the Owner pastes a YouTube link and flips two switches); Phase 6b adds the real YouTube broadcasts.
+ * Without a YouTube connection it stays simple (the Owner pastes a link and flips two switches); with one (Phase 6b) the public sees only the running public broadcast of a slot nobody booked (R35).
  */
 class LiveService
 {
-    public function __construct(private Audit $audit, private PermissionService $permissions, private Settings $settings) {}
+    public function __construct(private Audit $audit, private PermissionService $permissions, private Settings $settings, private DeviceService $devices) {}
 
     /** YouTube watch / live / youtu.be / embed link or a bare 11-character id -> privacy-friendly embed address. */
     public static function embedFrom(string $input): ?string
@@ -47,6 +50,15 @@ class LiveService
     public function publicState(): array
     {
         $s = $this->settings();
+        if (DB::table('youtube_connections')->where('turf_id', Turf::main()->id)->exists()) {
+            // YouTube is connected (Phase 6b): only a running PUBLIC broadcast of a slot nobody booked can be shown
+            $b = $s === null || ! $s->camera_live || ! $s->public_live_enabled ? null : DB::table('stream_broadcasts')
+                ->where('type', 'public')->where('state', 'live')->where('closes_at', '>', app(BusinessClock::class)->now()->format('Y-m-d H:i:s'))
+                ->whereNotNull('youtube_broadcast_id')->orderByDesc('id')->first();
+            $embed = $b === null ? null : WatchViewer::embed($b->youtube_broadcast_id);
+
+            return ['live' => $embed !== null, 'embed' => $embed];
+        }
         $embed = self::embedFrom((string) $this->settings->get('public_stream_url', ''));
         $live = $s !== null && $s->camera_live && $s->public_live_enabled && $embed !== null;
 
@@ -56,7 +68,9 @@ class LiveService
     public function setCameraLive(User $user, bool $on): void
     {
         abort_unless($this->permissions->can($user, 'streaming.manage'), 403);
-        $this->flag($user, 'camera_live', $on, 'live.camera');
+        if ($this->flag($user, 'camera_live', $on, 'live.camera')) {
+            $this->devices->enqueueForAll($on ? 'start_feed' : 'stop_feed', $user);
+        }
     }
 
     public function setPublicLive(User $user, bool $on): void
@@ -74,15 +88,17 @@ class LiveService
         $this->settings->set('public_stream_url', trim($input), $user);
     }
 
-    private function flag(User $user, string $column, bool $on, string $action): void
+    private function flag(User $user, string $column, bool $on, string $action): bool
     {
-        DB::transaction(function () use ($user, $column, $on, $action) {
+        return DB::transaction(function () use ($user, $column, $on, $action) {
             $row = DB::table('streaming_settings')->where('turf_id', Turf::main()->id)->lockForUpdate()->first();
             if ((bool) $row->{$column} === $on) {
-                return;
+                return false;
             }
             DB::table('streaming_settings')->where('id', $row->id)->update([$column => $on, 'updated_by' => $user->id, 'updated_at' => now()]);
             $this->audit->record($action, ['streaming_settings', $row->id], [$column => (bool) $row->{$column}], [$column => $on], $user);
+
+            return true;
         }, 3);
     }
 }

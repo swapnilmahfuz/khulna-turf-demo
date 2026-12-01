@@ -112,3 +112,15 @@ Example (≤ 160 chars): `Khulna Turf KT-000123 fully paid. Watch live 29 Nov 18
 - The scheduler creates, ends and makes Private the broadcasts on time (YouTube API mocked). An API failure is retried and shown to the Owner.
 - Device commands require a valid device token. A stale device shows as "offline" on Live Control.
 - The public page is hidden when the toggle is off.
+
+## 10. Setup by the Owner (Phase 6b)
+
+1. Google Cloud Console → new project → **APIs & Services → Library → YouTube Data API v3 → Enable**.
+2. **OAuth consent screen**: External, add the channel owner's Google account as a test user (or publish it).
+3. **Credentials → Create OAuth client ID → Web application**. Authorised redirect URI: `https://YOUR-DOMAIN/youtube/callback`.
+4. Put the client ID and secret in the server `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (never in Git).
+5. In the app: **Live control → Connect YouTube** and approve with the channel's Google account.
+6. **Live control → Add a Stream Box**; copy the token (shown once) into the Stream Box `.env` as `DEVICE_TOKEN`, with `API_URL=https://YOUR-DOMAIN`.
+7. In YouTube Studio copy the persistent stream's key into the Stream Box (it is never stored on the server).
+8. Real test: Camera on air → the box starts → a booked slot goes live at its start → the customer's Watch ID shows it → at slot end the video turns Private. See R35 and O23.
+

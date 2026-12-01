@@ -16,7 +16,7 @@ class RoleRouteMatrixTest extends TestCase
     use Fixtures, RefreshDatabase;
 
     /** Routes anyone may open without logging in (docs/06 "Public"). */
-    private const PUBLIC = ['up', '/', '', 'slots', 'news', 'live', 'api/public/slots', 'api/live', 'tv/{token}', 'api/scoreboard/{token}', 'login', 'v/{token}'];
+    private const PUBLIC = ['up', '/', '', 'slots', 'news', 'live', 'api/public/slots', 'api/live', 'tv/{token}', 'api/scoreboard/{token}', 'login', 'v/{token}', 'watch', 'watch/session', 'watch/logout', 'api/watch/status', 'api/device/commands', 'api/device/heartbeat'];
 
     /** Any logged-in person (no special permission). */
     private const ANY_LOGGED_IN = ['dashboard', 'logout'];

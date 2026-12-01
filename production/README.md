@@ -25,6 +25,10 @@ Phases 3 (foundation) and 4 (booking engine). Spec: `../docs/`. Rules that must 
 - Owner: news, Live control (link + two switches), staff management, maintenance day block, audit screen (read-only). Staff and Owner: scoreboard with a TV link (`/tv/{token}`, follows phone controls every 2 s).
 - A role x route permission test is generated from docs/06.
 
+## Phase 6b: streaming server
+- Stream Box API (`/api/device/commands`, `/api/device/heartbeat`, bearer token, no session), Live control (devices, Connect YouTube, latest broadcasts), `streams:tick` every minute (one Unlisted broadcast per slot, ended and made Private at the slot end), the customer's `/watch` page (Watch ID + password, lock after 5 wrong tries), public live from free-slot broadcasts only (R35).
+- Needs `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env` (setup steps: docs/12 section 10). The real YouTube calls are only tested with a fake here; the Owner's real channel test is still to do.
+
 ## Run it on your computer
 ```
 cd production
@@ -37,4 +41,4 @@ php artisan serve
 Needs PHP 8.3+ (8.4 on the host) and MariaDB 10.6+/11.4 or MySQL 8. Tests need a real MariaDB/MySQL (not SQLite): create a database `khulna_turf_test` and run `php vendor/bin/phpunit` (DB settings can be overridden with `DB_*` environment variables).
 
 ## Not built yet
-Streaming server part (6b), SMS provider (7), the one-page installer and release zip (8).
+SMS provider (7), the one-page installer and release zip (8).
