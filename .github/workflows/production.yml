@@ -1,0 +1,63 @@
+name: Production app tests
+on:
+  pull_request:
+    paths: ['production/**', '.github/workflows/production.yml']
+  push:
+    branches: [main]
+    paths: ['production/**', '.github/workflows/production.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    name: PHP 8.4 · ${{ matrix.db.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db:
+          - {name: 'MariaDB 11.4', image: 'mariadb:11.4', driver: mariadb, env: MARIADB_ROOT_PASSWORD, health: 'healthcheck.sh --connect --innodb_initialized'}
+          - {name: 'MariaDB 10.6', image: 'mariadb:10.6', driver: mariadb, env: MARIADB_ROOT_PASSWORD, health: 'healthcheck.sh --connect --innodb_initialized'}
+          - {name: 'MySQL 8.0', image: 'mysql:8.0', driver: mysql, env: MYSQL_ROOT_PASSWORD, health: 'mysqladmin ping -h 127.0.0.1 -proot'}
+    services:
+      db:
+        image: ${{ matrix.db.image }}
+        env:
+          ${{ matrix.db.env }}: root
+          MARIADB_DATABASE: khulna_turf_test
+          MYSQL_DATABASE: khulna_turf_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="${{ matrix.db.health }}"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: production
+    env:
+      DB_CONNECTION: ${{ matrix.db.driver }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: khulna_turf_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, intl, bcmath, gd, zip
+          coverage: none
+      - name: Composer cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('production/composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer validate --no-check-publish
+      - name: Code style (Pint)
+        run: ./vendor/bin/pint --test
+      - name: Migrations run on an empty database, and roll back
+        run: php artisan migrate:fresh --force && php artisan migrate:rollback --force && php artisan migrate --force
+        env:
+          APP_KEY: base64:Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI=
+      - name: Tests
+        run: php vendor/bin/phpunit
