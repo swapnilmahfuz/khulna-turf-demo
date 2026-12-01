@@ -13,7 +13,7 @@ One phase = one feature branch = one Pull Request. Owner approves each PR before
 | 4 | `prod/phase-4-booking` (**built, PR open**) | Calendar, prices, holds, confirmation, payments, refunds, voids, PIN, receipt, QR, entry, SMS outbox (log driver) | All booking + concurrency tests green |
 | 5 | `prod/phase-5-retail-finance` (**built, PR open**) | POS, inventory, expenses, daily cash check (no cash sessions, R23) + saved daily report, reports, CSV | Finance tests green |
 | 6 | `prod/phase-6-operations` (**built, PR open**) | Staff management, maintenance, scoreboard + TV, audit screen, **public site (slots, news, live tab; R24)** | Role matrix tests green |
-| 6b | `prod/phase-6b-streaming` | Stream Box agent + setup guide (**agent built early in `stream-box/`, R26; Windows/Linux/Pi**), YouTube connect, per-slot broadcasts, watch credentials, fully-paid SMS, public live toggle | Real test: camera → YouTube → booked viewer → link dies after slot |
+| 6b | `prod/phase-6b-streaming` (**built, PR open; real YouTube test pending**) | Stream Box agent + setup guide (**agent built early in `stream-box/`, R26; Windows/Linux/Pi**), YouTube connect, per-slot broadcasts, watch credentials, fully-paid SMS, public live toggle | Real test: camera → YouTube → booked viewer → link dies after slot |
 | 7 | `prod/phase-7-integrations` | Real SMS provider, 80 mm print tuning, scheduler jobs, backup scripts | Test SMS received; receipt printed on real printer |
 | 8 | `prod/phase-8-deploy` | cPanel deployment, security check, real-device tests, backup restore drill | Owner sign-off on live system |
 

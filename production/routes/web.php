@@ -20,6 +20,8 @@ use App\Http\Controllers\SlotApiController;
 use App\Http\Controllers\SmsController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\VerifyController;
+use App\Http\Controllers\WatchController;
+use App\Http\Controllers\YouTubeController;
 use Illuminate\Support\Facades\Route;
 
 // PUBLIC site (R24): no login. Never any customer data.
@@ -30,6 +32,14 @@ Route::middleware('throttle:public')->group(function () {
     Route::get('/live', [PublicController::class, 'live'])->name('public.live');
     Route::get('/api/public/slots', [PublicController::class, 'apiSlots'])->name('api.public.slots');
     Route::get('/api/live', [PublicController::class, 'apiLive'])->name('api.live');
+});
+// the booked customer's watch page: its own login (Watch ID + password), never a staff account (docs/12 §4)
+Route::middleware('throttle:watch')->group(function () {
+    Route::get('/watch', [WatchController::class, 'show'])->name('watch');
+    Route::post('/watch', [WatchController::class, 'login'])->name('watch.login');
+    Route::get('/watch/session', [WatchController::class, 'session'])->name('watch.session');
+    Route::post('/watch/logout', [WatchController::class, 'logout'])->name('watch.logout');
+    Route::get('/api/watch/status', [WatchController::class, 'status'])->name('api.watch.status');
 });
 // the TV scoreboard: public, but only with the secret display link
 Route::get('/tv/{token}', [ScoreboardController::class, 'tv'])->middleware('throttle:tv')->name('tv');
@@ -131,6 +141,11 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:streaming.manage')->group(function () {
         Route::get('/admin/live', [LiveAdminController::class, 'index'])->name('admin.live');
         Route::post('/admin/live', [LiveAdminController::class, 'update'])->name('admin.live.update');
+        Route::post('/admin/live/devices', [LiveAdminController::class, 'deviceStore'])->name('admin.live.device.store');
+        Route::post('/admin/live/devices/{id}/rotate', [LiveAdminController::class, 'deviceRotate'])->whereNumber('id')->name('admin.live.device.rotate');
+        Route::post('/admin/live/devices/{id}/off', [LiveAdminController::class, 'deviceOff'])->whereNumber('id')->name('admin.live.device.off');
+        Route::get('/youtube/connect', [YouTubeController::class, 'connect'])->name('youtube.connect');
+        Route::get('/youtube/callback', [YouTubeController::class, 'callback'])->name('youtube.callback');
     });
     Route::middleware('can:staff.manage')->prefix('staff')->group(function () {
         Route::get('/', [StaffController::class, 'index'])->name('staff');
