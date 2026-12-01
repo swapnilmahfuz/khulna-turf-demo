@@ -56,3 +56,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #3be0
 .narrow{width:110px;min-height:38px}.note{width:210px;min-height:38px}.inline select{width:auto;min-height:38px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.note-row{display:flex;align-items:center;gap:8px;margin:0}.note-row .q{width:90px}
 .muted{color:var(--muted)}
+/* operations */
+.board{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin:16px 0}
+.board .side{text-align:center}.board .score{font-size:72px;font-weight:800;line-height:1;margin:6px 0}.board .time{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;margin-bottom:8px}
+.btn.green{background:#2d9d63}
+@media (max-width:760px){.board{grid-template-columns:1fr}}
+textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:10px;font:inherit}
+.publiclink{font-size:13px;color:var(--muted)}

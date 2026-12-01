@@ -16,7 +16,7 @@ class PermissionMatrixTest extends TestCase
     use Fixtures, RefreshDatabase;
 
     /** key => [owner, staff, pos_operator] */
-    private const DOC = [
+    public const DOC = [
         'booking.view' => ['y', 'y', 'n'],
         'booking.create' => ['y', 'y', 'n'],
         'booking.book_far' => ['y', 'n', 'n'],

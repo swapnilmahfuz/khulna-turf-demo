@@ -51,7 +51,7 @@ class SettingsTest extends TestCase
     public function test_screens_render_for_the_owner_on_phone_and_desktop_markup(): void
     {
         $this->actingAs($this->owner());
-        $this->get('/')->assertOk()->assertSee('Today (Asia/Dhaka)')->assertSee('class="tabs"', false)->assertSee('class="side"', false);
+        $this->get('/dashboard')->assertOk()->assertSee('Today (Asia/Dhaka)')->assertSee('class="tabs"', false)->assertSee('class="side"', false);
         $this->get('/settings')->assertOk()->assertSee('Void PIN')->assertSee('No PIN is set yet.');
         $this->get('/prices')->assertOk()->assertSee('Weekday ৳');
     }

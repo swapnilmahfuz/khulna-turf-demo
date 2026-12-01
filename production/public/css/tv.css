@@ -1,0 +1,5 @@
+html,body{margin:0;height:100%;background:#07140E;color:#F3F8F1;font-family:system-ui,Arial,sans-serif}
+#tv{height:100%;display:grid;place-items:center}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4vw;width:94vw}
+.t{text-align:center}.t span{display:block;font-size:5vw;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.t b{display:block;font-size:22vw;line-height:1;color:#C8FF2E}
+.time{font-size:9vw;font-weight:800;font-variant-numeric:tabular-nums;background:#0E2218;border:.4vw solid #1F4A31;border-radius:2vw;padding:1vw 3vw}

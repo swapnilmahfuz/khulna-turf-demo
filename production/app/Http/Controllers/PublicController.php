@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\Public\LiveService;
+use App\Services\Public\NewsService;
+use App\Services\Public\PublicSlots;
+use App\Services\Settings;
+use App\Support\BusinessClock;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/** The login-free public site (R24, R25): Slots, News, Live. Never any customer data. */
+class PublicController extends Controller
+{
+    private function contact(Settings $settings): array
+    {
+        $phone = trim((string) $settings->get('contact_phone'));
+
+        return ['phone' => $phone, 'tel' => preg_replace('/[^0-9+]/', '', $phone)];
+    }
+
+    public function slots(Request $request, PublicSlots $public, BusinessClock $clock, NewsService $news, Settings $settings): View
+    {
+        $today = $clock->today();
+        $max = $public->maxDate();
+        $date = (string) $request->query('date', $today);
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? max($today, min($date, $max)) : $today;
+        $list = $public->forDate($date);
+        $todayList = $date === $today ? $list : $public->forDate($today);
+        $todayFree = array_values(array_filter($todayList, fn ($s) => $s['status'] === 'Available'));
+        $days = [];
+        for ($i = 0; $i < 7; $i++) {
+            $d = $clock->addDays($today, $i);
+            if ($d <= $max) {
+                $days[] = $d;
+            }
+        }
+        if (! in_array($date, $days, true)) {
+            $days[] = $date;
+        }
+        $latest = $news->published()[0] ?? null;
+
+        return view('public.slots', [
+            'date' => $date, 'today' => $today, 'max' => $max, 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
+            'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => min(array_column($todayList, 'price')), 'latest' => $latest,
+            'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
+        ]);
+    }
+
+    public function news(NewsService $news, Settings $settings): View
+    {
+        return view('public.news', ['posts' => $news->published(), 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
+    }
+
+    public function live(LiveService $live, PublicSlots $public, Settings $settings): View
+    {
+        $state = $live->publicState();
+        $free = array_slice(array_values(array_filter($public->forDate(app(BusinessClock::class)->today()), fn ($s) => $s['status'] === 'Available')), 0, 3);
+
+        return view('public.live', ['state' => $state, 'live' => $state['live'], 'free' => $free, 'contact' => $this->contact($settings)]);
+    }
+
+    public function apiSlots(Request $request, PublicSlots $public, BusinessClock $clock): JsonResponse
+    {
+        $date = (string) $request->query('date', $clock->today());
+
+        return response()->json($public->forDate($date))->header('Cache-Control', 'public, max-age=5');
+    }
+
+    public function apiLive(LiveService $live): JsonResponse
+    {
+        return response()->json($live->publicState())->header('Cache-Control', 'no-store');
+    }
+}

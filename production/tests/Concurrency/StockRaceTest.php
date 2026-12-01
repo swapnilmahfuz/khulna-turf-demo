@@ -131,4 +131,34 @@ class StockRaceTest extends TestCase
         $this->assertContains((int) DB::table('cash_openings')->value('amount'), [500, 700]);
         $this->assertSame(2, DB::table('audit_logs')->where('action', 'cash.opening')->count());
     }
+
+    public function test_blocking_a_day_while_staff_hold_slots_never_puts_two_things_in_one_slot(): void
+    {
+        $clock = app(BusinessClock::class);
+        $date = $clock->addDays($clock->today(), 7);
+        $owner = $this->owner();
+        $staff = array_map(fn () => $this->staff(), range(1, 6));
+        $jobs = [['block', ['user_id' => $owner->id, 'date' => $date]]];
+        foreach ($staff as $i => $u) {
+            $jobs[] = ['hold', ['user_id' => $u->id, 'date' => $date, 'slot' => 5 + $i]];
+        }
+        $r = ParallelRunner::run($jobs);
+        $this->assertTrue($r[0]['ok'], json_encode($r));
+        $this->assertSame(16, DB::table('slot_occupancies')->where('slot_date', $date)->count(), 'every slot has exactly one owner: a block or a hold');
+        $holds = DB::table('slot_occupancies')->where('slot_date', $date)->where('kind', 'hold')->pluck('slot_no')->map(fn ($v) => (int) $v)->sort()->values()->all();
+        $conflicts = DB::table('maintenance_slots')->where('state', 'conflict')->pluck('slot_no')->map(fn ($v) => (int) $v)->sort()->values()->all();
+        $this->assertSame($holds, $conflicts, 'a slot that stayed a hold is listed as a conflict, and only those');
+        $won = collect(array_slice($r, 1))->filter(fn ($x) => $x['ok'])->count();
+        $this->assertSame($won, count($holds));
+        $this->assertSame(6 - $won, collect(array_slice($r, 1))->filter(fn ($x) => ! $x['ok'] && $x['code'] === 'SLOT_TAKEN')->count(), 'the others were refused cleanly');
+    }
+
+    public function test_ten_people_pressing_plus_one_at_once_make_exactly_ten_goals(): void
+    {
+        $users = array_map(fn () => $this->staff(), range(1, 10));
+        $r = ParallelRunner::run(array_map(fn ($u) => ['score', ['user_id' => $u->id, 'action' => 'score_a_inc']], $users));
+        $this->assertCount(10, $this->ok($r), json_encode($r));
+        $this->assertSame(10, (int) DB::table('scoreboard_sessions')->value('score_a'));
+        $this->assertSame(1, DB::table('scoreboard_sessions')->count());
+    }
 }

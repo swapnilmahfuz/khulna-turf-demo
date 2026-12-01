@@ -24,7 +24,7 @@ class AuthTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_page(): void
     {
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/dashboard')->assertRedirect('/login');
         $this->get('/settings')->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertSee('Mobile or email');
     }
@@ -32,16 +32,16 @@ class AuthTest extends TestCase
     public function test_a_user_can_log_in_with_a_mobile_number_and_is_audited(): void
     {
         $u = $this->staff(['login' => '01712345678', 'password' => 'correct-horse-9']);
-        $this->post('/login', ['login' => '01712345678', 'password' => 'correct-horse-9'])->assertRedirect('/');
+        $this->post('/login', ['login' => '01712345678', 'password' => 'correct-horse-9'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($u);
         $this->assertNotNull($u->fresh()->last_login_at);
         $this->assertDatabaseHas('audit_logs', ['action' => 'auth.login', 'user_id' => $u->id]);
-        $this->get('/')->assertOk()->assertSee('Welcome');
+        $this->get('/dashboard')->assertOk()->assertSee('Welcome');
     }
 
     public function test_the_owner_from_the_seeder_can_log_in(): void
     {
-        $this->post('/login', ['login' => '01700000000', 'password' => 'owner-test-password'])->assertRedirect('/');
+        $this->post('/login', ['login' => '01700000000', 'password' => 'owner-test-password'])->assertRedirect('/dashboard');
         $this->assertSame('owner', auth()->user()->role);
     }
 
@@ -67,7 +67,7 @@ class AuthTest extends TestCase
     public function test_an_account_switched_off_while_logged_in_loses_access(): void
     {
         $u = $this->staff();
-        $this->actingAs($u)->get('/')->assertOk();
+        $this->actingAs($u)->get('/dashboard')->assertOk();
         $u->update(['is_active' => false]);
         $this->actingAs($u->fresh())->get('/prices')->assertForbidden();
     }
@@ -81,7 +81,7 @@ class AuthTest extends TestCase
         $this->post('/login', ['login' => '01712345678', 'password' => 'correct-horse-9'])->assertStatus(429);
         $this->assertGuest();
         // another login name from the same address is counted separately
-        $this->post('/login', ['login' => '01700000000', 'password' => 'owner-test-password'])->assertRedirect('/');
+        $this->post('/login', ['login' => '01700000000', 'password' => 'owner-test-password'])->assertRedirect('/dashboard');
     }
 
     public function test_the_session_id_changes_on_login_and_logout_ends_the_session(): void
@@ -93,7 +93,7 @@ class AuthTest extends TestCase
         $this->assertNotSame($before, session()->getId());
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/dashboard')->assertRedirect('/login');
     }
 
     public function test_forms_are_protected_by_the_csrf_middleware_and_every_form_carries_a_token(): void
