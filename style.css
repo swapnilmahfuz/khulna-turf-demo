@@ -136,3 +136,5 @@ a.pub-btn:hover{background:#DBFF7A}.pub-btn.static{background:rgba(7,20,14,.55);
 .day-count .dc.booked{border-color:#f08a24}.day-count .dc.booked b{color:#c25e00}
 .day-count .dc.free{border-color:#2bb673}.day-count .dc.free b{color:#14804a}
 .day-count p{flex:1 1 260px;margin:0}
+.ended-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px;padding:10px 14px;border:1px dashed var(--line,#cfd9d1);border-radius:12px}
+.ended-bar p,.ended-bar .ended-note{margin:0}
