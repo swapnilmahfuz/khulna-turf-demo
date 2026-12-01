@@ -67,6 +67,11 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:prices.edit')->group(function () {
         Route::get('/prices', [SettingsController::class, 'prices'])->name('prices');
         Route::post('/prices', [SettingsController::class, 'updatePrices'])->name('prices.update');
+        Route::post('/prices/unlock', [SettingsController::class, 'unlockPrices'])->name('prices.unlock');
+        Route::post('/prices/lock', [SettingsController::class, 'lockPrices'])->name('prices.lock');
+        Route::post('/prices/exceptions', [SettingsController::class, 'addException'])->name('prices.exception.add');
+        Route::post('/prices/exceptions/remove', [SettingsController::class, 'removeException'])->name('prices.exception.remove');
+        Route::post('/prices/hot', [SettingsController::class, 'updateHot'])->name('prices.hot');
     });
 
     // booking (docs/07)

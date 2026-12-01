@@ -22,6 +22,15 @@ try{
   await p.goto(BASE+'/settings');await p.fill('#pin','482913');await p.fill('#pin_confirmation','482913');await p.getByRole('button',{name:'Save PIN'}).click();
   await p.getByText('The void PIN was saved').waitFor();
 
+  // Prices are locked until the Owner types the password; saving locks again (R37)
+  await p.goto(BASE+'/prices');await p.locator('.locked-note').waitFor();
+  assert.equal(await p.locator('input[name="prices[1][1]"]').isDisabled(),true);
+  await p.fill('#pw','wrong-password');await p.getByRole('button',{name:'Unlock'}).click();await p.getByText('The password is not correct').waitFor();
+  await p.fill('#pw',PASS);await p.getByRole('button',{name:'Unlock'}).click();await p.getByText('Prices are open',{exact:true}).waitFor();
+  await p.fill('input[name="prices[1][1]"]','1950');await p.getByRole('button',{name:'Save prices'}).click();
+  await p.getByText('1 price(s) changed and locked again').waitFor();await p.locator('.locked-note').waitFor();
+  assert.equal(await p.locator('input[name="prices[1][1]"]').inputValue(),'1950');
+
   // Calendar: 16 slots, counts with text, the Verify QR link
   await p.goto(BASE+'/calendar?date='+new Date(Date.now()+6*864e5).toISOString().slice(0,10));
   assert.equal(await p.locator('.slot').count(),16);
@@ -94,6 +103,7 @@ try{
   if(ended>0){
     assert.equal(await p.locator('.slot[data-status="ended"]:visible').count(),0);
     await p.locator('#toggle-ended').click();
+    await p.waitForFunction(n=>[...document.querySelectorAll('.slot[data-status="ended"]')].filter(e=>!e.hidden).length===n,ended,{timeout:5000});   // the page shows them a moment after the click
     assert.equal(await p.locator('.slot[data-status="ended"]:visible').count(),ended);
   }
 

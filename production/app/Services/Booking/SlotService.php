@@ -23,11 +23,12 @@ class SlotService
         $occ = DB::table('slot_occupancies')->where('turf_id', $turf->id)->where('slot_date', $date)->get()->keyBy('slot_no');
         $bookings = DB::table('bookings')->whereIn('id', $occ->pluck('booking_id')->filter())->get()->keyBy('id');
         $holdOwners = DB::table('slot_holds')->whereIn('id', $occ->pluck('slot_hold_id')->filter())->get()->keyBy('id');
+        $hot = $this->prices->hotSlots($turf->id);
         $out = [];
         for ($n = 1; $n <= 16; $n++) {
             $label = $this->clock->slotLabels($n);
             $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'next_day' => false,
-                'price' => $this->prices->forDate($turf->id, $date, $n), 'status' => 'available', 'hold' => null, 'booking' => null,
+                'price' => $this->prices->forDate($turf->id, $date, $n), 'hot' => $hot[$n] ?? false, 'status' => 'available', 'hold' => null, 'booking' => null,
                 'ended' => $this->clock->isEnded($date, $n, $now)];
             $o = $occ->get($n);
             if ($o !== null) {

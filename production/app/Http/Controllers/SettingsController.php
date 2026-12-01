@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BookingException;
 use App\Services\PriceService;
 use App\Services\Settings;
 use App\Services\VoidPin;
+use App\Support\BusinessClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,30 +51,89 @@ class SettingsController extends Controller
         return back()->with('status', 'The void PIN was saved. Staff and Owner both use this PIN to void a booking.');
     }
 
-    public function prices(PriceService $prices): View
+    public function prices(Request $request, PriceService $prices, BusinessClock $clock): View
     {
-        return view('settings.prices', ['table' => $prices->table($prices->mainTurfId())]);
+        $turf = $prices->mainTurfId();
+        $u = $request->user();
+
+        return view('settings.prices', [
+            'matrix' => $prices->matrix($turf), 'exceptions' => $prices->exceptions($turf), 'hot' => $prices->hotSlots($turf),
+            'unlockedUntil' => $prices->unlockedUntil($u), 'today' => $clock->today(), 'max' => $clock->addDays($clock->today(), 400),
+        ]);
     }
 
-    public function updatePrices(Request $request, PriceService $prices): RedirectResponse
+    private function priceAction(callable $fn, string $ok): RedirectResponse
     {
-        $data = $request->validate([
-            'prices' => ['required', 'array'],
-            'prices.weekday.*' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'prices.weekend.*' => ['required', 'integer', 'min:1', 'max:1000000'],
-        ]);
-        $turf = $prices->mainTurfId();
-        $changed = 0;
         try {
-            foreach (['weekday', 'weekend'] as $type) {
-                foreach (($data['prices'][$type] ?? []) as $slot => $price) {
-                    $changed += $prices->set($request->user(), $turf, $type, (int) $slot, (int) $price) ? 1 : 0;
-                }
-            }
+            $msg = $fn();
+        } catch (BookingException $e) {
+            return back()->withErrors(['prices' => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
             return back()->withErrors(['prices' => $e->getMessage()]);
         }
 
-        return back()->with('status', $changed ? "{$changed} price(s) changed. Bookings already made keep their old price." : 'No price was different.');
+        return back()->with('status', is_string($msg) ? $msg : $ok);
+    }
+
+    public function unlockPrices(Request $request, PriceService $prices): RedirectResponse
+    {
+        $data = $request->validate(['password' => ['required', 'string', 'max:200']]);
+
+        return $this->priceAction(function () use ($prices, $request, $data) {
+            $prices->unlock($request->user(), $data['password']);
+
+            return 'Prices are open for '.PriceService::UNLOCK_MINUTES.' minutes (or until you save).';
+        }, '');
+    }
+
+    public function lockPrices(Request $request, PriceService $prices): RedirectResponse
+    {
+        $prices->lock($request->user());
+
+        return back()->with('status', 'Prices are locked.');
+    }
+
+    public function updatePrices(Request $request, PriceService $prices): RedirectResponse
+    {
+        $data = $request->validate(['prices' => ['required', 'array'], 'prices.*' => ['array'], 'prices.*.*' => ['required', 'integer', 'min:1', 'max:1000000']]);
+
+        return $this->priceAction(function () use ($prices, $request, $data) {
+            $n = $prices->saveMatrix($request->user(), $prices->mainTurfId(), $data['prices']);
+
+            return $n ? "{$n} price(s) changed and locked again. Bookings already made keep their old price." : 'No price was different. Locked again.';
+        }, '');
+    }
+
+    public function addException(Request $request, PriceService $prices): RedirectResponse
+    {
+        $data = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'slots' => ['required', 'array', 'min:1'], 'slots.*' => ['integer', 'between:1,16'], 'price' => ['required', 'integer', 'min:1', 'max:1000000'], 'reason' => ['required', 'string', 'max:150']]);
+
+        return $this->priceAction(function () use ($prices, $request, $data) {
+            $prices->setExceptions($request->user(), $prices->mainTurfId(), $data['date'], $data['slots'], (int) $data['price'], $data['reason']);
+
+            return 'Exception price saved and locked again.';
+        }, '');
+    }
+
+    public function removeException(Request $request, PriceService $prices): RedirectResponse
+    {
+        $data = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'slot' => ['required', 'integer', 'between:1,16']]);
+
+        return $this->priceAction(function () use ($prices, $request, $data) {
+            $prices->clearException($request->user(), $prices->mainTurfId(), $data['date'], (int) $data['slot']);
+
+            return 'Exception price removed and locked again.';
+        }, '');
+    }
+
+    public function updateHot(Request $request, PriceService $prices): RedirectResponse
+    {
+        $request->validate(['hot' => ['nullable', 'array'], 'hot.*' => ['integer', 'between:1,16']]);
+        $on = array_map('intval', (array) $request->input('hot', []));
+        foreach (range(1, 16) as $n) {
+            $prices->setHot($request->user(), $prices->mainTurfId(), $n, in_array($n, $on, true));
+        }
+
+        return back()->with('status', 'HOT labels saved.');
     }
 }

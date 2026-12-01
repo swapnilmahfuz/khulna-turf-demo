@@ -67,7 +67,7 @@ class PublicSiteTest extends TestCase
         $json = $this->getJson('/api/public/slots?date=2026-12-05')->assertOk();
         $this->assertCount(16, $json->json());
         foreach ($json->json() as $row) {
-            $this->assertSame(['slot_no', 'start', 'end', 'price', 'status'], array_keys($row));
+            $this->assertSame(['slot_no', 'start', 'end', 'price', 'hot', 'status'], array_keys($row));
         }
         $this->assertStringNotContainsString('Secret', $json->getContent());
         $this->assertStringNotContainsString('KT-', $json->getContent());

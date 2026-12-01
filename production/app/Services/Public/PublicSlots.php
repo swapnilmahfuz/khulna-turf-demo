@@ -21,7 +21,7 @@ class PublicSlots
         return $this->clock->addDays($this->clock->today(), (int) $this->settings->get('public_slots_days'));
     }
 
-    /** @return array<int,array{slot_no:int,start:string,end:string,status:string,price:int}> */
+    /** @return array<int,array{slot_no:int,start:string,end:string,status:string,price:int,hot:bool}> */
     public function forDate(string $date): array
     {
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || date('Y-m-d', strtotime($date)) !== $date) {
@@ -32,7 +32,7 @@ class PublicSlots
         }
 
         return array_map(fn (array $s) => [
-            'slot_no' => $s['slot_no'], 'start' => $s['start'], 'end' => $s['end'], 'price' => $s['price'],
+            'slot_no' => $s['slot_no'], 'start' => $s['start'], 'end' => $s['end'], 'price' => $s['price'], 'hot' => $s['hot'],
             'status' => $s['ended'] ? 'Ended' : match ($s['status']) {
                 'booked', 'hold' => 'Booked', 'blocked' => 'Unavailable', default => 'Available',
             },

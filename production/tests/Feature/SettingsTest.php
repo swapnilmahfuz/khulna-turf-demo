@@ -53,6 +53,6 @@ class SettingsTest extends TestCase
         $this->actingAs($this->owner());
         $this->get('/dashboard')->assertOk()->assertSee('Today (Asia/Dhaka)')->assertSee('class="tabs"', false)->assertSee('class="side"', false);
         $this->get('/settings')->assertOk()->assertSee('Void PIN')->assertSee('No PIN is set yet.');
-        $this->get('/prices')->assertOk()->assertSee('Weekday ৳');
+        $this->get('/prices')->assertOk()->assertSee('Mon ৳', false);
     }
 }

@@ -7,8 +7,8 @@
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
   $card = function ($x, $i) {
-      $c = strtolower($x['status']); $prime = $x['slot_no'] >= 13 && $c !== 'ended';
-      return '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">PRIME</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
+      $c = strtolower($x['status']); $prime = ! empty($x['hot']) && $c !== 'ended';
+      return '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
   };
   $dt = \Carbon\CarbonImmutable::parse($date);
   $tickerParts = [$nextFree ? 'NEXT FREE SLOT TODAY '.$nextFree['start'].' – '.$nextFree['end'] : 'NO FREE SLOTS LEFT TODAY · TRY TOMORROW', count($todayFree).' OF 16 SLOTS FREE TODAY', $latest ? 'LATEST: '.mb_strtoupper($latest['title']) : 'FLOODLIT PITCH · OPEN 24 HOURS', 'CALL OR VISIT THE TURF TO BOOK'];
