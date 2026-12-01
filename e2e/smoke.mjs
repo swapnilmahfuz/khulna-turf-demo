@@ -366,6 +366,9 @@ const rmCtx=await browser.newContext({viewport:{width:1280,height:900},reducedMo
 assert.equal(await rm.locator('.pub-ball').evaluate(e=>getComputedStyle(e).animationName),'none');assert.equal(await rm.locator('.pub-ticker .track').evaluate(e=>getComputedStyle(e).animationName),'none');
 const mo=await browser.newContext({viewport:{width:1280,height:900}});const mp=await mo.newPage();await mp.goto(BASE+'#/public');
 assert.notEqual(await mp.locator('.pub-ball').evaluate(e=>getComputedStyle(e).animationName),'none'); // and everyone else gets the dynamic touch
+assert.equal(await mp.locator('.pub-ball').evaluate(e=>getComputedStyle(e).animationName),'pubDrop'); // the ball drops onto the pitch and bounces
+assert.equal(await mp.locator('.pub-ball polygon').count(),6); // a real football pattern: centre pentagon + 5 around it
+assert.equal(await mp.locator('.pub-ball-shadow').evaluate(e=>getComputedStyle(e).animationName),'pubShadow');
 // the workspace shows the logo too
 const wk=await newPage(START);await wk.goto(BASE);assert.equal(await wk.locator('aside .brandlogo').evaluate(i=>i.complete&&i.naturalWidth>0),true);
 
