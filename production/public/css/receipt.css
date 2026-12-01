@@ -1,0 +1,8 @@
+body{margin:0;background:#f2f2f2;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#000}
+.bar{padding:10px;display:flex;gap:12px;align-items:center}.bar button{padding:8px 16px;font:inherit}
+.r{width:80mm;max-width:100%;margin:0 auto 20px;background:#fff;padding:6mm 5mm}
+.r h1{font-size:18px;text-align:center;margin:0 0 4px;letter-spacing:.06em}
+.r table{width:100%;border-collapse:collapse}.r td{padding:2px 0}.r td.n{text-align:right}
+.r hr{border:0;border-top:1px dashed #000;margin:8px 0}.c{text-align:center}.small{font-size:11px}
+.qr{width:38mm;height:38mm}
+@media print{body{background:#fff}.noprint{display:none}.r{width:80mm;margin:0;padding:2mm}@page{size:80mm auto;margin:0}}

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\PermissionService;
+use App\Services\Sms\LogSmsGateway;
+use App\Services\Sms\SmsGateway;
 use App\Support\BusinessClock;
 use App\Support\Capabilities;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,6 +20,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(BusinessClock::class);
         $this->app->singleton(PermissionService::class);
+        $this->app->bind(SmsGateway::class, fn () => match (config('sms.driver')) {
+            'log' => new LogSmsGateway,
+            default => throw new \RuntimeException('Unknown SMS driver: '.config('sms.driver')),
+        });
     }
 
     public function boot(): void
@@ -26,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (Capabilities::keys() as $key) {
             Gate::define($key, fn (?User $user) => app(PermissionService::class)->can($user, $key));
         }
+
+        // the public QR page: 30 per minute per address (docs/04 §6)
+        RateLimiter::for('verify', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
 
         // login: 5 tries per minute per login name + address (docs/04 §6)
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(mb_strtolower((string) $request->input('login')).'|'.$request->ip()));

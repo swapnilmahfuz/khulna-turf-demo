@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * One contender in a race test: boots the app in its own PHP process, waits for a common start time, runs ONE action
+ * against the real database and prints one JSON line. Used only by tests/Concurrency (never part of the app).
+ *
+ *   php tests/Support/race.php <action> '<json parameters>'
+ */
+
+use App\Exceptions\BookingException;
+use App\Models\User;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\HoldService;
+use Illuminate\Contracts\Console\Kernel;
+
+require __DIR__.'/../../vendor/autoload.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+[, $action, $json] = $argv + [null, null, '{}'];
+$p = json_decode($json, true);
+
+// boot first, then wait: every contender is ready and they all start in the same instant
+while (microtime(true) < ($p['start_at'] ?? 0)) {
+    usleep(100);
+}
+
+try {
+    $user = User::findOrFail($p['user_id']);
+    $result = match ($action) {
+        'hold' => ['hold' => app(HoldService::class)->create($user, $p['date'], $p['slot'])],
+        'confirm' => ['booking' => app(BookingService::class)->confirm($user, $p['input'])->only(['id', 'code', 'paid_total', 'total'])],
+        'pay' => ['booking' => app(BookingService::class)->collectPayment($user, $p['code'], $p['input'])->only(['id', 'paid_total', 'total'])],
+        'void' => ['booking' => app(BookingService::class)->void($user, $p['code'], 'race', $p['pin'], $p['refund'] ?? null)->only(['id', 'status'])],
+        'entry' => ['booking' => app(BookingService::class)->authorizeEntry($user, $p['code'])->only(['id'])],
+        default => throw new InvalidArgumentException("unknown action {$action}"),
+    };
+    echo json_encode(['ok' => true] + $result), PHP_EOL;
+} catch (BookingException $e) {
+    echo json_encode(['ok' => false, 'code' => $e->errorCode]), PHP_EOL;
+} catch (Throwable $e) {
+    echo json_encode(['ok' => false, 'code' => 'ERROR', 'message' => get_class($e).': '.$e->getMessage()]), PHP_EOL;
+}

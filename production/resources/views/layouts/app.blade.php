@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'Khulna Turf')</title>
 <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
@@ -13,6 +14,8 @@
     <a class="brand" href="{{ route('dashboard') }}">KHULNA TURF<small>CLUB MANAGEMENT</small></a>
     <nav>
       <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Dashboard</a>
+      @can('booking.view')<a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar','bookings.*') ? 'on' : '' }}">Bookings</a>@endcan
+      @can('qr.verify')<a href="{{ route('verify.form') }}" class="{{ request()->routeIs('verify.*') ? 'on' : '' }}">Verify QR</a>@endcan
       @can('prices.edit')<a href="{{ route('prices') }}" class="{{ request()->routeIs('prices') ? 'on' : '' }}">Prices</a>@endcan
       @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
     </nav>
@@ -27,7 +30,8 @@
   </main>
   <nav class="tabs" aria-label="Main">
     <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Home</a>
-    @can('prices.edit')<a href="{{ route('prices') }}" class="{{ request()->routeIs('prices') ? 'on' : '' }}">Prices</a>@endcan
+    @can('booking.view')<a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar','bookings.*') ? 'on' : '' }}">Book</a>@endcan
+    @can('qr.verify')<a href="{{ route('verify.form') }}" class="{{ request()->routeIs('verify.*') ? 'on' : '' }}">Verify</a>@endcan
     @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
     <form method="post" action="{{ route('logout') }}" class="tabout">@csrf<button class="link">Log out</button></form>
   </nav>
@@ -35,5 +39,6 @@
 @else
 <main class="auth">@yield('content')</main>
 @endauth
+@stack('scripts')
 </body>
 </html>

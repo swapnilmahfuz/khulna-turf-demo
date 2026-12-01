@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Services\Booking;
+
+use App\Models\Turf;
+use App\Services\PriceService;
+use App\Support\BusinessClock;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+
+/** What each of the 16 slots of a date looks like right now (the calendar and /api/slots). */
+class SlotService
+{
+    public function __construct(private BusinessClock $clock, private PriceService $prices) {}
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public function forDate(string $date, ?int $viewerId = null, ?CarbonInterface $now = null): array
+    {
+        $now ??= $this->clock->now();
+        $turf = Turf::main();
+        $occ = DB::table('slot_occupancies')->where('turf_id', $turf->id)->where('slot_date', $date)->get()->keyBy('slot_no');
+        $bookings = DB::table('bookings')->whereIn('id', $occ->pluck('booking_id')->filter())->get()->keyBy('id');
+        $holdOwners = DB::table('slot_holds')->whereIn('id', $occ->pluck('slot_hold_id')->filter())->get()->keyBy('id');
+        $out = [];
+        for ($n = 1; $n <= 16; $n++) {
+            $label = $this->clock->slotLabels($n);
+            $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'next_day' => false,
+                'price' => $this->prices->forDate($turf->id, $date, $n), 'status' => 'available', 'hold' => null, 'booking' => null,
+                'ended' => $this->clock->isEnded($date, $n, $now)];
+            $o = $occ->get($n);
+            if ($o !== null) {
+                if ($o->kind === 'booking') {
+                    $b = $bookings->get($o->booking_id);
+                    $row['status'] = 'booked';
+                    $row['booking'] = ['code' => $b->code, 'due' => $b->status === 'voided' ? 0 : max(0, $b->total - ($b->paid_total - $b->refunded_total))];
+                } elseif ($o->kind === 'block') {
+                    $row['status'] = 'blocked';
+                } elseif ($o->kind === 'hold' && $o->expires_at > $now->format('Y-m-d H:i:s')) {
+                    $h = $holdOwners->get($o->slot_hold_id);
+                    $mine = $h !== null && $viewerId !== null && (int) $h->user_id === $viewerId;
+                    $row['status'] = 'hold';
+                    $row['hold'] = ['mine' => $mine, 'expires_in' => max(0, (int) $now->diffInSeconds($o->expires_at, false))];
+                }
+            }
+            // an ended slot that nobody booked is simply "ended"; a booked slot keeps showing as booked (its booking stays in the register)
+            if ($row['ended'] && $row['status'] !== 'booked') {
+                $row['status'] = 'ended';
+            }
+            $out[] = $row;
+        }
+
+        return $out;
+    }
+
+    /** @return array{booked:int,available:int,hold:int,blocked:int,ended:int,total:int} */
+    public function summary(array $slots): array
+    {
+        $c = ['booked' => 0, 'available' => 0, 'hold' => 0, 'blocked' => 0, 'ended' => 0, 'total' => count($slots)];
+        foreach ($slots as $s) {
+            $c[$s['status']]++;
+        }
+
+        return $c;
+    }
+}
