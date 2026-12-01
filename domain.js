@@ -363,3 +363,18 @@ export function publicContact(state){
 export function nextFreeSlots(state,now=Date.now(),n=3){
   return publicSlots(state,calendarDate(now),now).filter(x=>x.status==='Available').slice(0,n);
 }
+
+/**
+ * Slot counts for one date, classified exactly like the cards on the Bookings page
+ * (a booked slot counts as Booked even after it has ended; then Blocked, Ended, On Hold, Available).
+ */
+export function daySummary(state,date,now=Date.now()){
+  const c={booked:0,blocked:0,ended:0,onHold:0,available:0};
+  for(const s of slots){
+    const booked=state.bookings.some(b=>isActive(b)&&b.date===date&&b.slot===s.id);
+    const blocked=(state.blocked||[]).includes(date+':'+s.id);
+    const held=(state.holds||[]).some(h=>h.date===date&&h.slot===s.id&&h.until>now);
+    if(booked)c.booked++;else if(blocked)c.blocked++;else if(isEnded(date,s.id,now))c.ended++;else if(held)c.onHold++;else c.available++;
+  }
+  return {total:slots.length,...c};
+}

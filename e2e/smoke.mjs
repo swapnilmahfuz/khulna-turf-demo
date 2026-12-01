@@ -251,6 +251,16 @@ assert.equal(await lstat('Today’s collection'),'৳300'); // 23:00 on 1 Dec (�
 assert.match(await late.locator('.stats .stat').first().innerText(),/12 am to 12 am/);
 assert.equal(await lstat('Turf bookings'),'01'); // only the booking dated 2 Dec
 assert.equal(await lstat('Today’s sales value'),'৳1,800');
+// Dashboard: a match whose slot has ended disappears from "Today at the turf"; the counts still tell the truth
+assert.equal(await late.locator('.day-panel .match').count(),1);assert.match(await late.locator('.day-panel').innerText(),/TB/);assert.match(await late.locator('.day-panel .badge').innerText(),/1 coming up/);
+await late.evaluate(()=>{const s=JSON.parse(localStorage.getItem('khulna-turf-v2'));s.bookings.push({...s.bookings.find(b=>b.id==='B'),id:'C',name:'EndedGuy',slot:0});localStorage.setItem('khulna-turf-v2',JSON.stringify(s));});
+await late.reload();await late.locator('nav [data-tab="Overview"]').click();
+assert.equal(await late.locator('.day-panel .match').count(),1);assert.doesNotMatch(await late.locator('.day-panel').innerText(),/EndedGuy/,'an ended slot is not shown');assert.match(await late.locator('.day-panel .badge').innerText(),/1 coming up/);
+assert.equal(await lstat('Turf bookings'),'02');assert.match(await late.locator('.stats .stat:has(span:text-is("Turf bookings"))').innerText(),/13 slots still available today/);
+// Bookings page: number of slots booked and available, with text
+await late.locator('nav [data-tab="Bookings"]').click();
+assert.equal(await late.locator('.day-count .dc.booked b').innerText(),'2');assert.equal(await late.locator('.day-count .dc.free b').innerText(),'13');
+assert.match(await late.locator('.day-count').innerText(),/Slots booked/);assert.match(await late.locator('.day-count').innerText(),/Slots available/);assert.match(await late.locator('.day-count p').innerText(),/2026-12-02: 2 booked · 13 available · 1 ended \(of 16 slots\)/);
 
 // Data saved under the old 06:00–06:00 rule is migrated once: old slot 0 (06:00) → index 4; old slot 12 (00:00 next day) → next date, index 0
 const mg=await newPage(START);

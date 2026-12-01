@@ -24,7 +24,7 @@ Text label always shown (not colour alone). Status text ≥ 12 px. Phone: 2 card
 
 | # | Screen | Key elements |
 |---|---|---|
-| 1 | Dashboard | Today's date; **Today's collection first (money actually received today, 00:00–24:00, R19)**; slots booked/free; booking sales vs collected today; due outstanding; retail today; cash expected; next 3 matches |
+| 1 | Dashboard | Today's date; **Today's collection first (money actually received today, 00:00–24:00, R19)**; slots booked/free ("free" = still available now, ended slots are not counted); booking sales vs collected today; due outstanding; retail today; cash expected; next 3 matches (**only matches that have not ended; an ended slot disappears from the dashboard, R29**) |
 | 2 | Booking Calendar | Date picker with ‹ › day buttons, "Today" button, slot grid, legend |
 | 3 | New Booking | Hold countdown bar, mobile (numeric keypad), name, discount (৳/% toggle), payment, method chips, reference, live Total/Paid/Due, Confirm |
 | 4 | Booking Details | Status, customer, snapshot, payment history, actions: Collect, Refund, Entry, Receipt, Void |
