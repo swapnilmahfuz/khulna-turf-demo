@@ -31,7 +31,6 @@ export function createPanelServer({runtime,panelDir,token=crypto.randomBytes(24)
     'POST /api/scan':async()=>runtime.scan(),
     'POST /api/camera':async b=>runtime.setCamera(b),
     'POST /api/key':async b=>runtime.setKey(b.key),
-    'POST /api/speed':async b=>runtime.setSpeed(b.mbps),
     'POST /api/check':async()=>runtime.check(),
     'POST /api/start':async()=>runtime.start(),
     'POST /api/stop':async()=>runtime.stop(),

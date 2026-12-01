@@ -45,7 +45,7 @@ export function buildPlan(probe,cfg){
   const cap=bitrateCapKbps(cfg.uploadMbps,cfg.audioBitrateKbps);
   const isH264=v.codec==='h264';
   let mode=cfg.mode;
-  if(mode==='auto')mode=isH264?'copy':'transcode';
+  if(mode==='auto')mode=isH264&&!(v.bitrateKbps&&v.bitrateKbps>cap)?'copy':'transcode'; // a camera picture bigger than the internet allows is converted, not copied
   if(mode==='copy'&&!isH264)throw new Error(`The camera sends ${v.codec.toUpperCase()}, which YouTube cannot take as it is. Set MODE=auto (or transcode) in the .env file.`);
   if(isH264&&mode==='transcode'&&cfg.mode==='auto')notes.push('auto');
   const srcFps=Math.max(1,Math.round(v.fps||25));
@@ -63,8 +63,8 @@ export function buildPlan(probe,cfg){
     height=Math.min(height,cfg.maxHeight);height=evenDown(height);
     const scale=v.height&&height<v.height;
     const want=cfg.videoBitrateKbps||recommendedBitrateKbps(height,fps);
-    const kbps=Math.min(want,cap);
-    if(kbps<want)warnings.push(`Video bitrate lowered from ${want} to ${kbps} kbps to stay within ${Math.round(UPLOAD_SHARE*100)}% of your ${cfg.uploadMbps} Mbps upload.`);
+    const kbps=Math.max(500,Math.floor(Math.min(want,cap)*(cfg.qualityFactor||1)));
+    if(kbps<want&&!cfg.qualityFactor)warnings.push(`Video bitrate lowered from ${want} to ${kbps} kbps to stay within ${Math.round(UPLOAD_SHARE*100)}% of your ${cfg.uploadMbps} Mbps upload.`);
     plan.targetBitrateKbps=kbps;plan.targetHeight=height;plan.targetFps=fps;plan.scale=scale;plan.capFps=fps<srcFps;plan.gop=fps*2;
     plan.encoder=cfg.encoder;
   }
@@ -73,6 +73,15 @@ export function buildPlan(probe,cfg){
   else if(a.codec==='aac'&&(a.sampleRate===44100||a.sampleRate===48000))plan.audio={mode:'copy'};
   else plan.audio={mode:'aac'};
   return plan;
+}
+
+/** Picture quality steps used when the internet is too slow: 0 = best. Each step is tried by the agent on its own. */
+export const QUALITY_STEPS=[1,0.7,0.5,0.35,0.25];
+/** The settings for one quality step (step 0 = the settings as they are). Steps above 0 always convert the picture. */
+export function configForQuality(cfg,level){
+  if(!level)return cfg;
+  return {...cfg,mode:'transcode',videoBitrateKbps:null,qualityFactor:QUALITY_STEPS[level],
+    maxHeight:level>=3?Math.min(cfg.maxHeight,720):cfg.maxHeight,maxFps:level>=2?Math.min(cfg.maxFps,30):cfg.maxFps};
 }
 
 const timeoutOpt=major=>(Number.isFinite(major)&&major<5)?'-stimeout':'-timeout';

@@ -46,13 +46,13 @@ try{
   await p.screenshot({path:shot('stream-2-picture.png')});
   await p.getByRole('button',{name:/হ্যাঁ, এটাই/}).click();
 
-  // Step 3: YouTube key + speed
+  // Step 3: YouTube key (no internet-speed question: the software adapts by itself)
   await p.getByRole('heading',{name:/ধাপ ৩/}).waitFor();
   await p.locator('#key').fill('bad');
   await p.getByRole('button',{name:/^সেভ করো/}).click();
   await p.getByText('কী-টা ঠিক মনে হচ্ছে না').waitFor();
   await p.locator('#key').fill('abcd-efgh-ijkl-mnop');
-  await p.getByRole('button',{name:'30',exact:true}).click();
+  assert.equal(await p.getByText(/আপলোড স্পিড/).count(),0,'no speed question for the client');
   await p.screenshot({path:shot('stream-3-key.png')});
   await p.getByRole('button',{name:/^সেভ করো/}).click();
 

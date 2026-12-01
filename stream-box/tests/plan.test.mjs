@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadConfig} from '../src/config.mjs';
-import {parseProbe,buildPlan,buildArgs,bitrateCapKbps,recommendedBitrateKbps,describeCommand,ProgressParser,backoffSeconds,BACKOFF_SECONDS} from '../src/plan.mjs';
+import {parseProbe,configForQuality,buildPlan,buildArgs,bitrateCapKbps,recommendedBitrateKbps,describeCommand,ProgressParser,backoffSeconds,BACKOFF_SECONDS} from '../src/plan.mjs';
 import {secretsOf} from '../src/mask.mjs';
 
 const base={CAMERA_URL:'rtsp://admin:S3cr3t!pw@192.168.1.64:554/H.264',YOUTUBE_STREAM_KEY:'abcd-efgh-ijkl-mnop-qrst'};
@@ -29,11 +29,21 @@ test('H.264 camera in auto mode: the picture is sent as it is (copy), AAC audio 
   assert.deepEqual(a.slice(a.indexOf('-rtsp_transport'),a.indexOf('-rtsp_transport')+4),['-rtsp_transport','tcp','-timeout','15000000']);
   assert.ok(a.includes('-progress')&&a.includes('pipe:1'));assert.ok(!a.includes('libx264'));
 });
-test('copy mode warns when the camera bitrate is above what the internet allows',()=>{
-  const slow=cfg({UPLOAD_MBPS:'5'});
-  const plan=buildPlan(P({bit_rate:'8000000'}),slow);
-  assert.equal(plan.mode,'copy');assert.ok(plan.warnings.some(w=>/8000 kbps.*2122/.test(w)));
+test('forced copy mode warns when the camera bitrate is above what the internet allows; auto mode converts instead',()=>{
+  const forced=buildPlan(P({bit_rate:'8000000'}),cfg({UPLOAD_MBPS:'5',MODE:'copy'}));
+  assert.equal(forced.mode,'copy');assert.ok(forced.warnings.some(w=>/8000 kbps.*2122/.test(w)));
+  const auto=buildPlan(P({bit_rate:'8000000'}),cfg({UPLOAD_MBPS:'5'}));
+  assert.equal(auto.mode,'transcode');assert.ok(auto.targetBitrateKbps<=2122);
   assert.deepEqual(buildPlan(P({bit_rate:'4096000'}),cfg()).warnings,[]); // fine at 20 Mbps
+  assert.equal(buildPlan(P({bit_rate:'4096000'}),cfg()).mode,'copy');
+});
+test('quality steps: step 0 is unchanged; lower steps convert and send less, and the smallest step goes to 720p 30 fps',()=>{
+  const c=cfg();assert.equal(configForQuality(c,0),c);
+  const kb=l=>buildPlan(P({}),configForQuality(c,l)).targetBitrateKbps;
+  assert.equal(buildPlan(P({}),configForQuality(c,1)).mode,'transcode');
+  assert.ok(kb(1)>kb(2)&&kb(2)>kb(3)&&kb(3)>kb(4)&&kb(4)>=500,[1,2,3,4].map(kb).join());
+  const p4=buildPlan(P({}),configForQuality(c,4));assert.equal(p4.targetHeight,720);
+  assert.equal(configForQuality(cfg({MODE:'copy'}),2).mode,'transcode'); // (the agent never asks for this when MODE=copy)
 });
 test('H.265 camera (or MODE=transcode): re-encode to H.264, 1080p at 6 Mbps, keyframe every 2 seconds',()=>{
   const plan=buildPlan(P({codec_name:'hevc',height:1080,width:1920}),cfg());

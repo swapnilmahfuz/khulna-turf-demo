@@ -19,10 +19,11 @@ function testJpeg(){
 
 /** A fake agent: same shape as the real one, no ffmpeg. */
 export function fakeAgent(){
-  const s={state:'stopped',desired:false,calls:[]};
+  const s={state:'stopped',desired:false,calls:[],reduced:false};
   return {
     calls:s.calls,
-    status:()=>({state:s.state,feed_running:s.state==='live',desired:s.desired,since:new Date().toISOString(),uptime_s:s.state==='live'?125:0,restarts:0,sessions:1,bitrate_kbps:5200,speed:'1.0x',frame:0,mode:'copy',degraded:false,last_error:s.error||null,plan:{video:{width:1920,height:1080,fps:25}}}),
+    status:()=>({state:s.state,feed_running:s.state==='live',desired:s.desired,since:new Date().toISOString(),uptime_s:s.state==='live'?125:0,restarts:0,sessions:1,bitrate_kbps:5200,speed:'1.0x',frame:0,mode:'copy',degraded:false,last_error:s.error||null,plan:{video:{width:1920,height:1080,fps:25}},quality:{level:s.reduced?1:0,max:4,reduced:s.reduced}}),
+    setReduced(v){s.reduced=!!v;},
     setDesired(on){s.calls.push(on);s.desired=!!on;s.state=on?'live':'stopped';},
     fail(msg){s.error=msg;s.state='waiting';},
     async shutdown(){s.desired=false;s.state='stopped';}

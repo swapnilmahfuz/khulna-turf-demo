@@ -82,7 +82,7 @@ test('panel server: token, Host and Origin checks; only listed files are served'
   const html=await (await fetch(fx.base+'/')).text();assert.ok(!html.includes(fx.token));
 });
 test('panel server listens on 127.0.0.1 only (not on the LAN)',async()=>{fx=await startFixture();assert.equal(fx.server.address().address,'127.0.0.1');});
-test('setup flow: scan → camera (wrong then right password) → key → speed → test → start/stop; secrets never leave the PC',async()=>{
+test('setup flow: scan → camera (wrong then right password) → key → test → start/stop; secrets never leave the PC',async()=>{
   fx=await startFixture();
   let s=await (await call(fx,'/api/state')).json();
   assert.equal(s.ready,false);assert.equal(s.camera.set,false);assert.equal(s.key.set,false);assert.equal(s.ffmpeg.ok,true);
@@ -100,11 +100,10 @@ test('setup flow: scan → camera (wrong then right password) → key → speed 
   // key
   assert.equal((await (await call(fx,'/api/key',{method:'POST',body:{key:'short'}})).json()).ok,false);
   assert.equal((await (await call(fx,'/api/key',{method:'POST',body:{key:' abcd-efgh-ijkl-mnop-qrst '}})).json()).ok,true);
-  assert.equal((await (await call(fx,'/api/speed',{method:'POST',body:{mbps:5000}})).json()).ok,false);
-  assert.equal((await (await call(fx,'/api/speed',{method:'POST',body:{mbps:30}})).json()).ok,true);
-  const env=fs.readFileSync(fx.envFile,'utf8');assert.ok(env.includes('YOUTUBE_STREAM_KEY=abcd-efgh-ijkl-mnop-qrst')&&env.includes('UPLOAD_MBPS=30'));assert.ok(env.includes('#AUTO_START=true'),'keeps the template lines, switched off');assert.ok(!/^YOUTUBE_STREAM_KEY=xxxx/m.test(env)&&!/^CAMERA_URL=.*CAMERA_PASSWORD/m.test(env),'sample values are not kept');
+  assert.equal((await call(fx,'/api/speed',{method:'POST',body:{mbps:30}})).status,404,'there is no speed setting any more: the software adapts by itself');
+  const env=fs.readFileSync(fx.envFile,'utf8');assert.ok(env.includes('YOUTUBE_STREAM_KEY=abcd-efgh-ijkl-mnop-qrst')&&!/^UPLOAD_MBPS=/m.test(env));assert.ok(env.includes('#AUTO_START=true'),'keeps the template lines, switched off');assert.ok(!/^YOUTUBE_STREAM_KEY=xxxx/m.test(env)&&!/^CAMERA_URL=.*CAMERA_PASSWORD/m.test(env),'sample values are not kept');
   s=await (await call(fx,'/api/state')).json();
-  assert.equal(s.ready,true);assert.equal(s.camera.host,'192.168.1.64');assert.equal(s.key.tail,'qrst');assert.equal(s.uploadMbps,30);
+  assert.equal(s.ready,true);assert.equal(s.camera.host,'192.168.1.64');assert.equal(s.key.tail,'qrst');
   const everything=JSON.stringify(s)+await (await call(fx,'/api/log')).text();
   assert.ok(!everything.includes(GOOD_PASSWORD)&&!everything.includes('abcd-efgh'),'no secret in what the browser receives');
   // the test page
@@ -116,6 +115,7 @@ test('setup flow: scan → camera (wrong then right password) → key → speed 
   // start / stop
   assert.equal((await (await call(fx,'/api/start',{method:'POST',body:{}})).json()).ok,true);
   s=await (await call(fx,'/api/state')).json();assert.equal(s.stream.live,true);assert.equal(s.stream.picture,'1920x1080 25fps');
+  fx.agent.setReduced(true);s=await (await call(fx,'/api/state')).json();assert.equal(s.stream.reduced,true);
   await call(fx,'/api/stop',{method:'POST',body:{}});
   assert.deepEqual(fx.agent.calls.slice(-2),[true,false]);
 });

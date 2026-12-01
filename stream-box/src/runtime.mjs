@@ -92,7 +92,7 @@ export function createRuntime({root,envFile=path.join(root,'.env'),autoStartFeed
         key:{set:!!config.streamKey,tail:config.streamKey?config.streamKey.slice(-4):null},
         uploadMbps:config.uploadMbps,
         ready:res.ok&&ver.ok,
-        stream:s?{state:s.state,desired:s.desired,live:s.feed_running,uptimeS:s.uptime_s,restarts:s.restarts,bitrateKbps:s.bitrate_kbps,mode:s.mode,
+        stream:s?{state:s.state,desired:s.desired,live:s.feed_running,reduced:!!s.quality?.reduced,uptimeS:s.uptime_s,restarts:s.restarts,bitrateKbps:s.bitrate_kbps,mode:s.mode,
           problem:s.last_error&&s.state!=='live'?explainError(s.last_error):null,
           picture:s.plan?`${s.plan.video.width}x${s.plan.video.height} ${Math.round(s.plan.video.fps)}fps`:null}:null,
         autostart:autostart?{supported:autostart.supported,on:autostart.isOn()}:{supported:false,on:false},
@@ -124,14 +124,6 @@ export function createRuntime({root,envFile=path.join(root,'.env'),autoStartFeed
       updateEnvFile(envFile,{YOUTUBE_STREAM_KEY:k},{templateFile});
       await rt.reload();
       return {ok:true,tail:k.slice(-4)};
-    },
-
-    async setSpeed(mbps){
-      const n=Number(mbps);
-      if(!Number.isFinite(n)||n<2||n>1000)return {ok:false,error:'bad_speed'};
-      updateEnvFile(envFile,{UPLOAD_MBPS:Math.round(n)},{templateFile});
-      await rt.reload();
-      return {ok:true,uploadMbps:Math.round(n)};
     },
 
     /** The test page. Each line is {id, ok, bn, en, explain?}. Does not go live. */
