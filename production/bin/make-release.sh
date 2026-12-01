@@ -15,7 +15,9 @@ git -C "$HERE" archive --format=tar HEAD . | tar -x -C "$APP"
 rm -rf "$APP/tests" "$APP/phpunit.xml" "$APP/bin" "$APP/.env" "$APP/.env.production"
 
 # 2. production packages only
-(cd "$APP" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist >/dev/null)
+(cd "$APP" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist -q 2>/dev/null)
+
+find "$APP/vendor" -name .git -type d -prune -exec rm -rf {} + 2>/dev/null || true   # (packages installed from source carry their history)
 
 # 3. empty writable folders the app needs
 mkdir -p "$APP"/storage/{app/private,app/public,framework/cache/data,framework/sessions,framework/views,logs} "$APP/bootstrap/cache"

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -73,11 +75,11 @@ class Preflight
         Cache::forever(self::HEARTBEAT, now()->timestamp);
     }
 
-    public function lastCron(): ?\Carbon\CarbonInterface
+    public function lastCron(): ?CarbonInterface
     {
         $t = Cache::get(self::HEARTBEAT);
 
-        return $t === null ? null : \Illuminate\Support\Carbon::createFromTimestamp((int) $t);
+        return $t === null ? null : Carbon::createFromTimestamp((int) $t);
     }
 
     private function ago(int $s): string

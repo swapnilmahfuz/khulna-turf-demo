@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Contracts\Console\Kernel;
 use PDO;
 use PDOException;
 
@@ -15,7 +16,7 @@ class Installer
 {
     public const MIN_PHP = '8.3.0';
 
-    public const EXTENSIONS = ['pdo_mysql', 'mbstring', 'openssl', 'tokenizer', 'xml', 'ctype', 'json', 'fileinfo', 'bcmath'];
+    public const EXTENSIONS = ['pdo_mysql', 'mbstring', 'openssl', 'tokenizer', 'xml', 'ctype', 'json', 'fileinfo'];
 
     public function __construct(private string $base, private ?string $envPath = null, private ?string $lockPath = null)
     {
@@ -90,7 +91,7 @@ class Installer
     private function plainDbError(string $m): string
     {
         return match (true) {
-            str_contains($m, 'Access denied') => 'wrong database user or password, or the user is not added to this database.',
+            str_contains($m, 'Access denied') => 'wrong database name, user or password, or the user is not added to this database.',
             str_contains($m, 'Unknown database') => 'this database name does not exist.',
             str_contains($m, 'getaddrinfo') || str_contains($m, 'Connection refused') => 'wrong host. On cPanel it is usually localhost.',
             default => mb_substr($m, 0, 160),
@@ -154,7 +155,7 @@ class Installer
 
     private function quote(string $v): string
     {
-        return preg_match('/^[A-Za-z0-9_.:\/@+\-]*$/', $v) ? $v : '"'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $v).'"';
+        return preg_match('/^[A-Za-z0-9_.:\/@+=\-]*$/', $v) ? $v : '"'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $v).'"';
     }
 
     /**
@@ -188,6 +189,7 @@ class Installer
             $this->bootAndMigrate($text);
         } catch (\Throwable $e) {
             @unlink($this->envPath); // nothing half-installed: the Owner can fix the problem and press Install again
+
             return ['ok' => false, 'errors' => ['_' => 'The database setup stopped: '.mb_substr($e->getMessage(), 0, 300)]];
         }
         file_put_contents($this->lockPath, date('c')."\n");
@@ -235,7 +237,7 @@ class Installer
         chdir($this->base);
         require_once $this->base.'/vendor/autoload.php';
         $app = require $this->base.'/bootstrap/app.php';
-        $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
+        $kernel = $app->make(Kernel::class);
         $kernel->bootstrap();
         foreach ($commands as $cmd => $args) {
             $code = $kernel->call($cmd, $args);

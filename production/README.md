@@ -29,6 +29,11 @@ Phases 3 (foundation) and 4 (booking engine). Spec: `../docs/`. Rules that must 
 - Stream Box API (`/api/device/commands`, `/api/device/heartbeat`, bearer token, no session), Live control (devices, Connect YouTube, latest broadcasts), `streams:tick` every minute (one Unlisted broadcast per slot, ended and made Private at the slot end), the customer's `/watch` page (Watch ID + password, lock after 5 wrong tries), public live from free-slot broadcasts only (R35).
 - Needs `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env` (setup steps: docs/12 section 10). The real YouTube calls are only tested with a fake here; the Owner's real channel test is still to do.
 
+## Phase 8: install on cPanel
+- `bin/make-release.sh vX.Y.Z` builds the release zip (also run by GitHub Actions on a `prod-v*` tag); `bin/check-release.sh` checks it.
+- `public/install.php` is the one-page installer (key, hosting check, database, Owner, `.env`, migrations, lock) and the update page. Guide: `docs/14-DEPLOY-GUIDE.md`.
+- Owner **Health** page and `php artisan app:preflight` (cron heartbeat, database, debug off, https, SMS queue).
+
 ## Run it on your computer
 ```
 cd production
@@ -41,4 +46,4 @@ php artisan serve
 Needs PHP 8.3+ (8.4 on the host) and MariaDB 10.6+/11.4 or MySQL 8. Tests need a real MariaDB/MySQL (not SQLite): create a database `khulna_turf_test` and run `php vendor/bin/phpunit` (DB settings can be overridden with `DB_*` environment variables).
 
 ## Not built yet
-SMS provider (7), the one-page installer and release zip (8).
+SMS provider, 80 mm printer tuning and daily backups (Phase 7).

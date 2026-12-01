@@ -114,3 +114,16 @@ jobs:
         run: node e2e/production-booking.mjs
         env:
           BASE_URL: http://127.0.0.1:8000
+  release-zip:
+    name: Release zip builds and is clean
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql
+          coverage: none
+          tools: composer:v2
+      - run: mkdir -p /tmp/out && production/bin/make-release.sh v0.0.0-ci /tmp/out
+      - run: bash production/bin/check-release.sh /tmp/out/khulna-turf-v0.0.0-ci.zip
