@@ -48,10 +48,13 @@ try {
     if (-not $haveFf) { if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { $haveFf = $true } }
     if (-not $haveFf) {
         Say 'Step 2 of 2: downloading ffmpeg (about 200 MB - this can take a few minutes, please wait)...'
-        $sums = (Invoke-WebRequest -UseBasicParsing -Uri $ffSumsUrl).Content
-        $line = ($sums -split "`n" | Where-Object { $_ -match 'ffmpeg-master-latest-win64-gpl\.zip\s*$' } | Select-Object -First 1)
-        if (-not $line) { throw 'Could not find the ffmpeg fingerprint. Try again later.' }
+        # Save the fingerprint list to a file and read it as text (GitHub sends it as raw bytes, so .Content is not text on Windows PowerShell 5)
+        $sumsFile = Join-Path $tmp 'checksums.sha256'
+        Invoke-WebRequest -UseBasicParsing -Uri $ffSumsUrl -OutFile $sumsFile
+        $line = Get-Content -Path $sumsFile | Where-Object { $_ -match 'ffmpeg-master-latest-win64-gpl\.zip\s*$' } | Select-Object -First 1
+        if (-not $line) { throw 'Could not find the ffmpeg fingerprint in the list. Try again later.' }
         $expected = ($line.Trim() -split '\s+')[0]
+        if ($expected -notmatch '^[0-9a-fA-F]{64}$') { throw 'The ffmpeg fingerprint looks wrong. Try again later.' }
         $zip = Join-Path $tmp 'ffmpeg.zip'
         Get-Verified $ffUrl $zip $expected
         Expand-Archive -Path $zip -DestinationPath $tmp -Force
