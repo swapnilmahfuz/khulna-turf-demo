@@ -159,9 +159,14 @@ try{
 
   // ---- Phase 6: news, maintenance, staff, scoreboard, the public site ----
   await p.goto(BASE+'/settings');await p.fill('#contact_phone','01711000000');await p.getByRole('button',{name:'Save settings'}).click();await p.getByText('Settings saved.').waitFor();
-  await p.goto(BASE+'/admin/news');
+  await p.goto(BASE+'/admin/feed');
   await p.fill('#title','New floodlights');await p.fill('#body','Brighter, even light across the whole pitch.');await p.getByRole('button',{name:'Publish'}).click();
   await p.getByText('The post was published.').waitFor();
+  // a story (one picture, gone after 24 hours) and a kept news post with a picture
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
+  await p.setInputFiles('#story_picture',{name:'story.png',mimeType:'image/png',buffer:png});await p.getByRole('button',{name:'Post story'}).click();await p.getByText('The story is live for 24 hours').waitFor();
+  await p.fill('#title','Kept for good');await p.fill('#body','This one stays.');await p.setInputFiles('#picture',{name:'n.png',mimeType:'image/png',buffer:png});await p.check('input[name=keep] >> nth=0');await p.getByRole('button',{name:'Publish'}).click();
+  await p.getByText('The post was published.').waitFor();await p.getByText('Kept',{exact:true}).first().waitFor();
   await p.goto(BASE+'/maintenance');
   const mdate=new Date(Date.now()+9*864e5).toISOString().slice(0,10);
   await p.fill('#date',mdate);await p.fill('#reason','Grass care');await p.getByRole('button',{name:'Block the day'}).click();
@@ -193,12 +198,15 @@ try{
   assert.ok(!/Rahim|01711111111|KT-\d{6}/.test(pubText),'the public page shows no customer data');
   await pub.goto(BASE+'/?date='+mdate);
   assert.equal(await pub.locator('.ps.unavailable').count(),16,'a maintenance day shows 16 Unavailable slots');
-  await pub.goto(BASE+'/news');await pub.getByText('New floodlights').waitFor();
+  await pub.goto(BASE+'/feed');await pub.getByText('New floodlights').waitFor();
+  assert.equal(await pub.locator('.pub-story').count(),1,'the story shows on the Feed');
+  await pub.locator('.pub-story').click();await pub.locator('#storyview').waitFor({state:'visible'});await pub.click('#storyclose');await pub.locator('#storyview').waitFor({state:'hidden'});
+  assert.equal(await pub.evaluate(()=>document.querySelector('.news-img')?.naturalWidth>0),true,'an uploaded news picture shows');
   await pub.goto(BASE+'/live');await pub.getByText('Not live right now').waitFor();
   const api=await pub.request.get(BASE+'/api/public/slots?date=2000-01-01');assert.equal(api.status(),422);
   // a phone
   const pm=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(pm);
-  for(const u of ['/','/news','/live']){await pm.goto(BASE+u);assert.ok(await pm.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (public): '+u);}
+  for(const u of ['/','/feed','/live']){await pm.goto(BASE+u);assert.ok(await pm.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (public): '+u);}
   await pm.goto(BASE+'/');await pm.screenshot({path:shot('prod-11-public-phone.png')});
 
   // ---- Phase 10: a customer books and pays online (the FAKE gateway: PAYMENT_DRIVER=fake) ----
@@ -237,7 +245,7 @@ try{
   // Phone width: no sideways scroll on the main pages
   const m=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(m);
   await m.goto(BASE+'/login');await m.fill('#login',LOGIN);await m.fill('#password',PASS);await m.click('button.btn');await m.waitForURL(BASE+'/dashboard');
-  for(const u of ['/calendar','/verify','/bookings/'+code,'/pos','/cash','/reports/daily','/expenses','/staff','/maintenance','/scoreboard','/admin/news','/audit']){await m.goto(BASE+u);assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll: '+u);}
+  for(const u of ['/calendar','/verify','/bookings/'+code,'/pos','/cash','/reports/daily','/expenses','/staff','/maintenance','/scoreboard','/admin/feed','/audit']){await m.goto(BASE+u);assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll: '+u);}
   await m.goto(BASE+'/calendar');await m.screenshot({path:shot('prod-5-phone.png')});
   assert.deepEqual(errors,[]);
   console.log('production booking e2e: OK');

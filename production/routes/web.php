@@ -31,7 +31,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('throttle:public')->group(function () {
     Route::get('/', [PublicController::class, 'slots'])->name('public.slots');
     Route::get('/slots', [PublicController::class, 'slots']);
-    Route::get('/news', [PublicController::class, 'news'])->name('public.news');
+    Route::get('/feed', [PublicController::class, 'news'])->name('public.news');
+    Route::redirect('/news', '/feed', 301);   // the old address
     Route::get('/live', [PublicController::class, 'live'])->name('public.live');
     Route::get('/api/public/slots', [PublicController::class, 'apiSlots'])->name('api.public.slots');
     Route::get('/api/live', [PublicController::class, 'apiLive'])->name('api.live');
@@ -157,7 +158,10 @@ Route::middleware('auth')->group(function () {
     });
 
     // operations (Phase 6)
-    Route::middleware('can:news.manage')->prefix('admin/news')->group(function () {
+    Route::middleware('can:news.manage')->prefix('admin/feed')->group(function () {
+        Route::post('/stories', [NewsAdminController::class, 'storyStore'])->name('admin.feed.story.store');
+        Route::post('/stories/{id}/delete', [NewsAdminController::class, 'storyDestroy'])->whereNumber('id')->name('admin.feed.story.delete');
+        Route::post('/{id}/delete', [NewsAdminController::class, 'destroy'])->whereNumber('id')->name('admin.news.delete');
         Route::get('/', [NewsAdminController::class, 'index'])->name('admin.news');
         Route::post('/', [NewsAdminController::class, 'store'])->name('admin.news.store');
         Route::post('/{id}', [NewsAdminController::class, 'update'])->whereNumber('id')->name('admin.news.update');

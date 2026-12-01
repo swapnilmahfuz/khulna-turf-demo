@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Feed\FeedService;
 use App\Services\Online\OnlineBookingService;
 use App\Services\Public\LiveService;
 use App\Services\Public\NewsService;
@@ -53,7 +54,7 @@ class PublicController extends Controller
 
     public function news(NewsService $news, Settings $settings): View
     {
-        return view('public.news', ['posts' => $news->published(), 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
+        return view('public.news', ['posts' => $news->published(), 'stories' => app(FeedService::class)->activeStories(), 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
     }
 
     public function live(LiveService $live, PublicSlots $public, Settings $settings): View

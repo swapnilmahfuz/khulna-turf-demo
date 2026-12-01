@@ -35,9 +35,9 @@ class PublicSiteTest extends TestCase
 
     public function test_the_three_tabs_open_without_logging_in(): void
     {
-        $this->get('/')->assertOk()->assertSee('Slots')->assertSee('News')->assertSee('Live')->assertSee('Book the')->assertSee('Staff login');
+        $this->get('/')->assertOk()->assertSee('Slots')->assertSee('Feed')->assertSee('Live')->assertSee('Book the')->assertSee('Staff login');
         $this->get('/slots')->assertOk();
-        $this->get('/news')->assertOk()->assertSee('No news yet');
+        $this->get('/feed')->assertOk()->assertSee('Nothing here yet');
         $this->get('/live')->assertOk()->assertSee('Not live right now');
         $this->actingAs($this->staff())->get('/')->assertSee('Staff workspace');
     }
@@ -136,7 +136,7 @@ class PublicSiteTest extends TestCase
 
     public function test_no_external_requests_are_made_by_the_public_pages(): void
     {
-        foreach (['/', '/news', '/live'] as $u) {
+        foreach (['/', '/feed', '/live'] as $u) {
             $html = $this->get($u)->getContent();
             $this->assertDoesNotMatchRegularExpression('#(src|href)="https?://(?!(www\.)?youtube-nocookie\.com)(?!localhost|127\.0\.0\.1)#', $html, $u);
         }
@@ -152,32 +152,31 @@ class PublicSiteTest extends TestCase
         $a = $this->news(['title' => 'First post']);
         $this->nowIs('2026-12-02 09:00:00');
         $b = $this->news(['title' => 'Second post', 'body' => str_repeat('Long story. ', 40)]);
-        $html = $this->get('/news')->assertOk()->assertSee('Second post')->assertSee('First post')->assertSee('Latest')->assertSee('Read more')->getContent();
+        $html = $this->get('/feed')->assertOk()->assertSee('Second post')->assertSee('First post')->assertSee('Latest')->assertSee('Read more')->getContent();
         $this->assertLessThan(strpos($html, 'First post'), strpos($html, 'Second post'), 'newest first');
         app(NewsService::class)->setPublished($this->owner(), $b, false);
-        $this->get('/news')->assertDontSee('Second post')->assertSee('First post');
+        $this->get('/feed')->assertDontSee('Second post')->assertSee('First post');
         app(NewsService::class)->setPublished($this->owner(), $b, true);
-        $this->get('/news')->assertSee('Second post');
+        $this->get('/feed')->assertSee('Second post');
         $this->assertSame(2, DB::table('news_posts')->count(), 'never deleted');
     }
 
     public function test_only_the_owner_writes_news_and_everything_is_audited(): void
     {
         $o = $this->owner();
-        $this->actingAs($this->staff())->get('/admin/news')->assertForbidden();
-        $this->actingAs($this->staff())->post('/admin/news', ['title' => 'x', 'body' => 'y'])->assertForbidden();
-        $this->actingAs($this->pos())->get('/admin/news')->assertForbidden();
-        $this->actingAs($o)->post('/admin/news', ['title' => 'Match day', 'body' => 'Fixtures soon.', 'image' => 'https://example.com/a.jpg'])->assertSessionHas('status');
+        $this->actingAs($this->staff())->get('/admin/feed')->assertForbidden();
+        $this->actingAs($this->staff())->post('/admin/feed', ['title' => 'x', 'body' => 'y'])->assertForbidden();
+        $this->actingAs($this->pos())->get('/admin/feed')->assertForbidden();
+        $this->actingAs($o)->post('/admin/feed', ['title' => 'Match day', 'body' => 'Fixtures soon.', 'image' => 'https://example.com/a.jpg'])->assertSessionHas('status');
         $id = (int) DB::table('news_posts')->value('id');
-        $this->actingAs($o)->post("/admin/news/{$id}", ['title' => 'Match day!', 'body' => 'Fixtures out.', 'image' => ''])->assertSessionHas('status');
-        $this->actingAs($o)->post("/admin/news/{$id}/unpublish")->assertSessionHas('status');
-        $this->actingAs($o)->post("/admin/news/{$id}/publish")->assertSessionHas('status');
+        $this->actingAs($o)->post("/admin/feed/{$id}", ['title' => 'Match day!', 'body' => 'Fixtures out.', 'image' => ''])->assertSessionHas('status');
+        $this->actingAs($o)->post("/admin/feed/{$id}/unpublish")->assertSessionHas('status');
+        $this->actingAs($o)->post("/admin/feed/{$id}/publish")->assertSessionHas('status');
         foreach (['news.create', 'news.update', 'news.unpublish', 'news.publish'] as $a) {
             $this->assertDatabaseHas('audit_logs', ['action' => $a, 'subject_id' => $id]);
         }
         $this->assertNull(DB::table('news_posts')->find($id)->image_url);
-        $this->assertFalse(collect(app('router')->getRoutes()->getRoutes())->contains(fn ($r) => str_contains($r->uri(), 'news') && in_array('DELETE', $r->methods(), true)), 'no delete route');
-        $this->actingAs($o)->get('/admin/news')->assertOk()->assertSee('Match day!');
+        $this->actingAs($o)->get('/admin/feed')->assertOk()->assertSee('Match day!');
     }
 
     public function test_news_validation_and_the_image_must_be_https(): void
@@ -201,7 +200,7 @@ class PublicSiteTest extends TestCase
     public function test_news_text_is_escaped_and_pictures_load_without_a_referrer(): void
     {
         $this->news(['title' => '<script>alert(1)</script>', 'body' => '<img src=x onerror=alert(1)> hello', 'image' => 'https://example.com/pic.jpg']);
-        $html = $this->get('/news')->getContent();
+        $html = $this->get('/feed')->getContent();
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
         $this->assertStringNotContainsString('<img src=x', $html);
         $this->assertStringContainsString('&lt;script&gt;', $html);

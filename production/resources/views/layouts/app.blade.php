@@ -24,7 +24,7 @@
       @can('reports.finance')<a href="{{ route('reports') }}" class="{{ request()->routeIs('reports') ? 'on' : '' }}">Reports</a>@elsecan('report.daily')<a href="{{ route('reports.daily') }}" class="{{ request()->routeIs('reports.daily') ? 'on' : '' }}">Daily report</a>@endcan
       @can('maintenance.manage')<a href="{{ route('maintenance') }}" class="{{ request()->routeIs('maintenance*') ? 'on' : '' }}">Maintenance</a>@endcan
       @can('scoreboard.control')<a href="{{ route('scoreboard') }}" class="{{ request()->routeIs('scoreboard') ? 'on' : '' }}">Scoreboard</a>@endcan
-      @can('news.manage')<a href="{{ route('admin.news') }}" class="{{ request()->routeIs('admin.news*') ? 'on' : '' }}">News</a>@endcan
+      @can('news.manage')<a href="{{ route('admin.news') }}" class="{{ request()->routeIs('admin.news*','admin.feed*') ? 'on' : '' }}">Feed</a>@endcan
       @can('streaming.manage')<a href="{{ route('admin.live') }}" class="{{ request()->routeIs('admin.live*') ? 'on' : '' }}">Live control</a>@endcan
       @can('staff.manage')<a href="{{ route('staff') }}" class="{{ request()->routeIs('staff*') ? 'on' : '' }}">Staff</a>@endcan
       @if (in_array(auth()->user()?->role, ['owner', 'staff'], true))<a href="{{ route('online') }}" class="{{ request()->routeIs('online*') ? 'on' : '' }}">Online</a>@endif
@@ -57,6 +57,7 @@
 @else
 <main class="auth">@yield('content')</main>
 @endauth
+<script src="{{ asset('js/confirm.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>

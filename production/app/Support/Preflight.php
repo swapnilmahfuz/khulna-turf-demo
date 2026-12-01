@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Feed\FeedService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -61,6 +62,24 @@ class Preflight
         } catch (\Throwable) {
         }
         $add('SMS sending', config('sms.driver') === 'log' ? 'warn' : 'ok', config('sms.driver') === 'log' ? 'Driver is "log": messages are written to the log, not sent (provider not set up yet).' : 'Driver '.config('sms.driver').'.');
+
+        $root = (string) config('feed.root');
+        $add('Picture folder (Feed)', is_dir($root) && is_writable($root) ? 'ok' : 'fail', is_dir($root) && is_writable($root) ? 'Writable.' : 'public/uploads must exist and be writable (755/775), or stories and news pictures cannot be saved.');
+        $limit = (function (string $v): int {
+            $n = (int) $v;
+            $u = strtolower(substr(trim($v), -1));
+
+            return $u === 'g' ? $n * 1073741824 : ($u === 'm' ? $n * 1048576 : ($u === 'k' ? $n * 1024 : $n));
+        })((string) ini_get('upload_max_filesize'));
+        $add('Upload size', $limit >= config('feed.max_kb') * 1024 ? 'ok' : 'warn', 'The hosting allows '.ini_get('upload_max_filesize').' per upload; pictures up to '.(int) round(config('feed.max_kb') / 1024).' MB need upload_max_filesize 8M (cPanel → MultiPHP INI Editor).');
+        $add('Picture resizing (GD)', function_exists('imagecreatefromstring') && function_exists('imagejpeg') ? 'ok' : 'warn', function_exists('imagejpeg') ? 'Pictures are made smaller and cleaned.' : 'The GD extension is missing: pictures are kept as uploaded (still checked). Tick gd in Select PHP Version.');
+        try {
+            $late = app(FeedService::class)->lastDueForCron();
+            if ($late > 0) {
+                $add('Feed clean-up', 'warn', "{$late} expired post/story is waiting to be deleted (cron should do it every minute).");
+            }
+        } catch (\Throwable) {
+        }
 
         $driver = (string) config('payment.driver');
         if ($driver === 'fake' && config('app.env') === 'production' && ! config('payment.allow_fake_in_production')) {

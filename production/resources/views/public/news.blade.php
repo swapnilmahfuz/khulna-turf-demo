@@ -1,7 +1,14 @@
-@extends('public.layout', ['tab' => 'news'])
-@section('title', 'News · Khulna Turf')
+@extends('public.layout', ['tab' => 'feed'])
+@section('title', 'Feed · Khulna Turf')
 @section('content')
-<section class="pub-section pub-news"><div class="pub-eyebrow"><i></i>NEWS &amp; STORIES</div><h1 class="pub-h1 small"><span>From the</span><span class="lime">touchline.</span></h1><p class="pub-lead">Match days, upgrades and stories from the pitch, written by the turf.</p>
+<section class="pub-section pub-news"><div class="pub-eyebrow"><i></i>FEED</div><h1 class="pub-h1 small"><span>From the</span><span class="lime">touchline.</span></h1><p class="pub-lead">Match days, upgrades and stories from the pitch, written by the turf.</p>
+@if ($stories)
+<div class="pub-stories" id="stories" aria-label="Stories (they disappear after 24 hours)">
+  @foreach ($stories as $i => $st)<button type="button" class="pub-story" data-src="{{ $st['url'] }}" data-i="{{ $i }}" aria-label="Open story {{ $i + 1 }}"><img src="{{ $st['url'] }}" alt="" loading="lazy" width="72" height="72"></button>@endforeach
+</div>
+<div class="pub-storyview" id="storyview" hidden role="dialog" aria-modal="true" aria-label="Story"><div class="bars" id="storybars"></div><img id="storyimg" alt="Story"><button type="button" class="x" id="storyclose" aria-label="Close">×</button><button type="button" class="nx prev" id="storyprev" aria-label="Previous">‹</button><button type="button" class="nx next" id="storynext" aria-label="Next">›</button></div>
+<script src="{{ asset('js/feed.js') }}" defer></script>
+@endif
 @if ($posts)
 <div class="pub-newsgrid">
   @foreach ($posts as $i => $n)
@@ -19,8 +26,8 @@
   </article>
   @endforeach
 </div>
-@else
-<div class="pub-empty"><span>✎</span><h3 class="disp">No news yet</h3><p>Check back soon for stories from the turf.</p></div>
+@elseif (! $stories)
+<div class="pub-empty"><span>✎</span><h3 class="disp">Nothing here yet</h3><p>Check back soon for stories from the turf.</p></div>
 @endif
 </section>
 @endsection
