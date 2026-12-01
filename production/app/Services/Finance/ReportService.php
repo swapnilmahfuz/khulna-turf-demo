@@ -48,7 +48,14 @@ class ReportService
     {
         unset($report['generated_at'], $report['generated_by'], $report['times_generated']);
 
-        return md5(json_encode($report));
+        // MySQL's JSON column re-orders object keys, MariaDB keeps them: sort every level so both give the same signature
+        $sort = function (array $a) use (&$sort): array {
+            ksort($a);
+
+            return array_map(fn ($v) => is_array($v) ? $sort($v) : $v, $a);
+        };
+
+        return md5(json_encode($sort($report)));
     }
 
     /** Generate and keep the report of a date (replacing the previous one). */

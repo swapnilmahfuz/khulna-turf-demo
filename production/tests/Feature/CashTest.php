@@ -106,8 +106,8 @@ class CashTest extends TestCase
         $id = $this->cash->count($staff, self::D, ['1000' => 1, '500' => 1, '200' => 2, '20' => 2], 0, 'evening count');
         $r = DB::table('cash_reconciliations')->find($id);
         $this->assertSame([1940, 1940, 0, 'match', 'none', $staff->id, '2026-12-01 22:00:00', 'evening count'], [(int) $r->expected_cash, (int) $r->counted_cash, (int) $r->difference, $r->verdict, $r->direction, (int) $r->performed_by, $r->performed_at, $r->note]);
-        $this->assertSame(['1000' => 1, '500' => 1, '200' => 2, '100' => 0, '50' => 0, '20' => 2, '10' => 0, '5' => 0], json_decode($r->denominations, true));
-        $this->assertSame(['opening' => 0, 'booking_cash' => 2200, 'shop_cash' => 200, 'expenses' => 60, 'refunds' => 400, 'removed' => 0, 'added' => 0], json_decode($r->breakdown, true));
+        $this->assertEquals(['1000' => 1, '500' => 1, '200' => 2, '100' => 0, '50' => 0, '20' => 2, '10' => 0, '5' => 0], json_decode($r->denominations, true), 'JSON key order is not guaranteed (MySQL sorts it)');
+        $this->assertEquals(['opening' => 0, 'booking_cash' => 2200, 'shop_cash' => 200, 'expenses' => 60, 'refunds' => 400, 'removed' => 0, 'added' => 0], json_decode($r->breakdown, true));
         $short = DB::table('cash_reconciliations')->find($this->cash->count($owner, self::D, ['1000' => 1]));
         $this->assertSame([-940, 'mismatch', 'short', $owner->id], [(int) $short->difference, $short->verdict, $short->direction, (int) $short->performed_by]);
         $over = DB::table('cash_reconciliations')->find($this->cash->count($staff, self::D, ['1000' => 2]));

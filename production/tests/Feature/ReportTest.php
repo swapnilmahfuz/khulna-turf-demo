@@ -45,9 +45,9 @@ class ReportTest extends TestCase
         $this->assertSame([1800, 1, 1], [$r['booking_sales'], $r['booking_count'], $r['voided_count']]);
         $this->assertSame([2500, 1000, 350, 350, 400, 100, 600, 2500 + 350 - 400], [$r['booking_collections'], $r['booking_outstanding'], $r['retail_sales'], $r['retail_collections'], $r['refunds'], $r['expenses'], $r['kept_from_voided'], $r['collection']]);
         $this->assertSame(1940, $r['cash']['expected']);
-        $this->assertSame(['expected' => 1940, 'counted' => 1940, 'difference' => 0, 'verdict' => 'match', 'direction' => 'none', 'by' => 'Staff', 'at' => '2026-12-01 22:00:00'], $r['check']);
+        $this->assertEquals(['expected' => 1940, 'counted' => 1940, 'difference' => 0, 'verdict' => 'match', 'direction' => 'none', 'by' => 'Staff', 'at' => '2026-12-01 22:00:00'], $r['check']);
         $this->assertSame(1, $r['check_count']);
-        $this->assertSame([['description' => 'Cleaning', 'category' => 'Cleaning', 'method' => 'cash', 'amount' => 60], ['description' => 'Water', 'category' => 'Cleaning', 'method' => 'bkash', 'amount' => 40]], $r['expense_list']);
+        $this->assertEquals([['description' => 'Cleaning', 'category' => 'Cleaning', 'method' => 'cash', 'amount' => 60], ['description' => 'Water', 'category' => 'Cleaning', 'method' => 'bkash', 'amount' => 40]], $r['expense_list']);
         $this->assertSame(1, $saved['times_generated']);
         $this->assertSame('Staff', $saved['generated_by']);
         $this->assertFalse($saved['outdated']);
