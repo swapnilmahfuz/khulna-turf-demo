@@ -32,6 +32,7 @@ Route::middleware('throttle:public')->group(function () {
     Route::get('/', [PublicController::class, 'slots'])->name('public.slots');
     Route::get('/slots', [PublicController::class, 'slots']);
     Route::get('/feed', [PublicController::class, 'news'])->name('public.news');
+    Route::get('/store', [PublicController::class, 'store'])->name('public.store');
     Route::redirect('/news', '/feed', 301);   // the old address
     Route::get('/live', [PublicController::class, 'live'])->name('public.live');
     Route::get('/api/public/slots', [PublicController::class, 'apiSlots'])->name('api.public.slots');
@@ -134,6 +135,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/products/{id}', [ProductController::class, 'update'])->whereNumber('id')->name('products.update');
         Route::post('/products/{id}/adjust', [ProductController::class, 'adjust'])->whereNumber('id')->name('products.adjust');
         Route::post('/products/{id}/active', [ProductController::class, 'active'])->whereNumber('id')->name('products.active');
+        Route::post('/products/{id}/site', [ProductController::class, 'site'])->whereNumber('id')->name('products.site');
     });
 
     // expenses and cash

@@ -6,16 +6,18 @@ use App\Exceptions\BookingException;
 use App\Models\Turf;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\Feed\FeedImages;
 use App\Services\PermissionService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /** Shop catalogue: products, categories, SKU and stock. Every stock change is a stock movement with user and reason (PRD §3.11). */
 class ProductService
 {
-    public function __construct(private Audit $audit, private PermissionService $permissions) {}
+    public function __construct(private Audit $audit, private PermissionService $permissions, private FeedImages $images) {}
 
     /** @param array{name:string,price:int|string,stock?:int|string,category?:?string,sku?:?string} $in */
-    public function create(User $user, array $in): int
+    public function create(User $user, array $in, ?UploadedFile $photo = null, bool $showOnSite = false): int
     {
         abort_unless($this->permissions->can($user, 'inventory.manage'), 403);
         $name = trim((string) ($in['name'] ?? ''));
@@ -25,8 +27,19 @@ class ProductService
         $price = $this->whole($in['price'] ?? null, 'Price must be a whole number of taka, at least ৳1.', 1);
         $stock = $this->whole($in['stock'] ?? 0, 'Stock must be a whole number, 0 or more.', 0);
         $turf = Turf::main();
+        $photoPath = $photo ? $this->images->store($photo, 'store') : null;
 
-        return DB::transaction(function () use ($user, $in, $name, $price, $stock, $turf) {
+        try {
+            return $this->createRow($user, $in, $name, $price, $stock, $turf, $photoPath, $showOnSite);
+        } catch (\Throwable $e) {
+            $this->images->delete($photoPath);
+            throw $e;
+        }
+    }
+
+    private function createRow(User $user, array $in, string $name, int $price, int $stock, Turf $turf, ?string $photoPath, bool $showOnSite): int
+    {
+        return DB::transaction(function () use ($user, $in, $name, $price, $stock, $turf, $photoPath, $showOnSite) {
             if (DB::table('products')->where('turf_id', $turf->id)->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->exists()) {
                 throw BookingException::invalid('A product with this name already exists.');
             }
@@ -35,7 +48,7 @@ class ProductService
             if ($sku !== '' && (mb_strlen($sku) > 40 || DB::table('products')->where(['turf_id' => $turf->id, 'sku' => $sku])->exists())) {
                 throw BookingException::invalid('That SKU is already used (or too long).');
             }
-            $id = DB::table('products')->insertGetId(['turf_id' => $turf->id, 'category_id' => $categoryId, 'sku' => $sku !== '' ? $sku : 'TMP-'.bin2hex(random_bytes(6)), 'name' => $name, 'price' => $price, 'stock_qty' => $stock, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('products')->insertGetId(['turf_id' => $turf->id, 'category_id' => $categoryId, 'sku' => $sku !== '' ? $sku : 'TMP-'.bin2hex(random_bytes(6)), 'name' => $name, 'photo_path' => $photoPath, 'price' => $price, 'stock_qty' => $stock, 'is_active' => true, 'show_on_site' => $showOnSite, 'created_at' => now(), 'updated_at' => now()]);
             if ($sku === '') {
                 DB::table('products')->where('id', $id)->update(['sku' => 'P-'.str_pad((string) $id, 4, '0', STR_PAD_LEFT)]);
             }
@@ -66,6 +79,34 @@ class ProductService
             DB::table('products')->where('id', $id)->update($new + ['updated_at' => now()]);
             $this->audit->record('product.update', ['product', $id], ['price' => $p->price, 'name' => $p->name], $new, $user);
         }, 3);
+    }
+
+    /**
+     * The product on the public website (R37): the Owner (or Staff with inventory.manage) ticks it on, and may add, change or remove its photo.
+     * The public sees the name, price, photo and Available / Sold out only.
+     */
+    public function setSite(User $user, int $id, bool $show, ?UploadedFile $photo = null, bool $removePhoto = false): void
+    {
+        abort_unless($this->permissions->can($user, 'inventory.manage'), 403);
+        $new = $photo ? $this->images->store($photo, 'store') : null;
+        $oldPath = null;
+        try {
+            DB::transaction(function () use ($user, $id, $show, $new, $removePhoto, &$oldPath) {
+                $p = DB::table('products')->where('id', $id)->lockForUpdate()->first();
+                abort_if($p === null, 404);
+                $set = ['show_on_site' => $show, 'updated_at' => now()];
+                if ($new !== null || $removePhoto) {
+                    $set['photo_path'] = $new;
+                    $oldPath = $p->photo_path;
+                }
+                DB::table('products')->where('id', $id)->update($set);
+                $this->audit->record('product.site', ['product', $id], ['show' => (bool) $p->show_on_site], ['show' => $show, 'photo_changed' => $new !== null || $removePhoto], $user);
+            }, 3);
+        } catch (\Throwable $e) {
+            $this->images->delete($new);
+            throw $e;
+        }
+        $this->images->delete($oldPath);
     }
 
     public function setActive(User $user, int $id, bool $active): void

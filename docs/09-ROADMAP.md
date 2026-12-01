@@ -26,4 +26,4 @@ Phase 2: small. Phase 3: medium. Phase 4: largest (core risk). Phases 5–6: med
 | 9 | `prod/phase-9-pricing` (**built, PR open**) | Weekday x slot prices, date exceptions, price lock (password), HOT label | Price tests green |
 | 10 | `prod/phase-10-online-booking` (**built with a fake gateway, PR open; real SSLCommerz sandbox run pending**) | Public booking, SSLCommerz, 5-minute hold at Pay, advance minimum, PDF/photo ticket, SMS, staff + register | Sandbox payment end to end |
 | 11 | `prod/phase-11-feed` (**built, PR open**) | Feed: Story (24 h), News (15 days, Keep), file deletion | Auto-delete tests green |
-| 12 | `prod/phase-12-store` | Store with photos on the public site | Owner can publish a product |
+| 12 | `prod/phase-12-store` (**built, PR open**) | Store with photos on the public site | Owner can publish a product |

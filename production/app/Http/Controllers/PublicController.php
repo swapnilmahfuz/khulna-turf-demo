@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Feed\FeedImages;
 use App\Services\Feed\FeedService;
 use App\Services\Online\OnlineBookingService;
 use App\Services\Public\LiveService;
@@ -11,6 +12,7 @@ use App\Services\Settings;
 use App\Support\BusinessClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** The login-free public site (R24, R25): Slots, News, Live. Never any customer data. */
@@ -55,6 +57,22 @@ class PublicController extends Controller
     public function news(NewsService $news, Settings $settings): View
     {
         return view('public.news', ['posts' => $news->published(), 'stories' => app(FeedService::class)->activeStories(), 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
+    }
+
+    /** The public Store (R37): only what the Owner ticked; name, price, photo, category and Available / Sold out. Never stock numbers, SKU or cost. */
+    public function store(Request $request, Settings $settings): View
+    {
+        $images = app(FeedImages::class);
+        $cat = trim((string) $request->query('category', ''));
+        $rows = DB::table('products')->leftJoin('product_categories', 'product_categories.id', '=', 'products.category_id')
+            ->where('products.is_active', true)->where('products.show_on_site', true)
+            ->orderBy('product_categories.name')->orderBy('products.name')->limit(300)
+            ->get(['products.id', 'products.name', 'products.price', 'products.stock_qty', 'products.photo_path', 'product_categories.name as category']);
+        $categories = $rows->pluck('category')->filter()->unique()->values()->all();
+        $items = $rows->when($cat !== '' && in_array($cat, $categories, true), fn ($c) => $c->where('category', $cat))
+            ->map(fn ($p) => ['name' => $p->name, 'price' => (int) $p->price, 'category' => $p->category, 'photo' => $images->url($p->photo_path), 'available' => $p->stock_qty > 0])->values()->all();
+
+        return view('public.store', ['items' => $items, 'categories' => $categories, 'cat' => in_array($cat, $categories, true) ? $cat : '', 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
     }
 
     public function live(LiveService $live, PublicSlots $public, Settings $settings): View

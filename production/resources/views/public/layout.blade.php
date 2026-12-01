@@ -16,6 +16,7 @@
     <nav class="public-nav" aria-label="Public pages">
       <a href="{{ url('/') }}" class="{{ $tab === 'slots' ? 'active' : '' }}" @if($tab === 'slots') aria-current="page" @endif>Slots</a>
       <a href="{{ route('public.news') }}" class="{{ $tab === 'feed' ? 'active' : '' }}" @if($tab === 'feed') aria-current="page" @endif>Feed</a>
+       <a href="{{ route('public.store') }}" class="{{ $tab === 'store' ? 'active' : '' }}" @if($tab === 'store') aria-current="page" @endif>Store</a>
       <a href="{{ route('public.live') }}" class="{{ $tab === 'live' ? 'active' : '' }}" @if($tab === 'live') aria-current="page" @endif><span class="live-dot"></span>Live @if(!empty($live)) <span class="live-tag">LIVE</span> @endif</a>
     </nav>
     <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace →' : 'Staff login →' }}</a>

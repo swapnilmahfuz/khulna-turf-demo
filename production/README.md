@@ -43,6 +43,9 @@ Phases 3 (foundation) and 4 (booking engine). Spec: `../docs/`. Rules that must 
 ## Phase 11: Feed
 - News became **Feed**: Stories (one picture, 24 hours) and News (15 days unless Keep). Expired items and their picture files are deleted by the every-minute job (R39). Pictures live in `public/uploads/`.
 
+## Phase 12: Store
+- Public **Store** page: products the Owner ticks, with photo, price and Available / Sold out (same stock as the shop register). No buying yet (R40).
+
 ## Run it on your computer
 ```
 cd production
