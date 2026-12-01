@@ -14,7 +14,7 @@ final class ParallelRunner
         $db = config('database.connections.'.config('database.default'));
         $env = array_merge(getenv(), [
             'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => config('database.default'), 'DB_HOST' => $db['host'], 'DB_PORT' => (string) $db['port'],
-            'DB_DATABASE' => $db['database'], 'DB_USERNAME' => $db['username'], 'DB_PASSWORD' => $db['password'], 'SMS_DRIVER' => 'log',
+            'DB_DATABASE' => $db['database'], 'DB_USERNAME' => $db['username'], 'DB_PASSWORD' => $db['password'], 'SMS_DRIVER' => 'log', 'PAYMENT_DRIVER' => 'fake',
             'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync', 'LOG_CHANNEL' => 'null', 'APP_TIMEZONE' => 'Asia/Dhaka',
         ]);
         $start = microtime(true) + $lead;

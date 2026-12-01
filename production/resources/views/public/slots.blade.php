@@ -1,14 +1,17 @@
 @extends('public.layout', ['tab' => 'slots'])
 @section('title', 'Slots · Khulna Turf')
 @section('content')
+@if (session('public_notice'))<p class="pub-notice" role="alert">{{ session('public_notice') }}</p>@endif
 @php
   $icons = ['moon' => '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', 'sunrise' => '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8"/>', 'sun' => '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>', 'bolt' => '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'];
   $groups = [['Night', '00:00 – 06:00', 'moon', 1], ['Morning', '06:00 – 12:00', 'sunrise', 5], ['Afternoon', '12:00 – 18:00', 'sun', 9], ['Evening · prime time', '18:00 – 24:00 · floodlights on', 'bolt', 13]];
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
-  $card = function ($x, $i) {
+  $bookUrl = fn ($x) => ($onlineOpen ?? false) && $x['status'] === 'Available' ? url('/book/'.$date.'/'.$x['slot_no']) : null;
+  $card = function ($x, $i) use ($bookUrl) {
       $c = strtolower($x['status']); $prime = ! empty($x['hot']) && $c !== 'ended';
-      return '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
+      $html = '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
+      return ($u = $bookUrl($x)) ? '<a class="ps-link" href="'.e($u).'" aria-label="Book slot '.e($x['start']).'">'.$html.'</a>' : $html;
   };
   $dt = \Carbon\CarbonImmutable::parse($date);
   $tickerParts = [$nextFree ? 'NEXT FREE SLOT TODAY '.$nextFree['start'].' – '.$nextFree['end'] : 'NO FREE SLOTS LEFT TODAY · TRY TOMORROW', count($todayFree).' OF 16 SLOTS FREE TODAY', $latest ? 'LATEST: '.mb_strtoupper($latest['title']) : 'FLOODLIT PITCH · OPEN 24 HOURS', 'CALL OR VISIT THE TURF TO BOOK'];

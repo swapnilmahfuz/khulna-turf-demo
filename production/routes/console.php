@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Online\OnlineBookingService;
 use App\Support\Preflight;
 use Illuminate\Support\Facades\Schedule;
 
@@ -9,3 +10,4 @@ Schedule::command('holds:cleanup')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('streams:tick')->everyMinute()->withoutOverlapping();
 // the Health page reads this: "cron last ran at ..."
 Schedule::call(fn () => app(Preflight::class)->beat())->name('cron-heartbeat')->everyMinute();
+Schedule::call(fn () => app(OnlineBookingService::class)->expirePending())->name('online-expire')->everyMinute()->withoutOverlapping();

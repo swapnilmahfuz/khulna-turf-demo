@@ -62,6 +62,25 @@ class Preflight
         }
         $add('SMS sending', config('sms.driver') === 'log' ? 'warn' : 'ok', config('sms.driver') === 'log' ? 'Driver is "log": messages are written to the log, not sent (provider not set up yet).' : 'Driver '.config('sms.driver').'.');
 
+        $driver = (string) config('payment.driver');
+        if ($driver === 'fake' && config('app.env') === 'production' && ! config('payment.allow_fake_in_production')) {
+            $add('Online payment', 'fail', 'The FAKE gateway is selected on the live site. Set PAYMENT_DRIVER=sslcommerz (or none).');
+        } elseif ($driver === 'fake') {
+            $add('Online payment', 'warn', 'Fake gateway (test page, no real money).');
+        } elseif ($driver === 'sslcommerz') {
+            $ok = (string) config('payment.sslcommerz.store_id') !== '' && (string) config('payment.sslcommerz.store_password') !== '';
+            $add('Online payment', ! $ok ? 'fail' : (config('payment.sslcommerz.sandbox') ? 'warn' : 'ok'), ! $ok ? 'SSLCommerz store id / password are not set in .env.' : (config('payment.sslcommerz.sandbox') ? 'SSLCommerz SANDBOX (test money). Switch SSLCOMMERZ_SANDBOX=false for real payments.' : 'SSLCommerz live.'));
+        } else {
+            $add('Online payment', 'warn', 'Off (PAYMENT_DRIVER=none). Customers cannot book online.');
+        }
+        try {
+            $due = DB::table('online_refund_dues')->where('status', 'pending')->count();
+            if ($due > 0) {
+                $add('Online refunds', 'warn', "{$due} payment(s) to pay back (Online page).");
+            }
+        } catch (\Throwable) {
+        }
+
         return $c;
     }
 

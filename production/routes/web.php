@@ -11,6 +11,8 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LiveAdminController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsAdminController;
+use App\Http\Controllers\OnlineAdminController;
+use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicController;
@@ -34,6 +36,23 @@ Route::middleware('throttle:public')->group(function () {
     Route::get('/api/public/slots', [PublicController::class, 'apiSlots'])->name('api.public.slots');
     Route::get('/api/live', [PublicController::class, 'apiLive'])->name('api.live');
 });
+// ONLINE BOOKING (R37): the form, the gateway's return pages (no session: the gateway posts from another site), the customer's secret ticket
+Route::middleware('throttle:public')->group(function () {
+    Route::get('/book/{date}/{slot}', [OnlineBookingController::class, 'form'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'slot' => '\d{1,2}'])->name('online.form');
+    Route::post('/book', [OnlineBookingController::class, 'start'])->name('online.start');
+    Route::get('/pay/result/{token}', [OnlineBookingController::class, 'result'])->name('pay.result');
+    Route::get('/ticket/{token}', [OnlineBookingController::class, 'ticket'])->name('ticket');
+    Route::get('/ticket/{token}/image.svg', [OnlineBookingController::class, 'ticketImage'])->name('ticket.image');
+});
+Route::middleware('throttle:pay')->group(function () {
+    Route::match(['get', 'post'], '/pay/success/{token}', [OnlineBookingController::class, 'back'])->defaults('outcome', 'success')->name('pay.success');
+    Route::match(['get', 'post'], '/pay/fail/{token}', [OnlineBookingController::class, 'back'])->defaults('outcome', 'fail')->name('pay.fail');
+    Route::match(['get', 'post'], '/pay/cancel/{token}', [OnlineBookingController::class, 'back'])->defaults('outcome', 'cancel')->name('pay.cancel');
+    Route::post('/pay/ipn', [OnlineBookingController::class, 'ipn'])->name('pay.ipn');
+    Route::get('/pay/fake/{token}', [OnlineBookingController::class, 'fakePage'])->name('pay.fake');
+    Route::post('/pay/fake/{token}/{outcome}', [OnlineBookingController::class, 'fakePress'])->name('pay.fake.press');
+});
+
 // the booked customer's watch page: its own login (Watch ID + password), never a staff account (docs/12 §4)
 Route::middleware('throttle:watch')->group(function () {
     Route::get('/watch', [WatchController::class, 'show'])->name('watch');
@@ -76,6 +95,7 @@ Route::middleware('auth')->group(function () {
 
     // booking (docs/07)
     Route::middleware('can:booking.view')->group(function () {
+        Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
         Route::get('/api/slots', [SlotApiController::class, 'slots'])->name('api.slots');
     });
@@ -154,6 +174,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/youtube/callback', [YouTubeController::class, 'callback'])->name('youtube.callback');
     });
     Route::get('/admin/health', [HealthController::class, 'index'])->middleware('role:owner')->name('admin.health');
+    Route::get('/online', [OnlineAdminController::class, 'index'])->middleware('role:owner,staff')->name('online');
+    Route::post('/online/payback/{id}', [OnlineAdminController::class, 'refunded'])->whereNumber('id')->middleware('role:owner')->name('online.refund.done');
     Route::middleware('can:staff.manage')->prefix('staff')->group(function () {
         Route::get('/', [StaffController::class, 'index'])->name('staff');
         Route::post('/', [StaffController::class, 'store'])->name('staff.store');

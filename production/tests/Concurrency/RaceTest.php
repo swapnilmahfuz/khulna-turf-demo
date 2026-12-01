@@ -5,6 +5,7 @@ namespace Tests\Concurrency;
 use App\Models\User;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\HoldService;
+use App\Services\Settings;
 use App\Support\BusinessClock;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\Fixtures;
@@ -228,5 +229,68 @@ class RaceTest extends TestCase
         $r = ParallelRunner::run(array_map(fn ($u) => ['hold', ['user_id' => $u->id, 'date' => $this->date, 'slot' => 14]], $users));
         $this->assertCount(1, $this->ok($r), json_encode($r));
         $this->assertSame(array_fill(0, 4, 'SLOT_TAKEN'), $this->codes($r));
+    }
+
+    // ---------------- online booking (R37) ----------------
+
+    private function onlineOn(): void
+    {
+        app(Settings::class)->set('online_booking_enabled', true, $this->owner());
+    }
+
+    public function test_eight_customers_pressing_pay_for_the_same_slot_at_once_exactly_one_gets_the_hold(): void
+    {
+        $this->onlineOn();
+        $jobs = [];
+        for ($i = 1; $i <= 8; $i++) {
+            $jobs[] = ['online_start', ['date' => $this->date, 'slot' => 14, 'mobile' => '0171111111'.$i, 'amount' => 500, 'ip' => "203.0.113.{$i}"]];
+        }
+        $r = ParallelRunner::run($jobs);
+        $this->assertCount(1, $this->ok($r), json_encode($r));
+        $this->assertSame(array_fill(0, 7, 'SLOT_TAKEN'), $this->codes($r), json_encode($r));
+        $this->assertSame([1, 1, 1], [DB::table('slot_holds')->count(), DB::table('slot_occupancies')->count(), DB::table('online_checkouts')->where('status', 'pending')->count()]);
+        $this->assertSame(1, DB::table('slot_holds')->whereNull('user_id')->count());
+    }
+
+    public function test_the_return_page_and_the_ipn_and_refreshes_at_the_same_instant_make_one_booking_one_payment_one_sms(): void
+    {
+        $this->onlineOn();
+        $q = ParallelRunner::run([['online_start', ['date' => $this->date, 'slot' => 14, 'mobile' => '01711111111', 'amount' => 500, 'ip' => '203.0.113.1']]]);
+        $this->assertTrue($q[0]['ok'], json_encode($q));
+        $id = DB::table('online_checkouts')->value('id');
+        $r = ParallelRunner::run(array_map(fn () => ['online_finalize', ['checkout_id' => $id]], range(1, 6)));
+        $this->assertCount(6, $this->ok($r), json_encode($r));
+        $this->assertSame(['paid'], array_values(array_unique(array_column($r, 'state'))), json_encode($r));
+        $this->assertCount(1, array_unique(array_column($r, 'booking')), json_encode($r));
+        $this->assertSame([1, 1, 1, 1], [DB::table('bookings')->count(), DB::table('booking_payments')->count(), DB::table('sms_outbox')->count(), DB::table('slot_occupancies')->where('kind', 'booking')->count()]);
+        $this->assertSame(0, DB::table('online_refund_dues')->count());
+        $this->assertSame(500, (int) DB::table('bookings')->value('paid_total'));
+    }
+
+    public function test_a_late_payment_racing_staff_holds_never_double_books_and_never_loses_money(): void
+    {
+        $this->onlineOn();
+        ParallelRunner::run([['online_start', ['date' => $this->date, 'slot' => 14, 'mobile' => '01711111111', 'amount' => 500, 'ip' => '203.0.113.1']]]);
+        $id = DB::table('online_checkouts')->value('id');
+        // the payment page timed out: hold removed, the slot is free, then the money arrives while three staff try to hold it
+        DB::table('slot_occupancies')->delete();
+        DB::table('slot_holds')->delete();
+        $users = $this->staffers(3);
+        $jobs = [['online_finalize', ['checkout_id' => $id]]];
+        foreach ($users as $u) {
+            $jobs[] = ['hold', ['user_id' => $u->id, 'date' => $this->date, 'slot' => 14]];
+        }
+        $r = ParallelRunner::run($jobs);
+        $this->assertSame(1, DB::table('slot_occupancies')->count(), json_encode($r));
+        $bookings = DB::table('bookings')->count();
+        $dues = DB::table('online_refund_dues')->count();
+        $this->assertSame(1, $bookings + $dues, 'the money is either a booking or a refund due, never both and never nothing: '.json_encode($r));
+        if ($bookings === 1) {
+            $this->assertSame('booking', DB::table('slot_occupancies')->value('kind'));
+            $this->assertCount(0, $this->ok(array_slice($r, 1)), 'no staff hold can exist on a booked slot: '.json_encode($r));
+        } else {
+            $this->assertSame('hold', DB::table('slot_occupancies')->value('kind'));
+            $this->assertSame('refund_due', DB::table('online_checkouts')->value('status'));
+        }
     }
 }

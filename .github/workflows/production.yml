@@ -87,6 +87,7 @@ jobs:
       APP_ENV: local
       APP_DEBUG: 'true'
       APP_URL: http://127.0.0.1:8000
+      PAYMENT_DRIVER: fake
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2

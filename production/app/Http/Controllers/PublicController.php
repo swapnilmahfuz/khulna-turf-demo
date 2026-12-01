@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Online\OnlineBookingService;
 use App\Services\Public\LiveService;
 use App\Services\Public\NewsService;
 use App\Services\Public\PublicSlots;
@@ -46,6 +47,7 @@ class PublicController extends Controller
             'date' => $date, 'today' => $today, 'max' => $max, 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
             'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => min(array_column($todayList, 'price')), 'latest' => $latest,
             'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
+            'onlineOpen' => app(OnlineBookingService::class)->availability()['open'],
         ]);
     }
 

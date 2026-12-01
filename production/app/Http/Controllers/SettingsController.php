@@ -22,6 +22,7 @@ class SettingsController extends Controller
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
             'phone' => $settings->get('contact_phone'),
+            'onlineOn' => (bool) $settings->get('online_booking_enabled'), 'minAdvance' => $settings->get('online_min_advance'), 'onlineHold' => $settings->get('online_hold_minutes'),
         ]);
     }
 
@@ -32,8 +33,10 @@ class SettingsController extends Controller
             'hold_minutes' => ['required', 'integer', 'min:1', 'max:30'],
             'receipt_footer' => ['nullable', 'string', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:20'],
+            'online_booking_enabled' => ['nullable', 'boolean'], 'online_min_advance' => ['required', 'integer', 'min:1', 'max:1000000'], 'online_hold_minutes' => ['required', 'integer', 'min:2', 'max:15'],
         ]);
-        foreach (['staff_advance_days', 'hold_minutes'] as $k) {
+        $settings->set('online_booking_enabled', $request->boolean('online_booking_enabled'), $request->user());
+        foreach (['staff_advance_days', 'hold_minutes', 'online_min_advance', 'online_hold_minutes'] as $k) {
             $settings->set($k, (int) $data[$k], $request->user());
         }
         foreach (['receipt_footer', 'contact_phone'] as $k) {

@@ -192,11 +192,14 @@ class BookingService
         $refundData = null;
         if ($refund !== null) {
             abort_unless($this->permissions->can($user, 'booking.refund'), 403);
+            // an ONLINE booking is paid back by the Owner from the gateway panel (R37): the method is fixed and the system lists it as "refund due"
+            $online = DB::table('bookings')->where('code', $code)->value('source') === 'online';
             $refundData = [
                 'amount' => $this->wholeNumber($refund['amount'] ?? null, 'refund'),
-                'method' => (string) ($refund['method'] ?? ''),
-                'reference' => Money::checkMethod((string) ($refund['method'] ?? ''), $refund['reference'] ?? null),
+                'method' => $online ? 'online' : (string) ($refund['method'] ?? ''),
+                'reference' => $online ? 'Refund due: pay back from the payment gateway panel' : Money::checkMethod((string) ($refund['method'] ?? ''), $refund['reference'] ?? null),
                 'request_key' => $this->requestKey($refund['request_key'] ?? null),
+                'online' => $online,
             ];
         }
 
@@ -222,7 +225,7 @@ class BookingService
                 if ($refundData['amount'] < 1 || $refundData['amount'] > $row->paid_total) {
                     throw BookingException::refundExceedsPaid((int) $row->paid_total);
                 }
-                if (! in_array($refundData['method'], Money::METHODS, true)) {
+                if (! in_array($refundData['method'], Money::METHODS, true) || ($refundData['method'] === 'online' && ! $refundData['online'])) {
                     throw BookingException::invalid('Choose how the refund is paid.');
                 }
             }
@@ -235,6 +238,13 @@ class BookingService
                     'source_type' => 'booking', 'source_id' => $row->id, 'amount' => $refundData['amount'], 'method' => $refundData['method'], 'reference' => $refundData['reference'],
                     'reason' => $reason, 'processed_by' => $user->id, 'refunded_at' => $now, 'request_key' => $refundData['request_key'], 'created_at' => now(), 'updated_at' => now(),
                 ]);
+                if ($refundData['online']) {
+                    $ref = DB::table('booking_payments')->where('booking_id', $row->id)->where('method', 'online')->orderBy('id')->value('reference');
+                    DB::table('online_refund_dues')->insert([
+                        'booking_id' => $row->id, 'amount' => $refundData['amount'], 'reason' => 'void', 'gateway_ref' => $ref, 'customer_mobile' => $row->customer_mobile_snapshot,
+                        'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
             }
             // free the slot
             DB::table('slot_occupancies')->where(['turf_id' => $row->turf_id, 'slot_date' => substr((string) $row->slot_date, 0, 10), 'slot_no' => $row->slot_no, 'booking_id' => $row->id])->delete();
@@ -298,7 +308,7 @@ class BookingService
         return $b;
     }
 
-    private function upsertCustomer(int $turfId, string $name, string $mobile): int
+    public function upsertCustomer(int $turfId, string $name, string $mobile): int
     {
         $existing = DB::table('customers')->where(['turf_id' => $turfId, 'mobile' => $mobile])->lockForUpdate()->first();
         if ($existing !== null) {

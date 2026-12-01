@@ -158,3 +158,6 @@ a.pub-btn:hover{background:#DBFF7A}.pub-btn.static{background:rgba(7,20,14,.55);
 .ended-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px;padding:10px 14px;border:1px dashed var(--line,#cfd9d1);border-radius:12px}
 .ended-bar p,.ended-bar .ended-note{margin:0}
 
+@media print{body{background:#fff!important}.pub-top,.pub-nav,header,footer,.no-print,.pub-eyebrow,.pub-h1,.pub-side>p{display:none!important}.pub-side{background:#fff!important;border:0!important;box-shadow:none!important}#ticket-img{max-width:100%!important}}
+
+a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a.ps-link:focus-visible .ps{outline:2px solid #C8FF2E;transform:translateY(-2px)}.pub-notice{max-width:1200px;margin:12px auto;padding:10px 16px;border-radius:12px;background:#3a1f1f;color:#ffd0d0}

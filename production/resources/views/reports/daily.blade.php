@@ -36,7 +36,7 @@
     </table></div>
     <h2>Not in the drawer (digital)</h2>
     <div class="tablewrap"><table class="prices"><thead><tr><th>Method</th><th>Bookings</th><th>Shop</th><th>Refunds</th><th>Expenses</th><th>Net</th></tr></thead><tbody>
-    @foreach ($r['digital'] as $m => $d)<tr><td>{{ ['bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other'][$m] ?? $m }}</td><td>{{ number_format($d['collected']) }}</td><td>{{ number_format($d['shop']) }}</td><td>{{ number_format($d['refunded']) }}</td><td>{{ number_format($d['spent']) }}</td><td>{{ number_format($d['net']) }}</td></tr>@endforeach
+    @foreach ($r['digital'] as $m => $d)<tr><td>{{ ['bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other', 'online' => 'Online (gateway)'][$m] ?? $m }}</td><td>{{ number_format($d['collected']) }}</td><td>{{ number_format($d['shop']) }}</td><td>{{ number_format($d['refunded']) }}</td><td>{{ number_format($d['spent']) }}</td><td>{{ number_format($d['net']) }}</td></tr>@endforeach
     </tbody></table></div>
     @if ($r['expense_list'])
     <h2>Expenses paid</h2>

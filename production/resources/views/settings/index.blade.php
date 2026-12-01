@@ -25,6 +25,12 @@
   <input id="receipt_footer" name="receipt_footer" maxlength="150" value="{{ old('receipt_footer', $footer) }}">
   <label for="contact_phone">Phone number shown on the public site</label>
   <input id="contact_phone" name="contact_phone" maxlength="20" value="{{ old('contact_phone', $phone) }}">
+  <h2>Online booking</h2>
+  <label class="check"><input type="checkbox" name="online_booking_enabled" value="1" @checked(old('online_booking_enabled', $onlineOn))> Customers can book and pay on the public site</label>
+  <label for="online_min_advance">The least a customer pays online (৳)</label>
+  <input id="online_min_advance" name="online_min_advance" type="number" min="1" max="1000000" value="{{ old('online_min_advance', $minAdvance) }}" required>
+  <label for="online_hold_minutes">A slot is held while the customer is on the payment page (minutes)</label>
+  <input id="online_hold_minutes" name="online_hold_minutes" type="number" min="2" max="15" value="{{ old('online_hold_minutes', $onlineHold) }}" required>
   <button class="btn">Save settings</button>
 </form>
 @endsection

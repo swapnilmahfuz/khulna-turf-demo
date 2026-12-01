@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\PermissionService;
 use App\Services\Settings;
 use App\Support\BusinessClock;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -46,35 +47,77 @@ class HoldService
             $pk = ['turf_id' => $turf->id, 'slot_date' => $date, 'slot_no' => $slot];
             $hold = SlotHold::create($pk + ['user_id' => $user->id, 'expires_at' => $expires, 'token' => (string) Str::uuid()]);
 
-            $placed = false;
-            for ($try = 0; $try < 3 && ! $placed; $try++) {
-                try {
-                    DB::table('slot_occupancies')->insert($pk + ['kind' => 'hold', 'slot_hold_id' => $hold->id, 'expires_at' => $expires, 'created_at' => now(), 'updated_at' => now()]);
-                    $placed = true;
-                } catch (QueryException $e) {
-                    if (! $this->isDuplicate($e)) {
-                        throw $e;
-                    }
-                    // somebody owns the row: lock it and see whether it is only an expired hold
-                    $existing = DB::table('slot_occupancies')->where($pk)->lockForUpdate()->first();
-                    if ($existing === null) {
-                        continue;   // it vanished meanwhile: try the insert again
-                    }
-                    if ($existing->kind === 'hold' && $existing->expires_at <= $now->format('Y-m-d H:i:s')) {
-                        DB::table('slot_occupancies')->where($pk)->delete();
-                        DB::table('slot_holds')->where('id', $existing->slot_hold_id)->delete();
-
-                        continue;
-                    }
-                    throw BookingException::slotTaken();
-                }
-            }
-            if (! $placed) {
-                throw BookingException::slotTaken();
-            }
+            $this->place($pk, $hold->id, $expires, $now);
 
             return ['hold_id' => $hold->id, 'token' => $hold->token, 'expires_at' => $expires, 'server_now' => $now->format('Y-m-d H:i:s'), 'slot_date' => $date, 'slot_no' => $slot];
         }));
+    }
+
+    /** Put the hold on the slot: the primary key of slot_occupancies decides who owns it. An expired hold is taken over. */
+    private function place(array $pk, int $holdId, string $expires, CarbonImmutable $now): void
+    {
+        $placed = false;
+        for ($try = 0; $try < 3 && ! $placed; $try++) {
+            try {
+                DB::table('slot_occupancies')->insert($pk + ['kind' => 'hold', 'slot_hold_id' => $holdId, 'expires_at' => $expires, 'created_at' => now(), 'updated_at' => now()]);
+                $placed = true;
+            } catch (QueryException $e) {
+                if (! $this->isDuplicate($e)) {
+                    throw $e;
+                }
+                // somebody owns the row: lock it and see whether it is only an expired hold
+                $existing = DB::table('slot_occupancies')->where($pk)->lockForUpdate()->first();
+                if ($existing === null) {
+                    continue;   // it vanished meanwhile: try the insert again
+                }
+                if ($existing->kind === 'hold' && $existing->expires_at <= $now->format('Y-m-d H:i:s')) {
+                    DB::table('slot_occupancies')->where($pk)->delete();
+                    DB::table('slot_holds')->where('id', $existing->slot_hold_id)->delete();
+
+                    continue;
+                }
+                throw BookingException::slotTaken();
+            }
+        }
+        if (! $placed) {
+            throw BookingException::slotTaken();
+        }
+    }
+
+    /**
+     * The hold of an online payment in progress (R37): no user, a few minutes, same primary-key lock as every other hold.
+     *
+     * @return array{hold_id:int,expires_at:string}
+     */
+    public function createForOnline(string $date, int $slot, int $minutes): array
+    {
+        if ($this->clock->isEnded($date, $slot)) {
+            throw BookingException::pastSlot();
+        }
+        $turf = Turf::main();
+
+        return $this->retrying(fn () => DB::transaction(function () use ($date, $slot, $turf, $minutes) {
+            $now = $this->clock->now();
+            $expires = $now->addMinutes($minutes)->format('Y-m-d H:i:s');
+            $pk = ['turf_id' => $turf->id, 'slot_date' => $date, 'slot_no' => $slot];
+            $hold = SlotHold::create($pk + ['user_id' => null, 'expires_at' => $expires, 'token' => (string) Str::uuid()]);
+            $this->place($pk, $hold->id, $expires, $now);
+
+            return ['hold_id' => $hold->id, 'expires_at' => $expires];
+        }));
+    }
+
+    /** Let go of an online hold (payment failed or cancelled), but only if it is still that hold. */
+    public function releaseOnline(int $holdId): void
+    {
+        DB::transaction(function () use ($holdId) {
+            $hold = SlotHold::query()->where('id', $holdId)->whereNull('user_id')->lockForUpdate()->first();
+            if ($hold === null) {
+                return;
+            }
+            DB::table('slot_occupancies')->where('slot_hold_id', $hold->id)->delete();
+            $hold->delete();
+        }, 3);
     }
 
     /**

@@ -1,0 +1,368 @@
+<?php
+
+namespace App\Services\Online;
+
+use App\Exceptions\BookingException;
+use App\Models\Booking;
+use App\Models\Turf;
+use App\Models\User;
+use App\Services\Audit;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\HoldService;
+use App\Services\Booking\SlotService;
+use App\Services\PriceService;
+use App\Services\Settings;
+use App\Services\Sms\SmsOutbox;
+use App\Services\Sms\SmsTexts;
+use App\Services\Watch\WatchCredentials;
+use App\Support\BusinessClock;
+use App\Support\Retry;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Booking from the public site (R37). Nothing is held while the customer looks and fills the form.
+ * Pressing Pay holds the slot for a few minutes (the same primary-key lock as every other hold) and sends the customer to the gateway.
+ * A booking exists ONLY after the server has asked the gateway and the gateway confirmed the amount. The callback page is never trusted.
+ */
+class OnlineBookingService
+{
+    public function __construct(
+        private PaymentGateway $gateway,
+        private HoldService $holds,
+        private SlotService $slots,
+        private PriceService $prices,
+        private Settings $settings,
+        private BusinessClock $clock,
+        private BookingService $bookings,
+        private SmsOutbox $sms,
+        private SmsTexts $texts,
+        private WatchCredentials $watch,
+        private Audit $audit,
+    ) {}
+
+    // ---------------- what the public page may offer ----------------
+
+    public function systemUser(): User
+    {
+        return User::query()->where('is_system', true)->orderBy('id')->firstOrFail();
+    }
+
+    /** @return array{open:bool,reason:?string} */
+    public function availability(): array
+    {
+        if (! $this->settings->get('online_booking_enabled')) {
+            return ['open' => false, 'reason' => 'Online booking is closed right now. Please call the turf.'];
+        }
+        if (config('payment.driver') === 'none' || ! $this->gateway->configured()) {
+            return ['open' => false, 'reason' => 'Online payment is not ready yet. Please call the turf.'];
+        }
+
+        return ['open' => true, 'reason' => null];
+    }
+
+    /** @return array{date:string,slot_no:int,start:string,end:string,price:int,min:int,hot:bool} */
+    public function quote(string $date, int $slot): array
+    {
+        $row = collect($this->slots->forDate($date))->firstWhere('slot_no', $slot);
+        if ($row === null) {
+            throw BookingException::invalid('Choose a valid slot.');
+        }
+        $today = $this->clock->today();
+        $max = $this->clock->addDays($today, (int) $this->settings->get('public_slots_days'));
+        if ($date < $today || $date > $max) {
+            throw BookingException::dateOutOfRange((int) $this->settings->get('public_slots_days'));
+        }
+        if ($row['ended']) {
+            throw BookingException::pastSlot();
+        }
+        if ($row['status'] !== 'available') {
+            throw BookingException::slotTaken();
+        }
+        $min = min($row['price'], max(1, (int) $this->settings->get('online_min_advance')));
+
+        return ['date' => $date, 'slot_no' => $slot, 'start' => $row['start'], 'end' => $row['end'], 'price' => $row['price'], 'min' => $min, 'hot' => (bool) $row['hot']];
+    }
+
+    // ---------------- Pay pressed ----------------
+
+    /**
+     * @param  array{date:string,slot:int|string,name:string,mobile:string,amount:int|string}  $in
+     * @return array{token:string,redirect_url:string}
+     */
+    public function start(array $in, string $ip): array
+    {
+        $a = $this->availability();
+        if (! $a['open']) {
+            throw new BookingException('ONLINE_CLOSED', (string) $a['reason'], 503);
+        }
+        $name = trim((string) ($in['name'] ?? ''));
+        $mobile = trim((string) ($in['mobile'] ?? ''));
+        if ($name === '' || mb_strlen($name) > 100) {
+            throw BookingException::invalid('Enter your name (up to 100 characters).');
+        }
+        if (! preg_match('/^01[3-9]\d{8}$/', $mobile)) {
+            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX).');
+        }
+        $slot = (int) ($in['slot'] ?? 0);
+        $q = $this->quote((string) ($in['date'] ?? ''), $slot);
+        if (! preg_match('/^\d{1,7}$/', (string) ($in['amount'] ?? '')) || (int) $in['amount'] < $q['min'] || (int) $in['amount'] > $q['price']) {
+            throw BookingException::invalid("Pay at least ৳{$q['min']} and at most ৳{$q['price']}.");
+        }
+        $amount = (int) $in['amount'];
+        $this->guard($mobile, $ip);
+
+        $minutes = max(1, (int) $this->settings->get('online_hold_minutes'));
+        $hold = $this->holds->createForOnline($q['date'], $slot, $minutes);   // throws SLOT_TAKEN when somebody else is first
+        $token = Str::random(40);
+        $tran = 'KT'.now()->format('ymdHis').strtoupper(Str::random(6));
+        try {
+            $id = DB::table('online_checkouts')->insertGetId([
+                'turf_id' => Turf::main()->id, 'token' => $token, 'ticket_token' => Str::random(40), 'request_key' => (string) Str::uuid(), 'tran_id' => $tran, 'status' => 'pending',
+                'slot_date' => $q['date'], 'slot_no' => $slot, 'customer_name' => $name, 'customer_mobile' => $mobile, 'client_ip' => mb_substr($ip, 0, 45),
+                'total' => $q['price'], 'amount' => $amount, 'slot_hold_id' => $hold['hold_id'], 'gateway' => $this->gateway->name(), 'expires_at' => $hold['expires_at'],
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $g = $this->gateway->init([
+                'tran_id' => $tran, 'amount' => $amount, 'name' => $name, 'mobile' => $mobile, 'token' => $token,
+                'success_url' => route('pay.success', $token), 'fail_url' => route('pay.fail', $token), 'cancel_url' => route('pay.cancel', $token), 'ipn_url' => route('pay.ipn'),
+            ]);
+        } catch (\Throwable $e) {
+            $this->holds->releaseOnline($hold['hold_id']);
+            if (isset($id)) {
+                DB::table('online_checkouts')->where('id', $id)->update(['status' => 'failed', 'last_error' => mb_substr($e->getMessage(), 0, 500), 'updated_at' => now()]);
+            }
+            throw new BookingException('GATEWAY_ERROR', 'The payment page could not be opened. Please try again in a minute.', 502);
+        }
+        DB::table('online_checkouts')->where('id', $id)->update(['gateway_session_key' => $g['session_key'], 'updated_at' => now()]);
+        $this->audit->record('online.checkout', ['online_checkouts', $id], null, ['slot' => "{$q['date']} #{$slot}", 'amount' => $amount, 'total' => $q['price']], $this->systemUser());
+
+        return ['token' => $token, 'redirect_url' => $g['redirect_url']];
+    }
+
+    /** One open payment per mobile and per address, and at most 3 started per hour (nobody can lock up the whole day). */
+    private function guard(string $mobile, string $ip): void
+    {
+        $now = $this->clock->now()->format('Y-m-d H:i:s');
+        $open = DB::table('online_checkouts')->where('status', 'pending')->where('expires_at', '>', $now)->where(fn ($q) => $q->where('customer_mobile', $mobile)->orWhere('client_ip', $ip))->count();
+        if ($open > 0) {
+            throw new BookingException('PAYMENT_OPEN', 'You already have a payment open. Finish it, or wait a few minutes and try again.', 429);
+        }
+        $hour = now()->subHour();
+        $recent = DB::table('online_checkouts')->where('created_at', '>=', $hour)->where(fn ($q) => $q->where('customer_mobile', $mobile)->orWhere('client_ip', $ip))->count();
+        if ($recent >= 3) {
+            throw new BookingException('TOO_MANY', 'Too many tries. Please wait a while, or call the turf.', 429);
+        }
+    }
+
+    // ---------------- the gateway comes back ----------------
+
+    public function byToken(string $token): ?object
+    {
+        return preg_match('/^[A-Za-z0-9]{40}$/', $token) ? DB::table('online_checkouts')->where('token', $token)->first() : null;
+    }
+
+    public function byTranId(string $tran): ?object
+    {
+        return $tran !== '' && strlen($tran) <= 40 ? DB::table('online_checkouts')->where('tran_id', $tran)->first() : null;
+    }
+
+    /** The customer pressed Cancel, or the gateway says it failed. Never touches a payment that was already confirmed. */
+    public function fail(object $c, string $why): void
+    {
+        $holdId = DB::transaction(function () use ($c, $why) {
+            $row = DB::table('online_checkouts')->where('id', $c->id)->lockForUpdate()->first();
+            if ($row->status !== 'pending') {
+                return null;
+            }
+            DB::table('online_checkouts')->where('id', $c->id)->update(['status' => $why === 'cancelled' ? 'cancelled' : 'failed', 'updated_at' => now()]);
+
+            return $row->slot_hold_id;
+        }, 3);
+        if ($holdId !== null) {
+            $this->holds->releaseOnline((int) $holdId);
+        }
+    }
+
+    /**
+     * Ask the gateway, then book. Safe to call many times (the return page, the IPN, a refresh): the first success wins, the rest return the same booking.
+     *
+     * @return array{state:string,booking:?Booking} state: paid | pending | failed | refund_due
+     */
+    public function finalize(object $c, array $callback): array
+    {
+        $fresh = DB::table('online_checkouts')->where('id', $c->id)->first();
+        if ($fresh->status === 'paid') {
+            return ['state' => 'paid', 'booking' => Booking::find($fresh->booking_id)];
+        }
+        if ($fresh->status === 'refund_due') {
+            return ['state' => 'refund_due', 'booking' => null];
+        }
+        try {
+            $v = $this->gateway->validate($callback, $fresh->tran_id);
+        } catch (\Throwable $e) {
+            DB::table('online_checkouts')->where('id', $c->id)->update(['last_error' => mb_substr($e->getMessage(), 0, 500), 'updated_at' => now()]);
+
+            return ['state' => 'pending', 'booking' => null];   // the gateway did not answer: try again on the next callback
+        }
+        if (! $v['valid']) {
+            DB::table('online_checkouts')->where('id', $c->id)->update(['last_error' => mb_substr($v['message'], 0, 500), 'updated_at' => now()]);
+
+            return ['state' => $fresh->status === 'pending' ? 'pending' : 'failed', 'booking' => null];
+        }
+
+        try {
+            return Retry::onConflict(fn () => $this->complete($c->id, $v));
+        } catch (BookingException $e) {
+            if ($e->errorCode !== 'SLOT_TAKEN') {
+                throw $e;
+            }
+            // somebody took the free slot in the same instant: the booking was rolled back, so the money must go back
+            DB::transaction(function () use ($c, $v) {
+                $row = DB::table('online_checkouts')->where('id', $c->id)->lockForUpdate()->first();
+                if (! in_array($row->status, ['paid', 'refund_due'], true)) {
+                    $this->refundDue($row, (int) $row->amount, 'late_slot_lost', (string) ($v['bank_tran_id'] ?: $row->tran_id), ['gateway_val_id' => $v['val_id'], 'gateway_bank_tran_id' => $v['bank_tran_id'], 'paid_at' => $this->clock->now()->format('Y-m-d H:i:s'), 'updated_at' => now()]);
+                }
+            });
+
+            return ['state' => 'refund_due', 'booking' => null];
+        }
+    }
+
+    /** @param array{amount:int,val_id:?string,bank_tran_id:?string,card_type:?string} $v */
+    private function complete(int $checkoutId, array $v): array
+    {
+        $booking = null;
+        $state = DB::transaction(function () use ($checkoutId, $v, &$booking) {
+            $c = DB::table('online_checkouts')->where('id', $checkoutId)->lockForUpdate()->first();
+            if ($c->status === 'paid') {
+                $booking = Booking::find($c->booking_id);
+
+                return 'paid';
+            }
+            if ($c->status === 'refund_due') {
+                return 'refund_due';
+            }
+            $now = $this->clock->now();
+            $ref = (string) ($v['bank_tran_id'] ?: $c->tran_id);
+            $stamp = ['gateway_val_id' => $v['val_id'], 'gateway_bank_tran_id' => $v['bank_tran_id'], 'gateway_card_type' => $v['card_type'], 'paid_at' => $now->format('Y-m-d H:i:s'), 'updated_at' => now()];
+
+            // the gateway took a different amount than we asked for: never book on it, pay it all back
+            if ($v['amount'] !== (int) $c->amount) {
+                $this->refundDue($c, $v['amount'], 'amount_mismatch', $ref, $stamp);
+
+                return 'refund_due';
+            }
+
+            $date = substr((string) $c->slot_date, 0, 10);
+            $slot = (int) $c->slot_no;
+            $pk = ['turf_id' => $c->turf_id, 'slot_date' => $date, 'slot_no' => $slot];
+            $occ = DB::table('slot_occupancies')->where($pk)->lockForUpdate()->first();
+            $mine = $occ !== null && $occ->kind === 'hold' && (int) $occ->slot_hold_id === (int) $c->slot_hold_id;   // still our hold (even if its minutes ran out, nobody took the slot)
+            if ($this->clock->isEnded($date, $slot, $now) || ($occ !== null && ! $mine)) {
+                $this->refundDue($c, (int) $c->amount, 'late_slot_lost', $ref, $stamp);
+
+                return 'refund_due';
+            }
+
+            $system = $this->systemUser();
+            $total = (int) $c->total;
+            $customerId = $this->bookings->upsertCustomer((int) $c->turf_id, $c->customer_name, $c->customer_mobile);
+            $id = DB::table('bookings')->insertGetId([
+                'turf_id' => $c->turf_id, 'customer_id' => $customerId, 'code' => 'TMP-'.Str::random(12), 'verify_token' => Str::random(32), 'request_key' => $c->request_key,
+                'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $this->clock->slotStart($date, $slot)->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
+                'customer_name_snapshot' => $c->customer_name, 'customer_mobile_snapshot' => $c->customer_mobile, 'day_type' => $this->clock->dayType($date), 'base_price' => $total,
+                'discount_type' => 'none', 'discount_value' => 0, 'discount_amount' => 0, 'total' => $total, 'paid_total' => (int) $c->amount, 'refunded_total' => 0,
+                'status' => 'confirmed', 'source' => 'online', 'created_by' => $system->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('bookings')->where('id', $id)->update(['code' => 'KT-'.str_pad((string) $id, 6, '0', STR_PAD_LEFT)]);
+            DB::table('booking_payments')->insert([
+                'booking_id' => $id, 'amount' => (int) $c->amount, 'method' => 'online', 'reference' => mb_substr($ref, 0, 100), 'kind' => 'advance', 'received_by' => $system->id,
+                'received_at' => $now->format('Y-m-d H:i:s'), 'request_key' => $c->request_key, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('booking_status_history')->insert(['booking_id' => $id, 'from_status' => null, 'to_status' => 'confirmed', 'user_id' => $system->id, 'created_at' => now()]);
+            if ($mine) {
+                DB::table('slot_occupancies')->where($pk)->update(['kind' => 'booking', 'booking_id' => $id, 'slot_hold_id' => null, 'expires_at' => null, 'updated_at' => now()]);
+                DB::table('slot_holds')->where('id', $c->slot_hold_id)->delete();
+            } else {
+                // the hold was cleaned up but the slot is still free: take it now (the primary key decides; a duplicate means somebody was first)
+                try {
+                    DB::table('slot_occupancies')->insert($pk + ['kind' => 'booking', 'booking_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+                } catch (QueryException $e) {
+                    if (($e->errorInfo[1] ?? 0) !== 1062) {
+                        throw $e;
+                    }
+                    throw new BookingException('SLOT_TAKEN', 'taken', 409);
+                }
+            }
+            DB::table('online_checkouts')->where('id', $c->id)->update($stamp + ['status' => 'paid', 'booking_id' => $id]);
+
+            $booking = Booking::findOrFail($id);
+            $watch = $booking->due === 0 ? $this->watch->issue($booking) : null;
+            $this->sms->queue("booking.confirmed:{$id}", $booking, $this->texts->confirmed($booking, $watch));
+            $this->audit->record('booking.create', $booking, null, ['code' => $booking->code, 'total' => $booking->total, 'paid' => (int) $c->amount, 'slot' => "{$date} #{$slot}", 'source' => 'online'], $system);
+
+            return 'paid';
+        });
+
+        if ($state === 'paid') {
+            $this->bookings->sendDueSms();
+        }
+
+        return ['state' => $state, 'booking' => $booking];
+    }
+
+    private function refundDue(object $c, int $amount, string $reason, string $ref, array $stamp): void
+    {
+        DB::table('online_checkouts')->where('id', $c->id)->update($stamp + ['status' => 'refund_due']);
+        DB::table('online_refund_dues')->insert([
+            'checkout_id' => $c->id, 'amount' => max(1, $amount), 'reason' => $reason, 'gateway_ref' => mb_substr($ref, 0, 100), 'customer_mobile' => $c->customer_mobile,
+            'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        if ($c->slot_hold_id !== null) {
+            $own = DB::table('slot_occupancies')->where(['turf_id' => $c->turf_id, 'slot_date' => substr((string) $c->slot_date, 0, 10), 'slot_no' => $c->slot_no, 'slot_hold_id' => $c->slot_hold_id])->exists();
+            if ($own) {
+                DB::table('slot_occupancies')->where(['turf_id' => $c->turf_id, 'slot_date' => substr((string) $c->slot_date, 0, 10), 'slot_no' => $c->slot_no, 'slot_hold_id' => $c->slot_hold_id])->delete();
+                DB::table('slot_holds')->where('id', $c->slot_hold_id)->delete();
+            }
+        }
+        $this->audit->record('online.refund_due', ['online_checkouts', $c->id], null, ['amount' => $amount, 'reason' => $reason, 'ref' => $ref], $this->systemUser());
+    }
+
+    // ---------------- housekeeping + the Owner's list ----------------
+
+    /** Cron: a payment page nobody finished. The slot is free already (the hold expired); the row only shows "expired". */
+    public function expirePending(): int
+    {
+        $now = $this->clock->now()->format('Y-m-d H:i:s');
+        $n = 0;
+        foreach (DB::table('online_checkouts')->where('status', 'pending')->where('expires_at', '<=', $now)->limit(200)->get() as $c) {
+            // a payment may still arrive late (finalize handles it); here we only stop calling it "pending"
+            $n += DB::table('online_checkouts')->where('id', $c->id)->where('status', 'pending')->update(['status' => 'expired', 'updated_at' => now()]);
+            if ($c->slot_hold_id !== null) {
+                $this->holds->releaseOnline((int) $c->slot_hold_id);
+            }
+        }
+
+        return $n;
+    }
+
+    public function markRefunded(User $owner, int $id, string $reference): void
+    {
+        abort_unless($owner->role === 'owner' && $owner->is_active, 403);
+        $reference = trim($reference);
+        if ($reference === '' || mb_strlen($reference) > 100) {
+            throw BookingException::invalid('Write the refund reference from the gateway panel (up to 100 characters).');
+        }
+        DB::transaction(function () use ($owner, $id, $reference) {
+            $d = DB::table('online_refund_dues')->where('id', $id)->lockForUpdate()->first();
+            abort_if($d === null, 404);
+            if ($d->status === 'done') {
+                return;
+            }
+            DB::table('online_refund_dues')->where('id', $id)->update(['status' => 'done', 'done_by' => $owner->id, 'done_at' => $this->clock->now()->format('Y-m-d H:i:s'), 'done_reference' => $reference, 'updated_at' => now()]);
+            $this->audit->record('online.refund_done', ['online_refund_dues', $id], ['status' => 'pending'], ['status' => 'done', 'reference' => $reference, 'amount' => $d->amount], $owner);
+        }, 3);
+    }
+}

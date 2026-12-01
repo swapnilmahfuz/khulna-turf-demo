@@ -201,6 +201,39 @@ try{
   for(const u of ['/','/news','/live']){await pm.goto(BASE+u);assert.ok(await pm.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (public): '+u);}
   await pm.goto(BASE+'/');await pm.screenshot({path:shot('prod-11-public-phone.png')});
 
+  // ---- Phase 10: a customer books and pays online (the FAKE gateway: PAYMENT_DRIVER=fake) ----
+  await p.goto(BASE+'/settings');await p.check('[name=online_booking_enabled]');await p.getByRole('button',{name:'Save settings'}).click();await p.getByText('Settings saved').waitFor();
+  const odate=new Date(Date.now()+20*864e5).toISOString().slice(0,10);
+  const cust=await (await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true})).newPage();watch(cust);
+  await cust.goto(BASE+'/?date='+odate);
+  await cust.locator('a.ps-link').first().click();
+  await cust.getByText('not held while you fill').waitFor();
+  assert.ok(await cust.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (booking form)');
+  assert.equal(await p.request.get(BASE+'/api/public/slots?date='+odate).then(r=>r.json()).then(a=>a.filter(x=>x.status!=='Available').length),0,'nothing is held while the customer fills the form');
+  await cust.fill('#name','Karim Test');await cust.fill('#mobile','01755555555');await cust.fill('#amount','600');
+  await cust.getByRole('button',{name:'Pay securely'}).click();
+  await cust.getByText('FAKE payment gateway').waitFor();
+  assert.equal(await p.request.get(BASE+'/api/public/slots?date='+odate).then(r=>r.json()).then(a=>a.filter(x=>x.status==='Booked').length),1,'at the payment page the slot is held');
+  await cust.getByRole('button',{name:'Pay successfully'}).click();
+  await cust.getByRole('heading',{name:/ticket/i}).waitFor();
+  await cust.waitForFunction(()=>{const i=document.getElementById('ticket-img');return i&&i.complete&&i.naturalWidth>0;});
+  assert.ok(await cust.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (ticket)');
+  const [dl]=await Promise.all([cust.waitForEvent('download'),cust.click('#save-png')]);assert.match(dl.suggestedFilename(),/\.png$/);
+  await cust.screenshot({path:shot('prod-12-ticket.png'),fullPage:true});
+  await p.goto(BASE+'/calendar?date='+odate);await p.getByText('Karim Test').waitFor();await p.getByText('01755555555').first().waitFor();await p.locator('.pill.ok',{hasText:'Online'}).first().waitFor();
+  // a second customer cancels: nothing is booked and the slot is free again
+  const cust2=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(cust2);
+  await cust2.goto(BASE+'/?date='+odate);await cust2.locator('a.ps-link').first().click();
+  await cust2.fill('#name','Nope Test');await cust2.fill('#mobile','01766666666');await cust2.getByRole('button',{name:'Pay securely'}).click();
+  await cust2.getByRole('button',{name:'Cancel'}).click();await cust2.getByText('Payment').first().waitFor();await cust2.getByText('Nothing was charged').waitFor();
+  await p.goto(BASE+'/online');await p.getByText('Karim Test').waitFor();
+  // staff find the online booking by the customer's mobile number (typed in part) and collect the rest at the turf
+  await p.goto(BASE+'/bookings');await p.fill('#q','5555555');await p.getByRole('button',{name:'Search'}).click();
+  await p.getByText('Karim Test').waitFor();assert.equal(await p.getByText('Nope Test').count(),0);
+  await p.getByRole('link',{name:/Collect ৳1,350/}).click();
+  await p.fill('#amount','1350');await p.getByRole('button',{name:'Save payment'}).click();await p.getByText('Payment saved').waitFor();
+  await p.getByRole('button',{name:'Authorize entry'}).waitFor();
+
   // Phone width: no sideways scroll on the main pages
   const m=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(m);
   await m.goto(BASE+'/login');await m.fill('#login',LOGIN);await m.fill('#password',PASS);await m.click('button.btn');await m.waitForURL(BASE+'/dashboard');

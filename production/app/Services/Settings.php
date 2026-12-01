@@ -15,6 +15,9 @@ class Settings
         'contact_phone' => '',                // shown on the public site (R25)
         'cash_tolerance' => 100,              // R21
         'public_slots_days' => 60,            // R24
+        'online_booking_enabled' => false,    // R37: the Owner switches online booking on
+        'online_min_advance' => 500,          // R37: the least a customer pays online (taka)
+        'online_hold_minutes' => 5,           // R37: how long a slot is held while the customer is at the payment page
     ];
 
     public function __construct(private Audit $audit) {}

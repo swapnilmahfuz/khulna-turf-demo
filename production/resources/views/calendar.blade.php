@@ -40,6 +40,7 @@
 
 <div class="card wide">
   <h2>Booking register · {{ $date }}</h2>
+  <form method="get" action="{{ route('bookings.index') }}" class="inline" style="margin:6px 0 10px" role="search"><label for="find" class="muted">Find any booking by mobile number, name or code:</label> <input id="find" name="q" inputmode="search" placeholder="01711111111" maxlength="60"> <button class="btn small">Search</button></form>
   @if ($bookings->isEmpty())
     <p class="muted">No bookings for this date yet.</p>
   @else
@@ -50,7 +51,7 @@
       @php($l = app(\App\Support\BusinessClock::class)->slotLabels($b->slot_no))
       <tr><td><a href="{{ route('bookings.show', $b->code) }}">{{ $b->code }}</a></td><td>{{ $l['start'] }}–{{ $l['end'] }}</td>
         <td>{{ $b->customer_name_snapshot }}<small class="muted"> {{ $b->customer_mobile_snapshot }}</small></td>
-        <td>৳{{ number_format($b->total) }}</td><td>৳{{ number_format($b->due) }}</td><td>{{ $b->isVoided() ? 'Void' : ($b->due > 0 ? 'Balance due' : 'Fully paid') }}</td></tr>
+        <td>৳{{ number_format($b->total) }}</td><td>৳{{ number_format($b->due) }}</td><td>{{ $b->isVoided() ? 'Void' : ($b->due > 0 ? 'Balance due' : 'Fully paid') }}@if($b->source === 'online') <span class="pill ok">Online</span>@endif</td></tr>
     @endforeach
     </tbody></table></div>
   @endif
