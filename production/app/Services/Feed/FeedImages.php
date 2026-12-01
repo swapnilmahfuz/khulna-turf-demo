@@ -24,8 +24,11 @@ class FeedImages
     }
 
     /** @return string the path relative to the upload folder, e.g. feed/2026/12/ab12....jpg */
-    public function store(UploadedFile $file): string
+    public function store(UploadedFile $file, string $folder = 'feed'): string
     {
+        if (! in_array($folder, ['feed', 'store'], true)) {
+            throw new \InvalidArgumentException('Unknown picture folder.');
+        }
         if (! $file->isValid()) {
             throw BookingException::invalid('The picture did not upload. It may be too big for this hosting.');
         }
@@ -49,7 +52,7 @@ class FeedImages
             $out = $bytes;   // no GD on this hosting: keep the file as it is (the type was checked inside it)
             $ext = self::TYPES[$mime];
         }
-        $dir = 'feed/'.date('Y').'/'.date('m');
+        $dir = $folder.'/'.date('Y').'/'.date('m');
         $abs = $this->root().'/'.$dir;
         if (! is_dir($abs) && ! @mkdir($abs, 0755, true) && ! is_dir($abs)) {
             throw BookingException::invalid('The upload folder cannot be written. Ask the person who looks after the hosting.');
@@ -99,7 +102,7 @@ class FeedImages
     /** Delete a picture file. A file that is already gone counts as deleted. False only when it is there but cannot be removed. */
     public function delete(?string $path): bool
     {
-        if ($path === null || $path === '' || ! preg_match('#^feed/\d{4}/\d{2}/[0-9a-f]{32}\.(jpg|png|webp)$#', $path)) {
+        if ($path === null || $path === '' || ! preg_match('#^(feed|store)/\d{4}/\d{2}/[0-9a-f]{32}\.(jpg|png|webp)$#', $path)) {
             return true;
         }
         $abs = $this->root().'/'.$path;
@@ -110,20 +113,22 @@ class FeedImages
     /** Files nobody points to any more (a failed save, a row deleted by hand). Only files older than a day are removed. @return int how many */
     public function sweepOrphans(array $known): int
     {
-        $base = $this->root().'/feed';
-        if (! is_dir($base)) {
-            return 0;
-        }
         $known = array_flip($known);
         $n = 0;
-        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $f) {
-            if (! $f->isFile()) {
+        foreach (['feed', 'store'] as $folder) {
+            $base = $this->root().'/'.$folder;
+            if (! is_dir($base)) {
                 continue;
             }
-            $rel = 'feed/'.ltrim(str_replace('\\', '/', substr($f->getPathname(), strlen($base))), '/');
-            if (! isset($known[$rel]) && $f->getMTime() < time() - 86400 && @unlink($f->getPathname())) {
-                $n++;
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if (! $f->isFile()) {
+                    continue;
+                }
+                $rel = $folder.'/'.ltrim(str_replace('\\', '/', substr($f->getPathname(), strlen($base))), '/');
+                if (! isset($known[$rel]) && $f->getMTime() < time() - 86400 && @unlink($f->getPathname())) {
+                    $n++;
+                }
             }
         }
 

@@ -167,6 +167,9 @@ try{
   await p.setInputFiles('#story_picture',{name:'story.png',mimeType:'image/png',buffer:png});await p.getByRole('button',{name:'Post story'}).click();await p.getByText('The story is live for 24 hours').waitFor();
   await p.fill('#title','Kept for good');await p.fill('#body','This one stays.');await p.setInputFiles('#picture',{name:'n.png',mimeType:'image/png',buffer:png});await p.check('input[name=keep] >> nth=0');await p.getByRole('button',{name:'Publish'}).click();
   await p.getByText('The post was published.').waitFor();await p.getByText('Kept',{exact:true}).first().waitFor();
+  // a product with a photo, ticked for the public Store
+  await p.goto(BASE+'/products');await p.fill('#name','Match Ball Pro');await p.fill('#price','1200');await p.fill('#stock','3');await p.fill('#category','Balls');
+  await p.setInputFiles('#photo',{name:'ball.png',mimeType:'image/png',buffer:png});await p.check('input[name=show_on_site] >> nth=0');await p.getByRole('button',{name:'Add product'}).click();await p.getByText('Product added.').waitFor();
   await p.goto(BASE+'/maintenance');
   const mdate=new Date(Date.now()+9*864e5).toISOString().slice(0,10);
   await p.fill('#date',mdate);await p.fill('#reason','Grass care');await p.getByRole('button',{name:'Block the day'}).click();
@@ -202,11 +205,15 @@ try{
   assert.equal(await pub.locator('.pub-story').count(),1,'the story shows on the Feed');
   await pub.locator('.pub-story').click();await pub.locator('#storyview').waitFor({state:'visible'});await pub.click('#storyclose');await pub.locator('#storyview').waitFor({state:'hidden'});
   assert.equal(await pub.evaluate(()=>document.querySelector('.news-img')?.naturalWidth>0),true,'an uploaded news picture shows');
+  await pub.goto(BASE+'/store');await pub.getByText('Match Ball Pro').waitFor();await pub.getByText('৳1,200').waitFor();await pub.getByText('Available',{exact:true}).first().waitFor();
+  assert.equal(await pub.locator('.store-img').first().evaluate(i=>i.naturalWidth>0),true,'the product photo loads');
+  assert.equal(await pub.getByText('Football').count(),0,'a product that was not ticked is not on the website');
+  await pub.screenshot({path:shot('prod-13-store.png'),fullPage:true});
   await pub.goto(BASE+'/live');await pub.getByText('Not live right now').waitFor();
   const api=await pub.request.get(BASE+'/api/public/slots?date=2000-01-01');assert.equal(api.status(),422);
   // a phone
   const pm=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(pm);
-  for(const u of ['/','/feed','/live']){await pm.goto(BASE+u);assert.ok(await pm.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (public): '+u);}
+  for(const u of ['/','/feed','/store','/live']){await pm.goto(BASE+u);assert.ok(await pm.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (public): '+u);}
   await pm.goto(BASE+'/');await pm.screenshot({path:shot('prod-11-public-phone.png')});
 
   // ---- Phase 10: a customer books and pays online (the FAKE gateway: PAYMENT_DRIVER=fake) ----
