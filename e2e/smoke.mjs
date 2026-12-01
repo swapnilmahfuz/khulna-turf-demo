@@ -237,10 +237,10 @@ assert.equal(await stat('Today’s sales value'),'৳120');assert.equal(await st
 // R20: the day is the regular calendar day. At 03:00 Dhaka on 2 Dec it is already 2 Dec: slots 1–2 (00:00–03:00) have ended, the rest are open.
 const late=await newPage('2026-12-01T21:00:00Z');await late.goto(BASE);await late.locator('nav [data-tab="Bookings"]').click();
 assert.equal(await late.locator('#booking-date').inputValue(),'2026-12-02');assert.equal(await late.locator('#booking-date').getAttribute('min'),'2026-12-02');
-for(let i=0;i<=1;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Ended/,'slot index '+i);
+for(let i=0;i<=1;i++)assert.equal(await late.locator(`[data-slot="${i}"]`).count(),0,'ended slot index '+i+' is hidden');assert.equal(await late.locator('[data-slot]').count(),14);assert.match(await late.locator('.ended-note').innerText(),/2 slots that already ended are hidden/);assert.equal(await late.locator('.legend').getByText('Ended',{exact:true}).count(),0);
 for(let i=2;i<=15;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Available/,'slot index '+i);
-assert.match(await late.locator('[data-slot="0"]').innerText(),/00:00 – 01:30/);assert.match(await late.locator('[data-slot="4"]').innerText(),/06:00 – 07:30/);assert.match(await late.locator('[data-slot="15"]').innerText(),/22:30 – 24:00/);
-await late.locator('[data-slot="1"]').click();await late.getByText('This slot has already ended.').waitFor();assert.equal(await late.locator('[name=name]').count(),0);assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0);
+assert.match(await late.locator('[data-slot="2"]').innerText(),/03:00 – 04:30/);assert.match(await late.locator('[data-slot="4"]').innerText(),/06:00 – 07:30/);assert.match(await late.locator('[data-slot="15"]').innerText(),/22:30 – 24:00/);
+assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0); // no hold was created for the hidden ended slots
 await late.locator('[data-slot="2"]').click();await late.locator('[name=name]').waitFor();await late.getByRole('button',{name:'Close dialog'}).click();
 await late.locator('nav [data-tab="Overview"]').click();await late.getByText('2 Dec 2026').first().waitFor();
 // Everything on the dashboard uses the same calendar day: only money received and bookings of 2 Dec count
@@ -260,7 +260,7 @@ assert.equal(await lstat('Turf bookings'),'02');assert.match(await late.locator(
 // Bookings page: number of slots booked and available, with text
 await late.locator('nav [data-tab="Bookings"]').click();
 assert.equal(await late.locator('.day-count .dc.booked b').innerText(),'2');assert.equal(await late.locator('.day-count .dc.free b').innerText(),'13');
-assert.match(await late.locator('.day-count').innerText(),/Slots booked/);assert.match(await late.locator('.day-count').innerText(),/Slots available/);assert.match(await late.locator('.day-count p').innerText(),/2026-12-02: 2 booked · 13 available · 1 ended \(of 16 slots\)/);
+assert.match(await late.locator('.day-count').innerText(),/Slots booked/);assert.match(await late.locator('.day-count').innerText(),/Slots available/);assert.match(await late.locator('.day-count p').innerText(),/2026-12-02: 2 booked · 13 available · 2 ended \(hidden\) \(of 16 slots\)/);
 
 // Data saved under the old 06:00–06:00 rule is migrated once: old slot 0 (06:00) → index 4; old slot 12 (00:00 next day) → next date, index 0
 const mg=await newPage(START);
