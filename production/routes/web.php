@@ -7,6 +7,7 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LiveAdminController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsAdminController;
@@ -147,6 +148,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/youtube/connect', [YouTubeController::class, 'connect'])->name('youtube.connect');
         Route::get('/youtube/callback', [YouTubeController::class, 'callback'])->name('youtube.callback');
     });
+    Route::get('/admin/health', [HealthController::class, 'index'])->middleware('role:owner')->name('admin.health');
     Route::middleware('can:staff.manage')->prefix('staff')->group(function () {
         Route::get('/', [StaffController::class, 'index'])->name('staff');
         Route::post('/', [StaffController::class, 'store'])->name('staff.store');
