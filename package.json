@@ -8,7 +8,8 @@
     "build": "vite build",
     "test": "node --test",
     "test:e2e": "node e2e/smoke.mjs",
-    "test:e2e:stream": "node e2e/stream-panel.mjs"
+    "test:e2e:stream": "node e2e/stream-panel.mjs",
+    "test:e2e:new": "node e2e/new-features.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

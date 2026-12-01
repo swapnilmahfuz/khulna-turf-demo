@@ -170,3 +170,32 @@ a.pub-btn:hover{background:#DBFF7A}.pub-btn.static{background:rgba(7,20,14,.55);
 .day-count p{flex:1 1 260px;margin:0}
 .ended-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px;padding:10px 14px;border:1px dashed var(--line,#cfd9d1);border-radius:12px}
 .ended-bar p,.ended-bar .ended-note{margin:0}
+
+/* ───── features added after the first demo (R37): online booking, Feed, Store, prices ───── */
+a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a.ps-link:focus-visible .ps{outline:2px solid #C8FF2E;transform:translateY(-2px)}
+.pub-stories{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 18px;margin:8px 0 18px;scrollbar-width:none}.pub-stories::-webkit-scrollbar{display:none}
+.pub-story{flex:0 0 auto;width:78px;height:78px;border-radius:50%;padding:3px;border:0;cursor:pointer;background:linear-gradient(135deg,#C8FF2E,#3BE07F)}.pub-story img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid #07140E;display:block;box-sizing:border-box}
+.pub-story:focus-visible{outline:3px solid #fff}
+.pub-storyview{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center}.pub-storyview[hidden]{display:none}
+.pub-storyview img{max-width:100%;max-height:100%;object-fit:contain}.pub-storyview .bars{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:4px;z-index:2}.pub-storyview .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}.pub-storyview .bars i.done{background:#fff}.pub-storyview .bars i.now{background:#C8FF2E}
+.pub-storyview .x{position:absolute;right:12px;top:22px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:28px;cursor:pointer}
+.pub-storyview .nx{position:absolute;top:0;bottom:0;width:22%;border:0;background:transparent;color:transparent;font-size:40px;cursor:pointer;z-index:1}.pub-storyview .prev{left:0}.pub-storyview .next{right:0}
+.pub-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.pub-chips a{padding:8px 16px;border-radius:999px;border:1.5px solid #2B5A3F;color:#F3F8F1;text-decoration:none;font-weight:600}.pub-chips a.on{background:#C8FF2E;color:#07140E;border-color:#C8FF2E}
+.pub-storegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.store-card{background:#0F2A1B;border:1px solid #1F4A31;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}.store-card.soldout{opacity:.62}
+.store-img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;display:block;background:#0B1B13}.store-noimg{display:flex;align-items:center;justify-content:center;font-size:64px}
+.store-text{padding:14px 16px 16px}.store-text small{color:#B7C9BE;letter-spacing:.06em}.store-text h3{margin:4px 0 10px;font-size:24px;line-height:1.1}.store-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.store-row b{font-size:26px;color:#C8FF2E}
+.ticket-box{margin:8px 0 14px}
+@media print{body{background:#fff!important}.public-top,.public-nav,.public-foot,.demo-banner,.no-print,.pub-eyebrow,.pub-h1,.pub-side>p{display:none!important}.pub-side{background:#fff!important;border:0!important;box-shadow:none!important}#ticket-img{max-width:100%!important}}
+.gw{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;background:#eef2f6;color:#1b2430;font-family:system-ui,Arial,sans-serif}
+.gw-warn{background:#c0152b;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;max-width:440px;text-align:center;margin:0 0 16px}
+.gw-card{background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(20,40,70,.15);padding:22px;width:100%;max-width:440px}.gw-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #e4e9ef;padding-bottom:10px}.gw-head b{font-size:22px;color:#1d4ed8}.gw-head span{color:#6b7787;font-size:13px}
+.gw-merchant{color:#6b7787;margin:12px 0 2px}.gw-amount{font-size:40px;font-weight:800;margin:0}.gw-hold{color:#6b7787}.gw-methods{display:grid;gap:8px;margin:14px 0}.gw-m{display:flex;gap:10px;align-items:center;border:1.5px solid #d5dce6;border-radius:12px;padding:12px 14px;cursor:pointer}
+.gw-pay{width:100%;min-height:52px;border:0;border-radius:12px;background:#1d4ed8;color:#fff;font-size:18px;font-weight:800;cursor:pointer}.gw-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.gw-others button{flex:1 1 auto;min-height:42px;border:1.5px solid #d5dce6;background:#fff;border-radius:10px;cursor:pointer;color:#1b2430}
+.lock-note{border-left:4px solid #C0152B;padding:10px 14px;background:#fff5f5;border-radius:8px;margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.lock-note.open{border-color:#1F8A4C;background:#f1fbf5}
+.pricegrid input{width:84px}.hot-tag{background:#C0152B;color:#fff;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px}
+.check.inl{display:inline-flex;gap:6px;align-items:center;margin:2px 10px 2px 0}.story-admin{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}.story-admin>div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.story-admin img{object-fit:cover;border-radius:12px}
+.demo-time{margin:10px 0;padding:10px 14px;background:#fff8e1;border-radius:10px}
+/* the sidebar has more tabs now: it scrolls on a short screen instead of hiding the last ones */
+@media(min-width:801px){aside{overflow-y:auto}aside nav button{padding:9px 16px}aside .nav-label{margin-bottom:6px}}
+@media(min-width:801px) and (max-height:920px){.pitch-mini{display:none}aside{padding-top:20px;padding-bottom:16px}}

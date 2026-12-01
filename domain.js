@@ -2,7 +2,10 @@ import {assertCanBook,calendarDate,addDays,isEnded,maxStaffDate} from './clock.j
 // 16 slots of 90 minutes covering the regular day: slot index 0 = 00:00–01:30 … index 15 = 22:30–24:00 (R20).
 export const slots=Array.from({length:16},(_,i)=>{const n=i*90;const time=m=>m===1440?'24:00':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;return {id:i,start:time(n),end:time(n+90)};});
 // Weekday = Sun–Thu, weekend = Fri–Sat (by the booking's calendar date). Evening premium = 18:00–24:00 (indices 12–15).
-export const price=(date,id)=>{const day=new Date(date+'T12:00:00').getDay();return (day===5||day===6?2200:1800)+(id>=12&&id<=15?400:0);};
+export const basePrice=(date,id)=>{const day=new Date(date+'T12:00:00').getDay();return (day===5||day===6?2200:1800)+(id>=12&&id<=15?400:0);};
+// The Owner's price table, date exceptions and lock (extras.js) plug in here; without it the starting prices apply.
+let priceResolver=null;export const setPriceResolver=f=>{priceResolver=f;};
+export const price=(date,id)=>{const v=priceResolver?priceResolver(date,id):undefined;return Number.isInteger(v)&&v>0?v:basePrice(date,id);};
 export const money=n=>'৳'+Number(n).toLocaleString('en-BD');
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function totals(base,discount,advance){
@@ -333,7 +336,7 @@ export function setNewsPublished(state,id,published,{role,now=Date.now()}){
   n.published=!!published;n.updatedAt=new Date(now).toISOString();return n;
 }
 /** Published posts only, newest first, as the public sees them (no internal fields). */
-export const publicNews=state=>(state.news||[]).filter(n=>n.published).sort((a,b)=>b.at.localeCompare(a.at)).map(({id,title,body,image,at})=>({id,title,body,image,at}));
+export const publicNews=(state,now=Date.now())=>(state.news||[]).filter(n=>n.published&&(!n.expiresAt||Date.parse(n.expiresAt)>now)).sort((a,b)=>b.at.localeCompare(a.at)).map(({id,title,body,image,photo,at})=>({id,title,body,image:photo||image,at}));
 /**
  * Public live view: the video is shown only when the stream is running AND the Owner allowed the public to watch.
  * Otherwise the public learns nothing about the stream (no URL).
