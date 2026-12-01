@@ -40,5 +40,9 @@ jobs:
         run: npm run test:e2e
         env:
           BASE_URL: http://127.0.0.1:5173
+      - name: New features (online booking, prices, Feed, Store) in a real browser
+        run: npm run test:e2e:new
+        env:
+          BASE_URL: http://127.0.0.1:5173
       - name: Stream Box panel (real browser, fake camera)
         run: npm run test:e2e:stream

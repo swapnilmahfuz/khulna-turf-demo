@@ -26,7 +26,7 @@ The 16 slots are 90 minutes each and cover the regular day, 00:00 to 24:00 (slot
 
 ## Limitations
 
-This is a client presentation, not a production booking system. Role selection is not authentication or security. SMS, payment collection, streaming and verification are simulated. Records are local and editable by the browser user, with no server, real SMS, database, payment gateway or production authentication. Same-browser tabs receive storage updates, but there is no transactional cross-device locking. Do not enter real customer data. Clear the site's browser storage to reset the demo. Optional Google Fonts fall back to system fonts when offline.
+This is a client presentation, not a production booking system. It also shows the features added after the first demo, all simulated in the browser: online booking with a pretend payment page and a QR ticket, the Owner's price table with a password lock (demo password: `owner`), special prices for one date, HOT slots, finding a booking by mobile number, money to pay back, the Feed (stories for 24 hours, news for 15 days unless kept; use "Skip 25 hours" / "Skip 16 days" in the Feed tab to watch them disappear) and the public Store. A first visit starts with sample content. Role selection is not authentication or security. SMS, payment collection, streaming and verification are simulated. Records are local and editable by the browser user, with no server, real SMS, database, payment gateway or production authentication. Same-browser tabs receive storage updates, but there is no transactional cross-device locking. Do not enter real customer data. Clear the site's browser storage to reset the demo. Optional Google Fonts fall back to system fonts when offline.
 
 ## Deploy with GitHub Pages
 

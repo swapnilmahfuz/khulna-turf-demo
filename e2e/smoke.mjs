@@ -287,8 +287,8 @@ await openPublic();
 assert.equal(await pb.locator('aside').count(),0);assert.equal(await pb.locator('nav [data-tab]').count(),0); // no workspace shell, no staff navigation
 assert.equal(await pb.locator('[data-pub-slot]').count(),16);assert.equal(await pb.locator('#pub-date').inputValue(),'2026-12-01');assert.equal(await pb.locator('#pub-date').getAttribute('min'),'2026-12-01');assert.equal(await pb.locator('#pub-date').getAttribute('max'),'2027-01-30');
 assert.match(await pb.locator('[data-pub-slot="0"]').innerText(),/available[\s\S]*00:00[\s\S]*to 01:30[\s\S]*৳1,800/i);assert.match(await pb.locator('[data-pub-slot="12"]').innerText(),/18:00[\s\S]*to 19:30[\s\S]*৳2,200/); // evening premium
-assert.deepEqual((await pb.locator('.public-nav a').allInnerTexts()).map(t=>t.trim().toLowerCase()),['slots','news','live']);
-await pb.locator('.public-nav a',{hasText:'News'}).click();await pb.getByText('No news yet').waitFor();
+assert.deepEqual((await pb.locator('.public-nav a').allInnerTexts()).map(t=>t.trim().toLowerCase()),['slots','feed','store','live']);
+await pb.locator('.public-nav a',{hasText:'Feed'}).click();await pb.getByText('No news yet').waitFor();
 await pb.locator('.public-nav a',{hasText:'Live'}).click();await pb.getByText('Not live right now').waitFor();assert.equal(await pb.locator('iframe').count(),0);
 // staff creates data: a booking, a maintenance block and a hold
 await openStaff();await pb.locator('nav [data-tab="Bookings"]').click();
