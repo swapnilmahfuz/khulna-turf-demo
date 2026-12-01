@@ -16,7 +16,7 @@ try{
   const ctx=await browser.newContext({viewport:{width:1280,height:900}});
   const p=await ctx.newPage();watch(p);
   await p.goto(BASE+'/login');await p.fill('#login',LOGIN);await p.fill('#password',PASS);await p.click('button.btn');
-  await p.waitForURL(BASE+'/');
+  await p.waitForURL(BASE+'/dashboard');
 
   // Owner sets the void PIN
   await p.goto(BASE+'/settings');await p.fill('#pin','482913');await p.fill('#pin_confirmation','482913');await p.getByRole('button',{name:'Save PIN'}).click();
@@ -144,13 +144,57 @@ try{
   const csv=await p.request.get(BASE+`/reports/export.csv?type=sales&from=${d0}&to=${d1}`);
   assert.equal(csv.status(),200);assert.match(await csv.text(),/RS-\d{6}/);
   // dashboard: today's collection first
-  await p.goto(BASE+'/');
+  await p.goto(BASE+'/dashboard');
   assert.match(await p.locator('.stat').first().innerText(),/Today’s collection/);
+
+  // ---- Phase 6: news, maintenance, staff, scoreboard, the public site ----
+  await p.goto(BASE+'/settings');await p.fill('#contact_phone','01711000000');await p.getByRole('button',{name:'Save settings'}).click();await p.getByText('Settings saved.').waitFor();
+  await p.goto(BASE+'/admin/news');
+  await p.fill('#title','New floodlights');await p.fill('#body','Brighter, even light across the whole pitch.');await p.getByRole('button',{name:'Publish'}).click();
+  await p.getByText('The post was published.').waitFor();
+  await p.goto(BASE+'/maintenance');
+  const mdate=new Date(Date.now()+9*864e5).toISOString().slice(0,10);
+  await p.fill('#date',mdate);await p.fill('#reason','Grass care');await p.getByRole('button',{name:'Block the day'}).click();
+  await p.getByText('16 slots blocked, 0 conflicts.').waitFor();
+  await p.goto(BASE+'/staff');
+  await p.fill('#name','Karim');await p.fill('#login','01733445566');await p.fill('#password','long-password-1');await p.getByRole('button',{name:'Add',exact:true}).click();
+  await p.getByText('The person was added.').waitFor();
+  await p.goto(BASE+'/scoreboard');
+  await p.getByRole('button',{name:'+1'}).first().click();await p.waitForFunction(()=>document.getElementById('sa').textContent==='1');
+  await p.getByRole('button',{name:'Start'}).click();await p.waitForFunction(()=>document.getElementById('time').textContent!=='00:00',null,{timeout:5000});
+  const tv=await p.locator('a:has-text("Open TV view")').getAttribute('href');
+  const tvPage=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage();watch(tvPage);
+  await tvPage.goto(tv);await tvPage.waitForFunction(()=>document.getElementById('sa').textContent==='1');
+  await p.getByRole('button',{name:'+1'}).first().click();                      // the TV follows by itself (polls every 2 s)
+  await tvPage.waitForFunction(()=>document.getElementById('sa').textContent==='2',null,{timeout:8000});
+  await tvPage.screenshot({path:shot('prod-9-tv.png')});
+  await p.goto(BASE+'/audit');await p.getByText('maintenance.block').first().waitFor();
+
+  // The public site: a stranger, no login
+  const pub=await (await browser.newContext({viewport:{width:1280,height:900}})).newPage();watch(pub);
+  await pub.goto(BASE+'/');
+  await pub.getByRole('heading',{name:/Book the/}).waitFor();
+  await pub.getByRole('link',{name:'Call 01711000000'}).waitFor();
+  assert.ok(await pub.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(f=>f.family.includes('Barlow Condensed')&&f.status==='loaded');}),'the self-hosted font loads');
+  assert.equal(await pub.locator('img.pub-ball, svg.pub-ball').count(),1);
+  const hero=await pub.evaluate(()=>getComputedStyle(document.querySelector('.pub-ball')).animationName);assert.equal(hero,'pubDrop');
+  await pub.screenshot({path:shot('prod-10-public.png'),fullPage:true});
+  const pubText=await pub.evaluate(()=>document.body.innerText);
+  assert.ok(!/Rahim|01711111111|KT-\d{6}/.test(pubText),'the public page shows no customer data');
+  await pub.goto(BASE+'/?date='+mdate);
+  assert.equal(await pub.locator('.ps.unavailable').count(),16,'a maintenance day shows 16 Unavailable slots');
+  await pub.goto(BASE+'/news');await pub.getByText('New floodlights').waitFor();
+  await pub.goto(BASE+'/live');await pub.getByText('Not live right now').waitFor();
+  const api=await pub.request.get(BASE+'/api/public/slots?date=2000-01-01');assert.equal(api.status(),422);
+  // a phone
+  const pm=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(pm);
+  for(const u of ['/','/news','/live']){await pm.goto(BASE+u);assert.ok(await pm.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (public): '+u);}
+  await pm.goto(BASE+'/');await pm.screenshot({path:shot('prod-11-public-phone.png')});
 
   // Phone width: no sideways scroll on the main pages
   const m=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(m);
-  await m.goto(BASE+'/login');await m.fill('#login',LOGIN);await m.fill('#password',PASS);await m.click('button.btn');await m.waitForURL(BASE+'/');
-  for(const u of ['/calendar','/verify','/bookings/'+code,'/pos','/cash','/reports/daily','/expenses']){await m.goto(BASE+u);assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll: '+u);}
+  await m.goto(BASE+'/login');await m.fill('#login',LOGIN);await m.fill('#password',PASS);await m.click('button.btn');await m.waitForURL(BASE+'/dashboard');
+  for(const u of ['/calendar','/verify','/bookings/'+code,'/pos','/cash','/reports/daily','/expenses','/staff','/maintenance','/scoreboard','/admin/news','/audit']){await m.goto(BASE+u);assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll: '+u);}
   await m.goto(BASE+'/calendar');await m.screenshot({path:shot('prod-5-phone.png')});
   assert.deepEqual(errors,[]);
   console.log('production booking e2e: OK');

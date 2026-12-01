@@ -55,9 +55,10 @@ class AuditLogTest extends TestCase
         $log->delete();
     }
 
-    public function test_there_is_no_route_to_change_the_audit_log(): void
+    public function test_the_only_audit_route_is_a_read_only_page(): void
     {
-        $uris = collect(app('router')->getRoutes()->getRoutes())->map(fn ($r) => $r->uri())->implode(' ');
-        $this->assertStringNotContainsString('audit', $uris, 'the audit screen comes in a later phase and is read-only');
+        $routes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($r) => str_contains($r->uri(), 'audit'));
+        $this->assertCount(1, $routes);
+        $this->assertSame(['GET', 'HEAD'], $routes->first()->methods());
     }
 }

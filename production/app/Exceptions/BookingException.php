@@ -101,6 +101,11 @@ class BookingException extends RuntimeException
         return new self('FUTURE_DATE', 'You cannot record cash for a future date.', 422);
     }
 
+    public static function dateOutOfRange(int $days): self
+    {
+        return new self('DATE_OUT_OF_RANGE', "Slots can be viewed from today up to {$days} days ahead.", 422);
+    }
+
     public static function invalid(string $message): self
     {
         return new self('INVALID', $message, 422);

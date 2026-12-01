@@ -13,6 +13,8 @@ use App\Services\Booking\BookingService;
 use App\Services\Booking\HoldService;
 use App\Services\Finance\CashService;
 use App\Services\Finance\ReportService;
+use App\Services\Ops\MaintenanceService;
+use App\Services\Ops\ScoreboardService;
 use App\Services\Retail\SaleService;
 use Illuminate\Contracts\Console\Kernel;
 
@@ -35,6 +37,8 @@ try {
         'confirm' => ['booking' => app(BookingService::class)->confirm($user, $p['input'])->only(['id', 'code', 'paid_total', 'total'])],
         'pay' => ['booking' => app(BookingService::class)->collectPayment($user, $p['code'], $p['input'])->only(['id', 'paid_total', 'total'])],
         'void' => ['booking' => app(BookingService::class)->void($user, $p['code'], 'race', $p['pin'], $p['refund'] ?? null)->only(['id', 'status'])],
+        'block' => ['block' => count(app(MaintenanceService::class)->blockDay($user, $p['date'], 'race')['conflicts'])],
+        'score' => ['score' => app(ScoreboardService::class)->act($user, $p['action'])['score_a']],
         'sale' => ['sale' => app(SaleService::class)->checkout($user, $p['input'])],
         'report' => ['report' => app(ReportService::class)->generate($user, $p['date'])['times_generated']],
         'opening' => (function () use ($user, $p) {

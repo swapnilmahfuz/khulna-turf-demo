@@ -12,6 +12,7 @@
 <div class="shell">
   <aside class="side">
     <a class="brand" href="{{ route('dashboard') }}">KHULNA TURF<small>CLUB MANAGEMENT</small></a>
+    <a class="publiclink" href="{{ url('/') }}" target="_blank" rel="noopener">Public site ↗</a>
     <nav>
       <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Dashboard</a>
       @can('booking.view')<a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar','bookings.*') ? 'on' : '' }}">Bookings</a>@endcan
@@ -21,6 +22,12 @@
       @can('expense.add')<a href="{{ route('expenses') }}" class="{{ request()->routeIs('expenses*') ? 'on' : '' }}">Expenses</a>@endcan
       @can('cash.count')<a href="{{ route('cash') }}" class="{{ request()->routeIs('cash*') ? 'on' : '' }}">Daily cash</a>@endcan
       @can('reports.finance')<a href="{{ route('reports') }}" class="{{ request()->routeIs('reports') ? 'on' : '' }}">Reports</a>@elsecan('report.daily')<a href="{{ route('reports.daily') }}" class="{{ request()->routeIs('reports.daily') ? 'on' : '' }}">Daily report</a>@endcan
+      @can('maintenance.manage')<a href="{{ route('maintenance') }}" class="{{ request()->routeIs('maintenance*') ? 'on' : '' }}">Maintenance</a>@endcan
+      @can('scoreboard.control')<a href="{{ route('scoreboard') }}" class="{{ request()->routeIs('scoreboard') ? 'on' : '' }}">Scoreboard</a>@endcan
+      @can('news.manage')<a href="{{ route('admin.news') }}" class="{{ request()->routeIs('admin.news*') ? 'on' : '' }}">News</a>@endcan
+      @can('streaming.manage')<a href="{{ route('admin.live') }}" class="{{ request()->routeIs('admin.live*') ? 'on' : '' }}">Live control</a>@endcan
+      @can('staff.manage')<a href="{{ route('staff') }}" class="{{ request()->routeIs('staff*') ? 'on' : '' }}">Staff</a>@endcan
+      @can('audit.view')<a href="{{ route('audit') }}" class="{{ request()->routeIs('audit') ? 'on' : '' }}">Audit</a>@endcan
       @can('prices.edit')<a href="{{ route('prices') }}" class="{{ request()->routeIs('prices') ? 'on' : '' }}">Prices</a>@endcan
       @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
     </nav>
@@ -39,6 +46,8 @@
     @can('qr.verify')<a href="{{ route('verify.form') }}" class="{{ request()->routeIs('verify.*') ? 'on' : '' }}">Verify</a>@endcan
     @can('retail.checkout')<a href="{{ route('pos') }}" class="{{ request()->routeIs('pos*') ? 'on' : '' }}">Shop</a>@endcan
     @can('cash.count')<a href="{{ route('cash') }}" class="{{ request()->routeIs('cash*','expenses*','reports*','products*') ? 'on' : '' }}">Money</a>@endcan
+    @can('scoreboard.control')<a href="{{ route('scoreboard') }}" class="{{ request()->routeIs('scoreboard') ? 'on' : '' }}">Score</a>@endcan
+    @can('staff.manage')<a href="{{ route('staff') }}" class="{{ request()->routeIs('staff*','maintenance*','admin.*','audit') ? 'on' : '' }}">Admin</a>@endcan
     @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
     <form method="post" action="{{ route('logout') }}" class="tabout">@csrf<button class="link">Log out</button></form>
   </nav>

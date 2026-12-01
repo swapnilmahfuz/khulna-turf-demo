@@ -1,19 +1,39 @@
 <?php
 
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\LiveAdminController;
+use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\NewsAdminController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ScoreboardController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SlotApiController;
 use App\Http\Controllers\SmsController;
+use App\Http\Controllers\StaffController;
 use App\Http\Controllers\VerifyController;
 use Illuminate\Support\Facades\Route;
+
+// PUBLIC site (R24): no login. Never any customer data.
+Route::middleware('throttle:public')->group(function () {
+    Route::get('/', [PublicController::class, 'slots'])->name('public.slots');
+    Route::get('/slots', [PublicController::class, 'slots']);
+    Route::get('/news', [PublicController::class, 'news'])->name('public.news');
+    Route::get('/live', [PublicController::class, 'live'])->name('public.live');
+    Route::get('/api/public/slots', [PublicController::class, 'apiSlots'])->name('api.public.slots');
+    Route::get('/api/live', [PublicController::class, 'apiLive'])->name('api.live');
+});
+// the TV scoreboard: public, but only with the secret display link
+Route::get('/tv/{token}', [ScoreboardController::class, 'tv'])->middleware('throttle:tv')->name('tv');
+Route::get('/api/scoreboard/{token}', [ScoreboardController::class, 'api'])->middleware('throttle:tv')->name('api.scoreboard');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'show'])->name('login');
@@ -25,7 +45,7 @@ Route::get('/v/{token}', [VerifyController::class, 'show'])->middleware('throttl
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::middleware('can:settings.manage')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
@@ -99,4 +119,34 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports');
         Route::get('/reports/export.csv', [ReportController::class, 'csv'])->name('reports.csv');
     });
+
+    // operations (Phase 6)
+    Route::middleware('can:news.manage')->prefix('admin/news')->group(function () {
+        Route::get('/', [NewsAdminController::class, 'index'])->name('admin.news');
+        Route::post('/', [NewsAdminController::class, 'store'])->name('admin.news.store');
+        Route::post('/{id}', [NewsAdminController::class, 'update'])->whereNumber('id')->name('admin.news.update');
+        Route::post('/{id}/publish', [NewsAdminController::class, 'publish'])->whereNumber('id')->name('admin.news.publish');
+        Route::post('/{id}/unpublish', [NewsAdminController::class, 'unpublish'])->whereNumber('id')->name('admin.news.unpublish');
+    });
+    Route::middleware('can:streaming.manage')->group(function () {
+        Route::get('/admin/live', [LiveAdminController::class, 'index'])->name('admin.live');
+        Route::post('/admin/live', [LiveAdminController::class, 'update'])->name('admin.live.update');
+    });
+    Route::middleware('can:staff.manage')->prefix('staff')->group(function () {
+        Route::get('/', [StaffController::class, 'index'])->name('staff');
+        Route::post('/', [StaffController::class, 'store'])->name('staff.store');
+        Route::post('/{id}', [StaffController::class, 'update'])->whereNumber('id')->name('staff.update');
+        Route::post('/{id}/active', [StaffController::class, 'active'])->whereNumber('id')->name('staff.active');
+        Route::post('/{id}/password', [StaffController::class, 'password'])->whereNumber('id')->name('staff.password');
+    });
+    Route::middleware('can:maintenance.manage')->prefix('maintenance')->group(function () {
+        Route::get('/', [MaintenanceController::class, 'index'])->name('maintenance');
+        Route::post('/', [MaintenanceController::class, 'block'])->name('maintenance.block');
+        Route::post('/{id}/slots/{slot}/release', [MaintenanceController::class, 'release'])->whereNumber(['id', 'slot'])->name('maintenance.release');
+        Route::post('/{id}/slots/{slot}/retry', [MaintenanceController::class, 'retry'])->whereNumber(['id', 'slot'])->name('maintenance.retry');
+        Route::post('/{id}/release-all', [MaintenanceController::class, 'releaseAll'])->whereNumber('id')->name('maintenance.release-all');
+    });
+    Route::get('/scoreboard', [ScoreboardController::class, 'index'])->middleware('can:scoreboard.control')->name('scoreboard');
+    Route::post('/scoreboard/action', [ScoreboardController::class, 'act'])->middleware('can:scoreboard.control')->name('scoreboard.act');
+    Route::get('/audit', [AuditController::class, 'index'])->middleware('can:audit.view')->name('audit');
 });

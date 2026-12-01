@@ -1,0 +1,255 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Exceptions\BookingException;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\HoldService;
+use App\Services\Ops\MaintenanceService;
+use App\Services\Public\LiveService;
+use App\Services\Public\NewsService;
+use App\Services\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Tests\Concerns\Fixtures;
+use Tests\TestCase;
+
+/** R24 / R25: the login-free public site never shows any customer data. */
+class PublicSiteTest extends TestCase
+{
+    use Fixtures, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedBase();
+        $this->nowIs('2026-12-02 15:00:00');
+        RateLimiter::clear('public');
+    }
+
+    private function news(array $o = []): int
+    {
+        return app(NewsService::class)->create($this->owner(), array_merge(['title' => 'New floodlights', 'body' => 'Brighter light for night games.'], $o));
+    }
+
+    public function test_the_three_tabs_open_without_logging_in(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Slots')->assertSee('News')->assertSee('Live')->assertSee('Book the')->assertSee('Staff login');
+        $this->get('/slots')->assertOk();
+        $this->get('/news')->assertOk()->assertSee('No news yet');
+        $this->get('/live')->assertOk()->assertSee('Not live right now');
+        $this->actingAs($this->staff())->get('/')->assertSee('Staff workspace');
+    }
+
+    public function test_the_slots_page_shows_time_status_and_list_price_only(): void
+    {
+        $s = $this->staff();
+        $this->nowIs('2026-12-02 10:00:00');
+        $b = $this->bookSlot($s, '2026-12-05', 14, 500, ['name' => 'Secret Customer', 'mobile' => '01712345678']);
+        app(HoldService::class)->create($s, '2026-12-05', 15);
+        $this->nowIs('2026-12-02 15:00:00');
+        $html = $this->get('/?date=2026-12-05')->assertOk()->getContent();
+        foreach (['Secret Customer', '01712345678', $b->code, 'Rahim'] as $private) {
+            $this->assertStringNotContainsString($private, $html);
+        }
+        foreach (['2,100', '2100', 'Paid', 'Due'] as $money) {
+            $this->assertStringNotContainsString($money, $html, "no payment amount: {$money}");
+        }
+        $this->assertStringContainsString('৳2,600', $html, 'the LIST price of the slot is shown');
+        $this->assertStringContainsString('Saturday, 5 December 2026', $html);
+    }
+
+    public function test_the_json_has_exactly_slot_time_status_and_price(): void
+    {
+        $s = $this->staff();
+        $this->bookSlot($s, '2026-12-05', 14, 500, ['name' => 'Secret Customer']);
+        $json = $this->getJson('/api/public/slots?date=2026-12-05')->assertOk();
+        $this->assertCount(16, $json->json());
+        foreach ($json->json() as $row) {
+            $this->assertSame(['slot_no', 'start', 'end', 'price', 'status'], array_keys($row));
+        }
+        $this->assertStringNotContainsString('Secret', $json->getContent());
+        $this->assertStringNotContainsString('KT-', $json->getContent());
+    }
+
+    public function test_statuses_booked_held_maintenance_ended_and_a_void_frees_the_slot(): void
+    {
+        $s = $this->staff();
+        $this->setPin();
+        $b = $this->bookSlot($s, '2026-12-05', 14, 500);                                    // Booked
+        app(HoldService::class)->create($this->staff(), '2026-12-05', 15);   // held shows as Booked
+        $m = app(MaintenanceService::class)->blockDay($this->owner(), '2026-12-05', 'pitch care');  // 16 + 14,15 conflicts
+        $rows = collect($this->getJson('/api/public/slots?date=2026-12-05')->json())->keyBy('slot_no');
+        $this->assertSame('Booked', $rows[14]['status']);
+        $this->assertSame('Booked', $rows[15]['status'], 'a held slot shows as Booked');
+        $this->assertSame('Unavailable', $rows[1]['status'], 'maintenance');
+        $this->assertSame('Unavailable', $rows[16]['status']);
+        $today = collect($this->getJson('/api/public/slots?date=2026-12-02')->json())->keyBy('slot_no');
+        $this->assertSame('Ended', $today[10]['status'], '13:30-15:00 ended at 15:00');
+        $this->assertSame('Available', $today[11]['status']);
+        app(MaintenanceService::class)->releaseAll($this->owner(), $m['id']);
+        app(BookingService::class)->void($s, $b->code, 'x', '482913');
+        $rows = collect($this->getJson('/api/public/slots?date=2026-12-05')->json())->keyBy('slot_no');
+        $this->assertSame('Available', $rows[14]['status'], 'a voided booking frees the slot');
+    }
+
+    public function test_the_date_window_is_today_to_60_days_and_day_61_is_refused(): void
+    {
+        $this->getJson('/api/public/slots?date=2026-12-02')->assertOk();
+        $this->getJson('/api/public/slots?date=2027-01-31')->assertOk();                  // today + 60
+        $this->getJson('/api/public/slots?date=2027-02-01')->assertStatus(422)->assertJsonPath('error.code', 'DATE_OUT_OF_RANGE');
+        $this->getJson('/api/public/slots?date=2026-12-01')->assertStatus(422)->assertJsonPath('error.code', 'DATE_OUT_OF_RANGE');
+        $this->getJson('/api/public/slots?date=garbage')->assertStatus(422);
+        $this->getJson('/api/public/slots?date=2026-02-30')->assertStatus(422);
+        $this->get('/?date=2030-01-01')->assertOk()->assertSee('Sunday, 31 January 2027')->assertDontSee('2030');
+    }
+
+    public function test_the_page_groups_slots_by_time_of_day_and_folds_ended_slots_away(): void
+    {
+        $this->get('/?date=2026-12-03')->assertSee('Night')->assertSee('Morning')->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('PRIME');
+        $r = $this->get('/')->assertOk();   // 15:00 today: the first 10 slots have ended and are folded away
+        $r->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('Earlier today')->assertSee('10 slots ended (00:00 – 15:00)')->assertDontSee('<h3 class="disp">Night</h3>', false)->assertDontSee('<h3 class="disp">Morning</h3>', false);
+        $this->assertStringContainsString('<details class="pub-ended">', $r->getContent());
+        $this->get('/?date=2026-12-03')->assertDontSee('Earlier today');
+    }
+
+    public function test_the_phone_number_on_the_call_button_is_the_one_the_owner_entered(): void
+    {
+        $this->get('/')->assertSee('Call or visit the turf')->assertDontSee('tel:');
+        app(Settings::class)->set('contact_phone', '01711 000 000', $this->owner());
+        $this->get('/')->assertSee('Call 01711 000 000')->assertSee('href="tel:01711000000"', false)->assertDontSee('Call or visit the turf');
+        app(Settings::class)->set('contact_phone', '<script>alert(1)</script>', $this->owner());
+        $this->get('/')->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    public function test_the_public_pages_are_rate_limited_and_send_security_headers(): void
+    {
+        $r = $this->get('/');
+        $r->assertHeader('X-Frame-Options', 'DENY');
+        $this->assertStringContainsString('frame-src https://www.youtube-nocookie.com', $r->headers->get('Content-Security-Policy'));
+        for ($i = 0; $i < 59; $i++) {
+            $this->getJson('/api/live');
+        }
+        $this->getJson('/api/live')->assertStatus(429);
+    }
+
+    public function test_no_external_requests_are_made_by_the_public_pages(): void
+    {
+        foreach (['/', '/news', '/live'] as $u) {
+            $html = $this->get($u)->getContent();
+            $this->assertDoesNotMatchRegularExpression('#(src|href)="https?://(?!(www\.)?youtube-nocookie\.com)(?!localhost|127\.0\.0\.1)#', $html, $u);
+        }
+        $css = file_get_contents(public_path('css/public.css'));
+        $this->assertStringNotContainsString('fonts.googleapis.com', $css);
+        $this->assertFileExists(public_path('fonts/barlow-condensed-latin-700-normal.woff2'));
+    }
+
+    // ---- news ----
+    public function test_the_public_sees_published_posts_newest_first_and_hidden_ones_disappear(): void
+    {
+        $this->nowIs('2026-12-01 09:00:00');
+        $a = $this->news(['title' => 'First post']);
+        $this->nowIs('2026-12-02 09:00:00');
+        $b = $this->news(['title' => 'Second post', 'body' => str_repeat('Long story. ', 40)]);
+        $html = $this->get('/news')->assertOk()->assertSee('Second post')->assertSee('First post')->assertSee('Latest')->assertSee('Read more')->getContent();
+        $this->assertLessThan(strpos($html, 'First post'), strpos($html, 'Second post'), 'newest first');
+        app(NewsService::class)->setPublished($this->owner(), $b, false);
+        $this->get('/news')->assertDontSee('Second post')->assertSee('First post');
+        app(NewsService::class)->setPublished($this->owner(), $b, true);
+        $this->get('/news')->assertSee('Second post');
+        $this->assertSame(2, DB::table('news_posts')->count(), 'never deleted');
+    }
+
+    public function test_only_the_owner_writes_news_and_everything_is_audited(): void
+    {
+        $o = $this->owner();
+        $this->actingAs($this->staff())->get('/admin/news')->assertForbidden();
+        $this->actingAs($this->staff())->post('/admin/news', ['title' => 'x', 'body' => 'y'])->assertForbidden();
+        $this->actingAs($this->pos())->get('/admin/news')->assertForbidden();
+        $this->actingAs($o)->post('/admin/news', ['title' => 'Match day', 'body' => 'Fixtures soon.', 'image' => 'https://example.com/a.jpg'])->assertSessionHas('status');
+        $id = (int) DB::table('news_posts')->value('id');
+        $this->actingAs($o)->post("/admin/news/{$id}", ['title' => 'Match day!', 'body' => 'Fixtures out.', 'image' => ''])->assertSessionHas('status');
+        $this->actingAs($o)->post("/admin/news/{$id}/unpublish")->assertSessionHas('status');
+        $this->actingAs($o)->post("/admin/news/{$id}/publish")->assertSessionHas('status');
+        foreach (['news.create', 'news.update', 'news.unpublish', 'news.publish'] as $a) {
+            $this->assertDatabaseHas('audit_logs', ['action' => $a, 'subject_id' => $id]);
+        }
+        $this->assertNull(DB::table('news_posts')->find($id)->image_url);
+        $this->assertFalse(collect(app('router')->getRoutes()->getRoutes())->contains(fn ($r) => str_contains($r->uri(), 'news') && in_array('DELETE', $r->methods(), true)), 'no delete route');
+        $this->actingAs($o)->get('/admin/news')->assertOk()->assertSee('Match day!');
+    }
+
+    public function test_news_validation_and_the_image_must_be_https(): void
+    {
+        $svc = app(NewsService::class);
+        $bad = [['title' => '', 'body' => 'x'], ['title' => str_repeat('a', 101), 'body' => 'x'], ['title' => 'x', 'body' => ''], ['title' => 'x', 'body' => str_repeat('a', 2001)],
+            ['title' => 'x', 'body' => 'y', 'image' => 'http://example.com/a.jpg'], ['title' => 'x', 'body' => 'y', 'image' => 'javascript:alert(1)'], ['title' => 'x', 'body' => 'y', 'image' => 'data:image/png;base64,AAAA'],
+            ['title' => 'x', 'body' => 'y', 'image' => 'not a link'], ['title' => 'x', 'body' => 'y', 'image' => 'https://example.com/'.str_repeat('a', 300)]];
+        foreach ($bad as $in) {
+            try {
+                $svc->create($this->owner(), $in);
+                $this->fail('accepted '.json_encode($in));
+            } catch (BookingException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertSame(0, DB::table('news_posts')->count());
+        $this->assertIsInt($svc->create($this->owner(), ['title' => str_repeat('a', 100), 'body' => str_repeat('b', 2000), 'image' => 'https://example.com/ok.png']));
+    }
+
+    public function test_news_text_is_escaped_and_pictures_load_without_a_referrer(): void
+    {
+        $this->news(['title' => '<script>alert(1)</script>', 'body' => '<img src=x onerror=alert(1)> hello', 'image' => 'https://example.com/pic.jpg']);
+        $html = $this->get('/news')->getContent();
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
+        $this->assertStringNotContainsString('<img src=x', $html);
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+        $this->assertStringContainsString('src="https://example.com/pic.jpg"', $html);
+        $this->assertStringContainsString('referrerpolicy="no-referrer"', $html);
+    }
+
+    // ---- live ----
+    public function test_the_public_never_gets_the_stream_link_unless_it_is_live_and_allowed(): void
+    {
+        $o = $this->owner();
+        $live = app(LiveService::class);
+        $live->setStreamUrl($o, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+        $html = fn () => $this->get('/live')->getContent();
+        $this->assertStringNotContainsString('dQw4w9WgXcQ', $html(), 'link saved but nothing switched on');
+        $live->setPublicLive($o, true);
+        $this->assertStringNotContainsString('dQw4w9WgXcQ', $html(), 'allowed but the camera is off');
+        $this->assertSame(['live' => false, 'embed' => null], $this->getJson('/api/live')->json());
+        $live->setCameraLive($o, true);
+        $this->assertStringContainsString('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', $html());
+        $this->assertTrue($this->getJson('/api/live')->json('live'));
+        $this->get('/')->assertSee('LIVE');
+        $live->setPublicLive($o, false);
+        $this->assertStringNotContainsString('dQw4w9WgXcQ', $html(), 'the Owner turned public viewing off');
+        $this->assertStringNotContainsString('dQw4w9WgXcQ', $this->getJson('/api/live')->getContent());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'live.public']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'live.camera']);
+    }
+
+    public function test_youtube_links_are_parsed_and_anything_else_is_refused(): void
+    {
+        $id = 'dQw4w9WgXcQ';
+        foreach (["https://www.youtube.com/watch?v={$id}", "https://youtube.com/watch?feature=x&v={$id}&t=3", "https://youtu.be/{$id}", "https://www.youtube.com/live/{$id}", "https://www.youtube.com/embed/{$id}", $id, "https://m.youtube.com/watch?v={$id}"] as $ok) {
+            $this->assertSame("https://www.youtube-nocookie.com/embed/{$id}?rel=0&modestbranding=1", LiveService::embedFrom($ok), $ok);
+        }
+        foreach (['http://www.youtube.com/watch?v='.$id, "https://evil.example/watch?v={$id}", "https://youtube.com.evil.example/watch?v={$id}", 'javascript:alert(1)', 'shortid', "https://www.youtube.com/watch?v={$id}x", ''] as $bad) {
+            $this->assertNull(LiveService::embedFrom($bad), $bad);
+        }
+        $this->expectException(BookingException::class);
+        app(LiveService::class)->setStreamUrl($this->owner(), 'https://evil.example/x');
+    }
+
+    public function test_only_the_owner_controls_live(): void
+    {
+        $this->actingAs($this->staff())->get('/admin/live')->assertForbidden();
+        $this->actingAs($this->staff())->post('/admin/live', ['camera_live' => '1'])->assertForbidden();
+        $this->actingAs($this->owner())->post('/admin/live', ['camera_live' => '1', 'public_live_enabled' => '1', 'stream_url' => 'https://youtu.be/dQw4w9WgXcQ'])->assertSessionHas('status');
+        $this->actingAs($this->owner())->get('/admin/live')->assertOk()->assertSee('LIVE now');
+        $this->assertTrue($this->getJson('/api/live')->json('live'));
+    }
+}

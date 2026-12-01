@@ -36,6 +36,10 @@ class AppServiceProvider extends ServiceProvider
         // the public QR page: 30 per minute per address (docs/04 §6)
         RateLimiter::for('verify', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
 
+        // the public site and its small JSON API: 60 per minute per address; the TV display polls every 2 s
+        RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+        RateLimiter::for('tv', fn (Request $request) => Limit::perMinute(120)->by($request->ip().'|'.$request->route('token')));
+
         // login: 5 tries per minute per login name + address (docs/04 §6)
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(mb_strtolower((string) $request->input('login')).'|'.$request->ip()));
     }

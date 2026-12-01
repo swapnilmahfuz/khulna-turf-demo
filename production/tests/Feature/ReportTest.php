@@ -177,10 +177,10 @@ class ReportTest extends TestCase
     public function test_the_dashboard_shows_todays_collection_first(): void
     {
         $this->nowIs('2026-12-01 22:00:00');
-        $r = $this->actingAs($this->staff())->get('/')->assertOk();
+        $r = $this->actingAs($this->staff())->get('/dashboard')->assertOk();
         $html = $r->getContent();
         $this->assertLessThan(strpos($html, 'Today’s sales value'), strpos($html, 'Today’s collection'), "today's collection is the first card (R19)");
         $r->assertSee('৳2,450')->assertSee('refunds −৳400')->assertSee('Payments due');
-        $this->actingAs($this->pos())->get('/')->assertOk()->assertDontSee('Today’s collection');
+        $this->actingAs($this->pos())->get('/dashboard')->assertOk()->assertDontSee('Today’s collection');
     }
 }
