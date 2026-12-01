@@ -19,7 +19,7 @@ Every money-changing request includes `request_key` (UUID generated when the for
 | GET | `/api/slots?date=` | `[{slot_no, start, end, next_day, price, status, hold:{by, expires_in}, booking:{code, due}}]` | |
 | POST | `/api/holds` | `{date, slot_no}` → `{hold_id, expires_at, server_now, price}` | 409 SLOT_TAKEN, 422 PAST_SLOT, 403 BEYOND_LIMIT |
 | DELETE | `/api/holds/{id}` | release own hold | |
-| GET | `/api/customers/lookup?mobile=` | `{name}` or 404 | |
+| GET | `/api/customers/lookup?mobile=` | `{name}` (`{name: null}` when the number is new: 200 instead of 404, R32) | |
 | POST | `/bookings` | `{hold_id, request_key, mobile, name, discount_type, discount_value, payment_amount, method, reference}` → redirect to receipt | 409 HOLD_EXPIRED, 422 TOTAL_NOT_POSITIVE / PAYMENT_INVALID |
 | GET | `/bookings/{code}` | details | |
 | POST | `/bookings/{code}/payments` | `{request_key, amount, method, reference}` | 422 EXCEEDS_DUE |

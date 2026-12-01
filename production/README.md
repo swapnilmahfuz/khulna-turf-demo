@@ -1,6 +1,6 @@
 # Khulna Turf: production app (Laravel 13)
 
-Phase 3 (foundation). Spec: `../docs/`. Rules that must never break: `../CLAUDE.md`.
+Phases 3 (foundation) and 4 (booking engine). Spec: `../docs/`. Rules that must never break: `../CLAUDE.md`.
 
 ## What is here
 - Login (rate limited), roles Owner / Staff / POS Operator, permissions from `docs/06`, server-side on every route.
@@ -8,6 +8,12 @@ Phase 3 (foundation). Spec: `../docs/`. Rules that must never break: `../CLAUDE.
 - `App\Support\BusinessClock`: the only place that knows "today" and slot times (regular calendar day, Asia/Dhaka, no 06:00 boundary).
 - Append-only audit log (model guard + database triggers), `system_settings`, slot prices with history, the void PIN (5 wrong tries lock 15 minutes).
 - Seeder: one turf, 16 slots, starting prices, default settings, the first Owner from `.env`.
+
+## Phase 4: booking engine
+- Calendar with the 16 slots of a date (polls `/api/slots` every 10 s; ended slots are hidden behind a button, R29), exclusive 5-minute holds, booking confirmation with the first payment, extra payments, entry authorization (only when fully paid), void with the void PIN and the one-time refund (R18), 80 mm receipt with name and mobile (R30), QR page for the public (code/date/slot/status only) and the full view for Staff/Owner, a **Verify QR** page, SMS outbox (log driver) and watch logins for fully paid bookings.
+- **Double booking is impossible at database level**: the primary key of `slot_occupancies` is the lock. Every money action is one transaction that locks the rows it changes and carries a `request_key`.
+- Real race tests start several PHP processes against the real database (`tests/Concurrency`).
+- Scheduler (one cron line `* * * * * php artisan schedule:run`): `sms:process` every minute, `holds:cleanup` every 5 minutes.
 
 ## Run it on your computer
 ```
@@ -21,4 +27,4 @@ php artisan serve
 Needs PHP 8.3+ (8.4 on the host) and MariaDB 10.6+/11.4 or MySQL 8. Tests need a real MariaDB/MySQL (not SQLite): create a database `khulna_turf_test` and run `php vendor/bin/phpunit` (DB settings can be overridden with `DB_*` environment variables).
 
 ## Not built yet
-Bookings, payments, voids and refunds (Phase 4), shop and cash (5), public site and operations (6), streaming server part (6b), SMS provider (7), the one-page installer and release zip (8).
+Shop and cash (5), public site and operations (6), streaming server part (6b), SMS provider (7), the one-page installer and release zip (8).

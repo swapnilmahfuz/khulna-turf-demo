@@ -1,0 +1,40 @@
+@extends('layouts.app')
+@section('title', 'New booking · Khulna Turf')
+@section('content')
+<h1>New booking</h1>
+<form class="card" method="post" action="{{ route('bookings.store') }}" id="bform" data-seconds="{{ $secondsLeft }}" data-price="{{ $price }}" data-lookup="{{ route('api.customers.lookup') }}"
+      data-release="{{ route('api.holds.release', $hold->id) }}" data-calendar="{{ route('calendar', ['date' => $date]) }}">
+  @csrf
+  <input type="hidden" name="hold_id" value="{{ $hold->id }}">
+  <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
+  @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
+  <p><b>{{ $date }}</b> · slot {{ $hold->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · list price ৳{{ number_format($price) }}</p>
+  <p class="hold-timer" id="timer" role="timer">Held for you: <b id="left">--:--</b></p>
+
+  <label for="mobile">Customer mobile</label>
+  <input id="mobile" name="mobile" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" value="{{ old('mobile') }}" required autocomplete="off">
+  <label for="name">Customer name</label>
+  <input id="name" name="name" maxlength="100" value="{{ old('name') }}" required>
+
+  @can('booking.discount')
+  <div class="row2">
+    <div><label for="discount_type">Discount</label>
+      <select id="discount_type" name="discount_type"><option value="none">No discount</option><option value="fixed" @selected(old('discount_type')==='fixed')>Fixed ৳</option><option value="percent" @selected(old('discount_type')==='percent')>Percent %</option></select></div>
+    <div><label for="discount_value">Discount value</label><input id="discount_value" name="discount_value" inputmode="numeric" value="{{ old('discount_value', 0) }}"></div>
+  </div>
+  @endcan
+
+  <div class="row2">
+    <div><label for="payment_amount">First payment ৳ (more than 0)</label><input id="payment_amount" name="payment_amount" inputmode="numeric" value="{{ old('payment_amount') }}" required></div>
+    <div><label for="method">Method</label>
+      <select id="method" name="method">@foreach (['cash'=>'Cash','bkash'=>'bKash','nagad'=>'Nagad','card'=>'Card','bank_other'=>'Bank / other'] as $k=>$v)<option value="{{ $k }}" @selected(old('method')===$k)>{{ $v }}</option>@endforeach</select></div>
+  </div>
+  <div id="refbox" hidden><label for="reference">Reference (transaction id)</label><input id="reference" name="reference" maxlength="100" value="{{ old('reference') }}"></div>
+
+  <div class="summary" id="summary" aria-live="polite">Total ৳<b id="s-total">{{ number_format($price) }}</b> · Paid ৳<b id="s-paid">0</b> · Due ৳<b id="s-due">{{ number_format($price) }}</b></div>
+
+  <button class="btn" id="confirm">Confirm booking</button>
+  <button class="btn grey" type="button" id="cancel">Cancel and release the slot</button>
+</form>
+@endsection
+@push('scripts')<script src="{{ asset('js/booking-form.js') }}"></script>@endpush

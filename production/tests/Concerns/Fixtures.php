@@ -2,8 +2,13 @@
 
 namespace Tests\Concerns;
 
+use App\Models\Booking;
 use App\Models\Turf;
 use App\Models\User;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\HoldService;
+use App\Services\VoidPin;
+use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -59,5 +64,33 @@ trait Fixtures
     protected function insertBooking(array $o = []): int
     {
         return DB::table('bookings')->insertGetId($this->bookingRow($o));
+    }
+
+    /** Hold a slot and confirm a booking through the real services. */
+    protected function bookSlot(?User $user = null, string $date = '2026-12-05', int $slot = 14, int $pay = 500, array $extra = []): Booking
+    {
+        $user ??= $this->staff();
+        $hold = app(HoldService::class)->create($user, $date, $slot);
+
+        return app(BookingService::class)->confirm($user, array_merge([
+            'hold_id' => $hold['hold_id'], 'request_key' => (string) Str::uuid(), 'mobile' => '01711111111', 'name' => 'Rahim',
+            'discount_type' => 'none', 'discount_value' => 0, 'payment_amount' => $pay, 'method' => 'cash',
+        ], $extra));
+    }
+
+    protected function setPin(string $pin = '482913'): void
+    {
+        app(VoidPin::class)->set($this->owner(), $pin);
+    }
+
+    protected function uuid(): string
+    {
+        return (string) Str::uuid();
+    }
+
+    /** Time stands still at 2026-12-02 10:00 Dhaka (a Wednesday) unless a test moves it. */
+    protected function nowIs(string $at = '2026-12-02 10:00:00'): void
+    {
+        Carbon::setTestNow(Carbon::parse($at, 'Asia/Dhaka'));
     }
 }

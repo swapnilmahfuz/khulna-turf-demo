@@ -61,3 +61,56 @@ jobs:
           APP_KEY: base64:Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI=
       - name: Tests
         run: php vendor/bin/phpunit
+  browser:
+    name: Browser test (booking flow, MariaDB 11.4)
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: khulna_turf
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: mariadb
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: khulna_turf
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      OWNER_LOGIN: '01700000000'
+      OWNER_PASSWORD: owner-test-password
+      SESSION_DRIVER: file
+      APP_ENV: local
+      APP_DEBUG: 'true'
+      APP_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, intl, gd, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Install and start the Laravel app
+        working-directory: production
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --seed --force
+          nohup php artisan serve --port=8000 > ../serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/login > /dev/null && exit 0; sleep 1; done
+          cat ../serve.log; exit 1
+      - name: Booking flow in a real browser
+        run: node e2e/production-booking.mjs
+        env:
+          BASE_URL: http://127.0.0.1:8000

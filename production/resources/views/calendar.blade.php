@@ -1,0 +1,58 @@
+@extends('layouts.app')
+@section('title', 'Bookings · Khulna Turf')
+@section('content')
+<h1>Bookings</h1>
+<div class="card wide">
+  <form method="get" action="{{ route('calendar') }}" class="datebar">
+    <label for="date">Match date</label>
+    <input id="date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" @if($max) max="{{ $max }}" @endif>
+    <button class="btn small">Show</button>
+  </form>
+
+  <div class="daycount" id="daycount" aria-label="Slots for this date">
+    <div class="dc booked"><b id="n-booked">{{ $summary['booked'] }}</b><span>Slots booked</span></div>
+    <div class="dc free"><b id="n-available">{{ $summary['available'] }}</b><span>Slots available</span></div>
+    <p class="muted" id="count-line">{{ $date }}: {{ $summary['booked'] }} booked · {{ $summary['available'] }} available @if($summary['hold']) · {{ $summary['hold'] }} on hold @endif @if($summary['blocked']) · {{ $summary['blocked'] }} blocked @endif @if($summary['ended']) · {{ $summary['ended'] }} ended (hidden) @endif (of {{ $summary['total'] }} slots)</p>
+  </div>
+
+  <div class="legend"><span class="chip available">Available</span><span class="chip hold">On Hold</span><span class="chip booked">Booked</span><span class="chip blocked">Blocked</span></div>
+
+  <div id="grid" class="slot-grid"
+       data-date="{{ $date }}" data-slots-url="{{ route('api.slots') }}" data-hold-url="{{ route('api.holds') }}" data-create-url="{{ route('bookings.create') }}"
+       data-booking-url="{{ url('/bookings') }}" data-can-book="{{ $canBook ? '1' : '0' }}">
+    @foreach ($slots as $s)
+      @php($cls = $s['status'])
+      <button type="button" class="slot {{ $cls }}" data-slot="{{ $s['slot_no'] }}" data-status="{{ $s['status'] }}" @if($s['status']==='ended') hidden @endif @if($s['booking']) data-code="{{ $s['booking']['code'] }}" @endif>
+        <span>{{ str_pad($s['slot_no'], 2, '0', STR_PAD_LEFT) }} <b>{{ ucfirst($s['status'] === 'hold' ? 'On Hold' : $s['status']) }}</b></span>
+        <strong>{{ $s['start'] }} – {{ $s['end'] }}</strong>
+        <small>৳{{ number_format($s['price']) }}</small>
+      </button>
+    @endforeach
+  </div>
+  <div class="ended-bar" id="ended-bar" @if(!$summary['ended']) hidden @endif>
+    <span class="muted" id="ended-note">{{ $summary['ended'] }} ended slot(s) are hidden.</span>
+    <button type="button" class="btn small grey" id="toggle-ended" aria-pressed="false">Show ended slots ({{ $summary['ended'] }})</button>
+  </div>
+  <p class="muted">The 16 slots cover the whole day, 12:00 am to 12:00 am. A selected slot is held for a few minutes. Slots that have ended are hidden and cannot be booked. @if($max) Staff can book up to {{ app(\App\Services\Settings::class)->get('staff_advance_days') }} days ahead. @endif</p>
+  <p id="slot-msg" class="flash bad" role="alert" hidden></p>
+</div>
+
+<div class="card wide">
+  <h2>Booking register · {{ $date }}</h2>
+  @if ($bookings->isEmpty())
+    <p class="muted">No bookings for this date yet.</p>
+  @else
+  <div class="tablewrap"><table class="prices">
+    <thead><tr><th>Code</th><th>Slot</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th></tr></thead>
+    <tbody>
+    @foreach ($bookings as $b)
+      @php($l = app(\App\Support\BusinessClock::class)->slotLabels($b->slot_no))
+      <tr><td><a href="{{ route('bookings.show', $b->code) }}">{{ $b->code }}</a></td><td>{{ $l['start'] }}–{{ $l['end'] }}</td>
+        <td>{{ $b->customer_name_snapshot }}<small class="muted"> {{ $b->customer_mobile_snapshot }}</small></td>
+        <td>৳{{ number_format($b->total) }}</td><td>৳{{ number_format($b->due) }}</td><td>{{ $b->isVoided() ? 'Void' : ($b->due > 0 ? 'Balance due' : 'Fully paid') }}</td></tr>
+    @endforeach
+    </tbody></table></div>
+  @endif
+</div>
+@endsection
+@push('scripts')<script src="{{ asset('js/calendar.js') }}"></script>@endpush
