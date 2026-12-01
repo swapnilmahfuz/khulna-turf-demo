@@ -237,7 +237,15 @@ assert.equal(await stat('Today’s sales value'),'৳120');assert.equal(await st
 // R20: the day is the regular calendar day. At 03:00 Dhaka on 2 Dec it is already 2 Dec: slots 1–2 (00:00–03:00) have ended, the rest are open.
 const late=await newPage('2026-12-01T21:00:00Z');await late.goto(BASE);await late.locator('nav [data-tab="Bookings"]').click();
 assert.equal(await late.locator('#booking-date').inputValue(),'2026-12-02');assert.equal(await late.locator('#booking-date').getAttribute('min'),'2026-12-02');
-for(let i=0;i<=1;i++)assert.equal(await late.locator(`[data-slot="${i}"]`).count(),0,'ended slot index '+i+' is hidden');assert.equal(await late.locator('[data-slot]').count(),14);assert.match(await late.locator('.ended-note').innerText(),/2 slots that already ended are hidden/);assert.equal(await late.locator('.legend').getByText('Ended',{exact:true}).count(),0);
+for(let i=0;i<=1;i++)assert.equal(await late.locator(`[data-slot="${i}"]`).count(),0,'ended slot index '+i+' is hidden');assert.equal(await late.locator('[data-slot]').count(),14);assert.match(await late.locator('.ended-note').innerText(),/2 ended slots are hidden/);assert.equal(await late.locator('.legend').getByText('Ended',{exact:true}).count(),0);
+// the button shows the ended slots of the selected date (and hides them again); picking another date resets it
+await late.getByRole('button',{name:'Show ended slots (2)'}).click();
+assert.equal(await late.locator('[data-slot]').count(),16);for(let i=0;i<=1;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Ended/);assert.match(await late.locator('[data-slot="0"]').innerText(),/00:00 – 01:30/);
+assert.equal(await late.locator('.legend').getByText('Ended',{exact:true}).count(),1);
+await late.getByRole('button',{name:'Hide ended slots'}).click();assert.equal(await late.locator('[data-slot]').count(),14);
+await late.getByRole('button',{name:'Show ended slots (2)'}).click();await late.locator('#booking-date').fill('2026-12-03');await late.locator('#booking-date').dispatchEvent('change');
+assert.equal(await late.locator('[data-slot]').count(),16);assert.equal(await late.getByRole('button',{name:/ended slots/}).count(),0,'no ended slots on a future date, so no button');
+await late.locator('#booking-date').fill('2026-12-02');await late.locator('#booking-date').dispatchEvent('change');assert.equal(await late.locator('[data-slot]').count(),14,'the choice was reset');
 for(let i=2;i<=15;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Available/,'slot index '+i);
 assert.match(await late.locator('[data-slot="2"]').innerText(),/03:00 – 04:30/);assert.match(await late.locator('[data-slot="4"]').innerText(),/06:00 – 07:30/);assert.match(await late.locator('[data-slot="15"]').innerText(),/22:30 – 24:00/);
 assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0); // no hold was created for the hidden ended slots
