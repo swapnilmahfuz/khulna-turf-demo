@@ -34,6 +34,9 @@ Phases 3 (foundation) and 4 (booking engine). Spec: `../docs/`. Rules that must 
 - `public/install.php` is the one-page installer (key, hosting check, database, Owner, `.env`, migrations, lock) and the update page. Guide: `docs/14-DEPLOY-GUIDE.md`.
 - Owner **Health** page and `php artisan app:preflight` (cron heartbeat, database, debug off, https, SMS queue).
 
+## Phase 9: prices
+- Price per weekday and slot, special prices for a date, a password lock (open 15 minutes or one save), HOT labels (R37).
+
 ## Run it on your computer
 ```
 cd production

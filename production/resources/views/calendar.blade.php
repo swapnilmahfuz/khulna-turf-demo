@@ -26,6 +26,7 @@
         <span>{{ str_pad($s['slot_no'], 2, '0', STR_PAD_LEFT) }} <b>{{ ucfirst($s['status'] === 'hold' ? 'On Hold' : $s['status']) }}</b></span>
         <strong>{{ $s['start'] }} – {{ $s['end'] }}</strong>
         <small>৳{{ number_format($s['price']) }}</small>
+        @if($s['hot'])<em class="hot">HOT</em>@endif
       </button>
     @endforeach
   </div>

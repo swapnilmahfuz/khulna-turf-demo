@@ -19,3 +19,11 @@ One phase = one feature branch = one Pull Request. Owner approves each PR before
 
 ## Rough size
 Phase 2: small. Phase 3: medium. Phase 4: largest (core risk). Phases 5–6: medium each. Phases 7–8: depend on SMS provider and host access.
+
+## Client features added 2026-12-01 (R37)
+| Phase | Branch | What | Done when |
+|---|---|---|---|
+| 9 | `prod/phase-9-pricing` (**built, PR open**) | Weekday x slot prices, date exceptions, price lock (password), HOT label | Price tests green |
+| 10 | `prod/phase-10-online-booking` | Public booking, SSLCommerz, 5-minute hold at Pay, advance minimum, PDF/photo ticket, SMS, staff + register | Sandbox payment end to end |
+| 11 | `prod/phase-11-feed` | Feed: Story (24 h), News (15 days, Keep), file deletion | Auto-delete tests green |
+| 12 | `prod/phase-12-store` | Store with photos on the public site | Owner can publish a product |

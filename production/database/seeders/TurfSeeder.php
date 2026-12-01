@@ -27,9 +27,10 @@ class TurfSeeder extends Seeder
 
         foreach (range(1, 16) as $n) {
             $l = $clock->slotLabels($n);
+            $exists = DB::table('slot_definitions')->where(['turf_id' => $turf->id, 'slot_no' => $n])->exists();
             DB::table('slot_definitions')->updateOrInsert(['turf_id' => $turf->id, 'slot_no' => $n], [
                 'start_time' => $l['start'].':00', 'end_time' => $l['end'].':00', 'crosses_midnight' => false, 'updated_at' => now(), 'created_at' => now(),
-            ]);
+            ] + ($exists ? [] : ['is_hot' => $n >= 13]));   // the evening slots (18:00-24:00) start as HOT; the Owner can change it
         }
 
         $owner = User::query()->where('role', 'owner')->orderBy('id')->firstOrFail();

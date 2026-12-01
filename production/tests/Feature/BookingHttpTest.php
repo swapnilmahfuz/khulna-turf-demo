@@ -59,7 +59,7 @@ class BookingHttpTest extends TestCase
         $b = $this->staff();
         $r = $this->actingAs($a)->getJson('/api/slots?date=2026-12-05')->assertOk();
         $this->assertCount(16, $r->json('slots'));
-        $this->assertSame(['slot_no', 'start', 'end', 'next_day', 'price', 'status', 'hold', 'booking', 'ended'], array_keys($r->json('slots.0')));
+        $this->assertSame(['slot_no', 'start', 'end', 'next_day', 'price', 'hot', 'status', 'hold', 'booking', 'ended'], array_keys($r->json('slots.0')));
         $hold = $this->actingAs($a)->postJson('/api/holds', ['date' => '2026-12-05', 'slot_no' => 14])->assertCreated();
         $this->assertSame(2600, $hold->json('price'));
         $this->assertSame('2026-12-02 10:05:00', $hold->json('expires_at'));
