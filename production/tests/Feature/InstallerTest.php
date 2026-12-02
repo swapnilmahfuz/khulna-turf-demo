@@ -175,4 +175,16 @@ class InstallerTest extends TestCase
         $this->assertFileDoesNotExist($this->dir.'/storage/app/installed.lock');
         $this->assertStringContainsString('The turf software is installed', $this->page($this->form()));
     }
+
+    public function test_the_cron_line_names_the_php_command_the_app_folder_and_the_scheduler(): void
+    {
+        $i = new Installer($this->dir);
+        $line = $i->cronLine();
+        $this->assertStringStartsWith('* * * * * ', $line);
+        $this->assertStringContainsString($this->dir.'/artisan schedule:run', $line);
+        $this->assertStringEndsWith('>> /dev/null 2>&1', $line);
+        $this->assertContains('/usr/local/lsws/lsphp83/bin/php', Installer::PHP_CLI_CANDIDATES, 'LiteSpeed hosts (Hostnin) are known');
+        $php = $i->phpCli();
+        $this->assertTrue($php === PHP_BINARY || in_array($php, Installer::PHP_CLI_CANDIDATES, true));
+    }
 }
