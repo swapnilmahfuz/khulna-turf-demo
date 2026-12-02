@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BkashCheckController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashController;
@@ -180,6 +181,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/youtube/connect', [YouTubeController::class, 'connect'])->name('youtube.connect');
         Route::get('/youtube/callback', [YouTubeController::class, 'callback'])->name('youtube.callback');
     });
+    Route::get('/admin/bkash', [BkashCheckController::class, 'index'])->middleware('role:owner')->name('admin.bkash');
+    Route::post('/admin/bkash/{action}', [BkashCheckController::class, 'run'])->middleware('role:owner')->name('admin.bkash.run');
     Route::get('/admin/health', [HealthController::class, 'index'])->middleware('role:owner')->name('admin.health');
     Route::get('/online', [OnlineAdminController::class, 'index'])->middleware('role:owner,staff')->name('online');
     Route::post('/online/payback/{id}', [OnlineAdminController::class, 'refunded'])->whereNumber('id')->middleware('role:owner')->name('online.refund.done');

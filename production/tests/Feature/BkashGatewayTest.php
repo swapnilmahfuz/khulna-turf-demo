@@ -12,10 +12,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Concerns\Fixtures;
 use Tests\TestCase;
 
@@ -276,5 +278,100 @@ class BkashGatewayTest extends TestCase
     {
         $events = collect(app(Schedule::class)->events())->map(fn ($e) => $e->description)->implode('|');
         $this->assertStringContainsString('online-reconcile', $events);
+    }
+
+    // ---------------- ready for the sandbox ----------------
+
+    public function test_the_check_command_walks_through_the_steps_and_never_prints_a_secret(): void
+    {
+        $this->fakeBkash();
+        $this->artisan('bkash:check --amount=10')->expectsOutputToContain('SANDBOX')->expectsOutputToContain('paymentID:')->expectsOutputToContain('https://sandbox.payment.bkash.com/')->assertSuccessful();
+        $this->artisan('bkash:check --payment=TR0001')->expectsOutputToContain('Payment status')->assertSuccessful();
+        $out = new BufferedOutput;
+        Artisan::call('bkash:check', ['--payment' => 'TR0001', '--execute' => true], $out);
+        $text = Artisan::output();
+        $this->assertStringContainsString('Execute', $text);
+        foreach (['APPSECRET', 'merchant-pass', 'TOK'] as $secret) {
+            $this->assertStringNotContainsString($secret, $text);
+        }
+        $this->artisan('bkash:check --trx=TRX123')->expectsOutputToContain('Search transaction');
+    }
+
+    public function test_the_check_command_refuses_live_keys_without_the_live_flag_and_missing_keys(): void
+    {
+        $this->fakeBkash();
+        config(['payment.bkash.sandbox' => false]);
+        $this->artisan('bkash:check')->expectsOutputToContain('LIVE keys')->assertFailed();
+        config(['payment.bkash.sandbox' => true, 'payment.bkash.app_key' => '']);
+        $this->artisan('bkash:check')->expectsOutputToContain('Set BKASH_APP_KEY')->assertFailed();
+    }
+
+    public function test_the_log_hides_the_secrets_and_is_off_unless_asked_for(): void
+    {
+        $file = storage_path('logs/bkash.log');
+        @unlink($file);
+        $this->fakeBkash();
+        $this->start();
+        $this->assertFileDoesNotExist($file, 'off by default');
+        config(['payment.bkash.log' => true]);
+        Cache::flush();
+        DB::table('online_checkouts')->delete();
+        DB::table('slot_occupancies')->delete();
+        DB::table('slot_holds')->delete();
+        $this->start(['mobile' => '01822222222']);
+        $log = (string) file_get_contents($file);
+        $this->assertStringContainsString('/tokenized/checkout/create', $log);
+        $this->assertStringContainsString('merchantInvoiceNumber', $log);
+        foreach (['APPSECRET', 'merchant-pass', 'merchant-user', '"id_token":"TOK"'] as $secret) {
+            $this->assertStringNotContainsString($secret, $log);
+        }
+        @unlink($file);
+    }
+
+    public function test_an_old_token_is_replaced_once_and_the_amount_format_can_be_switched(): void
+    {
+        Http::swap(new Factory);
+        $n = 0;
+        Http::fake(function (Request $r) use (&$n) {
+            if (str_ends_with($r->url(), '/token/grant')) {
+                return Http::response(['statusCode' => '0000', 'id_token' => 'TOK'.(++$n)]);
+            }
+
+            // the first token is refused, the second works
+            return $r->hasHeader('Authorization', 'TOK1')
+                ? Http::response(['statusCode' => '9001', 'statusMessage' => 'Invalid token'], 401)
+                : Http::response(['statusCode' => '0000', 'paymentID' => 'P1', 'bkashURL' => 'https://sandbox.payment.bkash.com/x?p=P1', 'amountSent' => $r['amount']]);
+        });
+        config(['payment.bkash.amount_decimals' => true]);
+        $r = (new BkashGateway)->init(['tran_id' => 'KT1', 'amount' => 800, 'name' => 'A', 'mobile' => '01711111111', 'token' => str_repeat('a', 40), 'success_url' => '', 'fail_url' => '', 'cancel_url' => '', 'ipn_url' => '']);
+        $this->assertSame('P1', $r['session_key']);
+        $this->assertSame(2, $n, 'a new token was asked for once');
+        Http::assertSent(fn (Request $q) => str_ends_with($q->url(), '/checkout/create') && $q->hasHeader('Authorization', 'TOK2') && $q['amount'] === '800.00');
+    }
+
+    public function test_the_owner_can_run_the_sandbox_check_from_a_page_and_nobody_else_can(): void
+    {
+        $this->fakeBkash();
+        $o = $this->owner();
+        $this->actingAs($o)->get('/admin/bkash')->assertOk()->assertSee('SANDBOX')->assertSee('all four set');
+        $this->actingAs($o)->post('/admin/bkash/token')->assertSessionHas('bkash_result.data', ['token received' => true]);
+        $this->actingAs($o)->post('/admin/bkash/create', ['amount' => 25])->assertSessionHas('bkash_result');
+        $this->actingAs($o)->post('/admin/bkash/query', ['payment_id' => 'TR0001'])->assertSessionHas('bkash_result.step', 'query');
+        $this->actingAs($o)->post('/admin/bkash/execute', ['payment_id' => 'TR0001'])->assertSessionHas('bkash_result.step', 'execute');
+        $this->actingAs($o)->post('/admin/bkash/search', ['trx_id' => 'TRX1'])->assertSessionHas('bkash_result.step', 'search');
+        $page = $this->actingAs($o)->followingRedirects()->post('/admin/bkash/token')->getContent();
+        foreach (['APPSECRET', 'merchant-pass', 'TOK'] as $secret) {
+            $this->assertStringNotContainsString($secret, $page);
+        }
+        $this->actingAs($o)->post('/admin/bkash/create', ['amount' => 5000])->assertSessionHasErrors('amount');
+        $this->actingAs($o)->post('/admin/bkash/query', ['payment_id' => '../x'])->assertSessionHasErrors('payment_id');
+        $this->actingAs($o)->post('/admin/bkash/nonsense')->assertNotFound();
+        foreach ([$this->staff(), $this->pos()] as $u) {
+            $this->actingAs($u)->get('/admin/bkash')->assertForbidden();
+            $this->actingAs($u)->post('/admin/bkash/token')->assertForbidden();
+        }
+        config(['payment.bkash.sandbox' => false]);
+        $this->actingAs($o)->post('/admin/bkash/token')->assertSessionHasErrors('bkash');
+        $this->actingAs($o)->get('/admin/health')->assertSee('bKash sandbox check');
     }
 }

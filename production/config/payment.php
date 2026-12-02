@@ -12,6 +12,9 @@ return [
         'username' => env('BKASH_USERNAME'),
         'password' => env('BKASH_PASSWORD'),
         'sandbox' => (bool) env('BKASH_SANDBOX', true),
+        'mode' => env('BKASH_MODE', '0011'),                       // 0011 = no agreement (R41)
+        'amount_decimals' => (bool) env('BKASH_AMOUNT_DECIMALS', false),   // send 800.00 instead of 800, if the sandbox asks for it
+        'log' => (bool) env('BKASH_LOG', false),                  // storage/logs/bkash.log, secrets hidden: the evidence bKash may ask for
         // from bKash's documentation; check them against the sandbox account on the first real run
         'sandbox_url' => env('BKASH_SANDBOX_URL', 'https://tokenized.sandbox.bka.sh/v1.2.0-beta'),
         'live_url' => env('BKASH_LIVE_URL', 'https://tokenized.pay.bka.sh/v1.2.0-beta'),
