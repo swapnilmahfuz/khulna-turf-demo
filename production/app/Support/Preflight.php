@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Services\Feed\FeedService;
+use App\Services\Online\BkashGateway;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -86,6 +87,9 @@ class Preflight
             $add('Online payment', 'fail', 'The FAKE gateway is selected on the live site. Set PAYMENT_DRIVER=sslcommerz (or none).');
         } elseif ($driver === 'fake') {
             $add('Online payment', 'warn', 'Fake gateway (test page, no real money).');
+        } elseif ($driver === 'bkash') {
+            $ok = (new BkashGateway)->configured();
+            $add('Online payment', ! $ok ? 'fail' : (config('payment.bkash.sandbox') ? 'warn' : 'ok'), ! $ok ? 'bKash keys are not all set in .env (BKASH_APP_KEY, BKASH_APP_SECRET, BKASH_USERNAME, BKASH_PASSWORD).' : (config('payment.bkash.sandbox') ? 'bKash SANDBOX (test money). Set BKASH_SANDBOX=false for real payments.' : 'bKash live.'));
         } elseif ($driver === 'sslcommerz') {
             $ok = (string) config('payment.sslcommerz.store_id') !== '' && (string) config('payment.sslcommerz.store_password') !== '';
             $add('Online payment', ! $ok ? 'fail' : (config('payment.sslcommerz.sandbox') ? 'warn' : 'ok'), ! $ok ? 'SSLCommerz store id / password are not set in .env.' : (config('payment.sslcommerz.sandbox') ? 'SSLCommerz SANDBOX (test money). Switch SSLCOMMERZ_SANDBOX=false for real payments.' : 'SSLCommerz live.'));

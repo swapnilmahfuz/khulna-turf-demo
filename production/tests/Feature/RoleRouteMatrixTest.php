@@ -16,7 +16,7 @@ class RoleRouteMatrixTest extends TestCase
     use Fixtures, RefreshDatabase;
 
     /** Routes anyone may open without logging in (docs/06 "Public"). */
-    private const PUBLIC = ['up', '/', '', 'slots', 'news', 'feed', 'store', 'live', 'api/public/slots', 'api/live', 'tv/{token}', 'api/scoreboard/{token}', 'login', 'v/{token}', 'watch', 'watch/session', 'watch/logout', 'api/watch/status', 'api/device/commands', 'api/device/heartbeat', 'book/{date}/{slot}', 'book', 'pay/result/{token}', 'pay/success/{token}', 'pay/fail/{token}', 'pay/cancel/{token}', 'pay/ipn', 'pay/fake/{token}', 'pay/fake/{token}/{outcome}', 'ticket/{token}', 'ticket/{token}/image.svg'];
+    private const PUBLIC = ['up', '/', '', 'slots', 'news', 'feed', 'store', 'live', 'api/public/slots', 'api/live', 'tv/{token}', 'api/scoreboard/{token}', 'login', 'v/{token}', 'watch', 'watch/session', 'watch/logout', 'api/watch/status', 'api/device/commands', 'api/device/heartbeat', 'book/{date}/{slot}', 'book', 'pay/result/{token}', 'pay/success/{token}', 'pay/fail/{token}', 'pay/cancel/{token}', 'pay/ipn', 'pay/bkash/{token}', 'pay/fake/{token}', 'pay/fake/{token}/{outcome}', 'ticket/{token}', 'ticket/{token}/image.svg'];
 
     /** Any logged-in person (no special permission). */
     private const ANY_LOGGED_IN = ['dashboard', 'logout'];

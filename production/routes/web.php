@@ -50,6 +50,7 @@ Route::middleware('throttle:pay')->group(function () {
     Route::match(['get', 'post'], '/pay/success/{token}', [OnlineBookingController::class, 'back'])->defaults('outcome', 'success')->name('pay.success');
     Route::match(['get', 'post'], '/pay/fail/{token}', [OnlineBookingController::class, 'back'])->defaults('outcome', 'fail')->name('pay.fail');
     Route::match(['get', 'post'], '/pay/cancel/{token}', [OnlineBookingController::class, 'back'])->defaults('outcome', 'cancel')->name('pay.cancel');
+    Route::get('/pay/bkash/{token}', [OnlineBookingController::class, 'bkashBack'])->name('pay.bkash');   // bKash sends the browser back here with ?status=success|failure|cancel
     Route::post('/pay/ipn', [OnlineBookingController::class, 'ipn'])->name('pay.ipn');
     Route::get('/pay/fake/{token}', [OnlineBookingController::class, 'fakePage'])->name('pay.fake');
     Route::post('/pay/fake/{token}/{outcome}', [OnlineBookingController::class, 'fakePress'])->name('pay.fake.press');
