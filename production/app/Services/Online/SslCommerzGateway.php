@@ -46,6 +46,11 @@ class SslCommerzGateway implements PaymentGateway
         return ['session_key' => (string) $res->json('sessionkey'), 'redirect_url' => $url];
     }
 
+    public function lookup(string $sessionKey, string $tranId): ?array
+    {
+        return null;   // SSLCommerz tells us by IPN; the minute job does not ask it
+    }
+
     public function validate(array $callback, string $tranId): array
     {
         $bad = fn (string $m) => ['valid' => false, 'amount' => 0, 'tran_id' => null, 'val_id' => null, 'bank_tran_id' => null, 'card_type' => null, 'message' => $m];

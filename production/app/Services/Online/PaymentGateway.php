@@ -20,8 +20,16 @@ interface PaymentGateway
     /**
      * Ask the gateway whether this transaction really was paid.
      *
-     * @param  array<string,mixed>  $callback  what the gateway sent to us (never trusted by itself)
+     * @param  array<string,mixed>  $callback  what the gateway sent to us (never trusted by itself); the service adds 'session_key' = the payment id we stored
      * @return array{valid:bool,amount:int,tran_id:?string,val_id:?string,bank_tran_id:?string,card_type:?string,message:string}
      */
     public function validate(array $callback, string $tranId): array;
+
+    /**
+     * Ask only "was this payment completed?" (never starts or finishes one). Used by the minute job to find payments whose customer never came back
+     * to our site. Null when the gateway cannot be asked this way or the payment is not completed.
+     *
+     * @return array{valid:bool,amount:int,tran_id:?string,val_id:?string,bank_tran_id:?string,card_type:?string,message:string}|null
+     */
+    public function lookup(string $sessionKey, string $tranId): ?array;
 }

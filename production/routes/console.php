@@ -13,3 +13,4 @@ Schedule::command('streams:tick')->everyMinute()->withoutOverlapping();
 Schedule::call(fn () => app(Preflight::class)->beat())->name('cron-heartbeat')->everyMinute();
 Schedule::call(fn () => app(OnlineBookingService::class)->expirePending())->name('online-expire')->everyMinute()->withoutOverlapping();
 Schedule::call(fn () => app(FeedService::class)->purgeExpired())->name('feed-purge')->everyMinute()->withoutOverlapping();
+Schedule::call(fn () => app(OnlineBookingService::class)->reconcile())->name('online-reconcile')->everyMinute()->withoutOverlapping();

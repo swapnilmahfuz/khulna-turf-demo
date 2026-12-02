@@ -66,6 +66,20 @@ class OnlineBookingController extends Controller
         return redirect()->route('pay.result', $token);
     }
 
+    /** bKash sends the browser back here. Only the word in ?status is read; a "success" still has to be confirmed by our server (execute + query). */
+    public function bkashBack(Request $request, string $token, OnlineBookingService $online): RedirectResponse
+    {
+        $c = $online->byToken($token);
+        abort_if($c === null, 404);
+        match ((string) $request->query('status')) {
+            'success' => $online->finalize($c, []),
+            'cancel' => $online->fail($c, 'cancelled'),
+            default => $online->fail($c, 'failed'),
+        };
+
+        return redirect()->route('pay.result', $token);
+    }
+
     /** The gateway's own server-to-server message. Same rule: it only tells us where to look. */
     public function ipn(Request $request, OnlineBookingService $online): Response
     {

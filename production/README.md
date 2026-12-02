@@ -38,7 +38,7 @@ Phases 3 (foundation) and 4 (booking engine). Spec: `../docs/`. Rules that must 
 - Price per weekday and slot, special prices for a date, a password lock (open 15 minutes or one save), HOT labels (R37).
 
 ## Phase 10: online booking
-- Public booking form, 5-minute hold only when Pay is pressed, payment gateway (SSLCommerz; a fake one for tests and demos), booking made only after the server confirms the payment, ticket picture with QR on a secret link, Online page for refunds due. Settings: `PAYMENT_DRIVER`, `SSLCOMMERZ_*` (R38).
+- Public booking form, 5-minute hold only when Pay is pressed, payment gateway (SSLCommerz; a fake one for tests and demos), booking made only after the server confirms the payment, ticket picture with QR on a secret link, Online page for refunds due. Settings: `PAYMENT_DRIVER` (none / fake / bkash / sslcommerz), `BKASH_*`, `SSLCOMMERZ_*` (R38, R41).
 
 ## Phase 11: Feed
 - News became **Feed**: Stories (one picture, 24 hours) and News (15 days unless Keep). Expired items and their picture files are deleted by the every-minute job (R39). Pictures live in `public/uploads/`.

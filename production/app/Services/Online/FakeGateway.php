@@ -31,6 +31,13 @@ class FakeGateway implements PaymentGateway
         Cache::put('fakepay:'.$tranId, ['outcome' => $outcome] + $s, now()->addHours(2));
     }
 
+    public function lookup(string $sessionKey, string $tranId): ?array
+    {
+        $v = $this->validate([], $tranId);
+
+        return $v['valid'] ? $v : null;
+    }
+
     public function validate(array $callback, string $tranId): array
     {
         $s = Cache::get('fakepay:'.$tranId);

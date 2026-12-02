@@ -200,7 +200,7 @@ class OnlineBookingService
             return ['state' => 'refund_due', 'booking' => null];
         }
         try {
-            $v = $this->gateway->validate($callback, $fresh->tran_id);
+            $v = $this->gateway->validate($callback + ['session_key' => (string) $fresh->gateway_session_key], $fresh->tran_id);
         } catch (\Throwable $e) {
             DB::table('online_checkouts')->where('id', $c->id)->update(['last_error' => mb_substr($e->getMessage(), 0, 500), 'updated_at' => now()]);
 
@@ -212,6 +212,17 @@ class OnlineBookingService
             return ['state' => $fresh->status === 'pending' ? 'pending' : 'failed', 'booking' => null];
         }
 
+        return $this->settle($c, $v);
+    }
+
+    /**
+     * The gateway has confirmed the money: make the booking (or, if that is no longer possible, a refund due). Never throws SLOT_TAKEN.
+     *
+     * @param  array{amount:int,val_id:?string,bank_tran_id:?string,card_type:?string}  $v
+     * @return array{state:string,booking:?Booking}
+     */
+    private function settle(object $c, array $v): array
+    {
         try {
             return Retry::onConflict(fn () => $this->complete($c->id, $v));
         } catch (BookingException $e) {
@@ -228,6 +239,30 @@ class OnlineBookingService
 
             return ['state' => 'refund_due', 'booking' => null];
         }
+    }
+
+    /**
+     * The minute job: payments of the last 3 hours that are still not booked ("pending" or "expired") are asked at the gateway once;
+     * a customer who paid but never came back to our site still gets the booking (or a refund due). Returns how many were settled.
+     */
+    public function reconcile(): int
+    {
+        $n = 0;
+        $from = now()->subHours(3);
+        foreach (DB::table('online_checkouts')->whereIn('status', ['pending', 'expired'])->whereNotNull('gateway_session_key')->where('gateway', $this->gateway->name())->where('created_at', '>=', $from)->orderBy('id')->limit(50)->get() as $c) {
+            try {
+                $v = $this->gateway->lookup((string) $c->gateway_session_key, $c->tran_id);
+            } catch (\Throwable $e) {
+                DB::table('online_checkouts')->where('id', $c->id)->update(['last_error' => mb_substr($e->getMessage(), 0, 500), 'updated_at' => now()]);
+
+                continue;
+            }
+            if ($v !== null && $v['valid'] && $this->settle($c, $v)['state'] !== 'pending') {
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     /** @param array{amount:int,val_id:?string,bank_tran_id:?string,card_type:?string} $v */
