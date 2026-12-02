@@ -245,8 +245,9 @@ try{
   // staff find the online booking by the customer's mobile number (typed in part) and collect the rest at the turf
   await p.goto(BASE+'/bookings');await p.fill('#q','5555555');await p.getByRole('button',{name:'Search'}).click();
   await p.getByText('Karim Test').waitFor();assert.equal(await p.getByText('Nope Test').count(),0);
-  await p.getByRole('link',{name:/Collect ৳1,350/}).click();
-  await p.fill('#amount','1350');await p.getByRole('button',{name:'Save payment'}).click();await p.getByText('Payment saved').waitFor();
+  const collect=p.getByRole('link',{name:/Collect ৳[\d,]+/});const dueText=(await collect.innerText()).replace(/\D/g,'');   // the price depends on the weekday, so read the due from the page
+  await collect.click();
+  await p.fill('#amount',dueText);await p.getByRole('button',{name:'Save payment'}).click();await p.getByText('Payment saved').waitFor();
   await p.getByRole('button',{name:'Authorize entry'}).waitFor();
 
   // Phone width: no sideways scroll on the main pages

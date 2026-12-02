@@ -247,11 +247,26 @@ class Installer
         }
     }
 
-    /** The cron line the Owner pastes into cPanel → Cron Jobs. */
+    /** Where a command-line PHP 8.3 / 8.4 usually lives on the hosts we know (cPanel, LiteSpeed panels such as Hostnin). First one that exists wins. */
+    public const PHP_CLI_CANDIDATES = [
+        '/opt/cpanel/ea-php84/root/usr/bin/php', '/opt/cpanel/ea-php83/root/usr/bin/php',
+        '/usr/local/lsws/lsphp84/bin/php', '/usr/local/lsws/lsphp83/bin/php',
+    ];
+
+    public function phpCli(): string
+    {
+        foreach (self::PHP_CLI_CANDIDATES as $path) {
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        return PHP_BINARY ?: 'php';   // the panel's own cron screen shows the right path: use that if this one does not work
+    }
+
+    /** The cron line the Owner pastes into the hosting panel's Cron Jobs screen. */
     public function cronLine(): string
     {
-        $php = is_file('/opt/cpanel/ea-php84/root/usr/bin/php') ? '/opt/cpanel/ea-php84/root/usr/bin/php' : (is_file('/opt/cpanel/ea-php83/root/usr/bin/php') ? '/opt/cpanel/ea-php83/root/usr/bin/php' : (PHP_BINARY ?: 'php'));
-
-        return "* * * * * {$php} {$this->base}/artisan schedule:run >> /dev/null 2>&1";
+        return "* * * * * {$this->phpCli()} {$this->base}/artisan schedule:run >> /dev/null 2>&1";
     }
 }
