@@ -1,0 +1,30 @@
+// Phone menu ("More" sheet) and readable tables on small screens. No inline handlers (the page forbids them).
+(function () {
+  var sheet = document.getElementById('more-sheet');
+  var opener = document.getElementById('more-open');
+  function setOpen(open) {
+    if (!sheet || !opener) return;
+    sheet.hidden = !open;
+    opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.classList.toggle('noscroll', open);
+    if (open) { var first = sheet.querySelector('.sheet-grid a'); if (first) first.focus(); } else { opener.focus(); }
+  }
+  if (sheet && opener) {
+    opener.addEventListener('click', function () { setOpen(sheet.hidden); });
+    sheet.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) setOpen(false); });
+  }
+
+  // Wide tables turn into cards on phones: each cell gets its column name from the header.
+  document.querySelectorAll('table.prices, table.tbl').forEach(function (t) {
+    var heads = t.querySelectorAll('thead th');
+    if (heads.length < 4) return;
+    var names = Array.prototype.map.call(heads, function (h) { return h.textContent.trim(); });
+    t.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (td.tagName === 'TD' && !td.hasAttribute('colspan') && names[i]) td.setAttribute('data-label', names[i]);
+      });
+    });
+    t.classList.add('stack');
+  });
+})();

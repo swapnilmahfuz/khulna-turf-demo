@@ -6,7 +6,7 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 unzip -q "$ZIP" -d "$T"
 A="$T/khulna-turf"
 fail() { echo "RELEASE CHECK FAILED: $1" >&2; exit 1; }
-for f in vendor/autoload.php public/install.php public/index.php INSTALL-KEY.txt VERSION .env.example artisan public/fonts/OFL-Barlow-LICENSE.txt public/uploads/.htaccess; do [ -e "$A/$f" ] || fail "missing $f"; done
+for f in vendor/autoload.php public/install.php public/index.php INSTALL-KEY.txt VERSION .env.example artisan public/fonts/OFL-Barlow-LICENSE.txt public/fonts/OFL-DM-Sans-LICENSE.txt public/fonts/OFL-Manrope-LICENSE.txt public/js/nav.js public/uploads/.htaccess; do [ -e "$A/$f" ] || fail "missing $f"; done
 for f in .env tests phpunit.xml node_modules bin .git; do [ ! -e "$A/$f" ] || fail "must not contain $f"; done
 [ -z "$(find "$A/vendor" -name .git -type d -print -quit)" ] || fail "git history folders are inside vendor"
 [ ! -e "$A/vendor/phpunit" ] || fail "dev packages (phpunit) are inside"

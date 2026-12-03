@@ -2,62 +2,89 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#174e3b">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'Khulna Turf')</title>
+<link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
 @auth
+@php
+    $me = auth()->user();
+    $navGroups = \App\Support\StaffNav::groups($me);
+    $navTabs = \App\Support\StaffNav::tabs($me);
+    $heading = trim(\Illuminate\Support\Str::before($__env->yieldContent('title') ?: 'Khulna Turf', ' ·'));
+    $initials = mb_strtoupper(collect(preg_split('/\s+/', trim($me->name)))->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode(''));
+    $roleName = ucfirst(str_replace('_', ' ', $me->role));
+    $isOn = fn (array $patterns): bool => request()->routeIs(...$patterns);
+    $tabOn = collect($navTabs)->contains(fn ($t) => $isOn($t['active']));
+@endphp
 <div class="shell">
   <aside class="side">
-    <a class="brand" href="{{ route('dashboard') }}">KHULNA TURF<small>CLUB MANAGEMENT</small></a>
-    <a class="publiclink" href="{{ url('/') }}" target="_blank" rel="noopener">Public site ↗</a>
-    <nav>
-      <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Dashboard</a>
-      @can('booking.view')<a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar','bookings.create','bookings.show','bookings.receipt') ? 'on' : '' }}">Bookings</a><a href="{{ route('bookings.index') }}" class="{{ request()->routeIs('bookings.index') ? 'on' : '' }}">Find booking</a>@endcan
-      @can('qr.verify')<a href="{{ route('verify.form') }}" class="{{ request()->routeIs('verify.*') ? 'on' : '' }}">Verify QR</a>@endcan
-      @can('retail.checkout')<a href="{{ route('pos') }}" class="{{ request()->routeIs('pos*') ? 'on' : '' }}">Shop (POS)</a>@endcan
-      @can('inventory.manage')<a href="{{ route('products') }}" class="{{ request()->routeIs('products*') ? 'on' : '' }}">Products</a>@endcan
-      @can('expense.add')<a href="{{ route('expenses') }}" class="{{ request()->routeIs('expenses*') ? 'on' : '' }}">Expenses</a>@endcan
-      @can('cash.count')<a href="{{ route('cash') }}" class="{{ request()->routeIs('cash*') ? 'on' : '' }}">Daily cash</a>@endcan
-      @can('reports.finance')<a href="{{ route('reports') }}" class="{{ request()->routeIs('reports') ? 'on' : '' }}">Reports</a>@elsecan('report.daily')<a href="{{ route('reports.daily') }}" class="{{ request()->routeIs('reports.daily') ? 'on' : '' }}">Daily report</a>@endcan
-      @can('maintenance.manage')<a href="{{ route('maintenance') }}" class="{{ request()->routeIs('maintenance*') ? 'on' : '' }}">Maintenance</a>@endcan
-      @can('scoreboard.control')<a href="{{ route('scoreboard') }}" class="{{ request()->routeIs('scoreboard') ? 'on' : '' }}">Scoreboard</a>@endcan
-      @can('news.manage')<a href="{{ route('admin.news') }}" class="{{ request()->routeIs('admin.news*','admin.feed*') ? 'on' : '' }}">Feed</a>@endcan
-      @can('streaming.manage')<a href="{{ route('admin.live') }}" class="{{ request()->routeIs('admin.live*') ? 'on' : '' }}">Live control</a>@endcan
-      @can('staff.manage')<a href="{{ route('staff') }}" class="{{ request()->routeIs('staff*') ? 'on' : '' }}">Staff</a>@endcan
-      @if (in_array(auth()->user()?->role, ['owner', 'staff'], true))<a href="{{ route('online') }}" class="{{ request()->routeIs('online*') ? 'on' : '' }}">Online</a>@endif
-      @if (auth()->user()?->role === 'owner')<a href="{{ route('admin.health') }}" class="{{ request()->routeIs('admin.health') ? 'on' : '' }}">Health</a>@endif
-      @can('audit.view')<a href="{{ route('audit') }}" class="{{ request()->routeIs('audit') ? 'on' : '' }}">Audit</a>@endcan
-      @can('prices.edit')<a href="{{ route('prices') }}" class="{{ request()->routeIs('prices') ? 'on' : '' }}">Prices</a>@endcan
-      @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
+    <a class="brand" href="{{ route('dashboard') }}"><img src="{{ asset('img/khulna-turf-logo.png') }}" alt="" width="44" height="44"><span>KHULNA TURF<small>CLUB MANAGEMENT</small></span></a>
+    <nav class="sidenav" aria-label="Main">
+      @foreach ($navGroups as $groupName => $items)
+        <p class="navlabel">{{ $groupName }}</p>
+        @foreach ($items as $it)
+          <a href="{{ route($it['route']) }}" class="{{ $isOn($it['active']) ? 'on' : '' }}" @if ($isOn($it['active'])) aria-current="page" @endif>@include('partials.icon', ['n' => $it['icon']])<span>{{ $it['label'] }}</span></a>
+        @endforeach
+      @endforeach
     </nav>
-    <div class="who">{{ auth()->user()->name }}<small>{{ ucfirst(str_replace('_', ' ', auth()->user()->role)) }}</small>
-      <form method="post" action="{{ route('logout') }}">@csrf<button class="link">Log out</button></form>
+    <div class="who"><span class="avatar">{{ $initials }}</span><span class="whotext">{{ $me->name }}<small>{{ $roleName }}</small></span>
+      <form method="post" action="{{ route('logout') }}">@csrf<button class="iconbtn" title="Log out" aria-label="Log out">@include('partials.icon', ['n' => 'logout'])</button></form>
     </div>
   </aside>
-  <main class="main">
-    @if (session('status'))<div class="flash ok" role="status">{{ session('status') }}</div>@endif
-    @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
-    @yield('content')
-  </main>
+
+  <div class="workspace">
+    <header class="topbar">
+      <a class="mobilebrand" href="{{ route('dashboard') }}"><img src="{{ asset('img/khulna-turf-logo.png') }}" alt="Khulna Turf" width="34" height="34"></a>
+      <div class="crumb"><span class="crumb-root">Workspace</span><span class="crumb-sep">/</span><b>{{ $heading }}</b></div>
+      <div class="topright">
+        <a class="pubbtn" href="{{ url('/') }}" target="_blank" rel="noopener">Public site @include('partials.icon', ['n' => 'ext'])</a>
+        <span class="userchip"><span class="avatar">{{ $initials }}</span><span>{{ $me->name }}<small>{{ $roleName }}</small></span></span>
+      </div>
+    </header>
+    <main class="main">
+      @if (session('status'))<div class="flash ok" role="status">{{ session('status') }}</div>@endif
+      @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
+      @yield('content')
+    </main>
+  </div>
+
   <nav class="tabs" aria-label="Main">
-    <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">Home</a>
-    @can('booking.view')<a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar','bookings.*') ? 'on' : '' }}">Book</a>@endcan
-    @can('qr.verify')<a href="{{ route('verify.form') }}" class="{{ request()->routeIs('verify.*') ? 'on' : '' }}">Verify</a>@endcan
-    @can('retail.checkout')<a href="{{ route('pos') }}" class="{{ request()->routeIs('pos*') ? 'on' : '' }}">Shop</a>@endcan
-    @can('cash.count')<a href="{{ route('cash') }}" class="{{ request()->routeIs('cash*','expenses*','reports*','products*') ? 'on' : '' }}">Money</a>@endcan
-    @can('scoreboard.control')<a href="{{ route('scoreboard') }}" class="{{ request()->routeIs('scoreboard') ? 'on' : '' }}">Score</a>@endcan
-    @can('staff.manage')<a href="{{ route('staff') }}" class="{{ request()->routeIs('staff*','maintenance*','admin.*','audit','online*') ? 'on' : '' }}">Admin</a>@endcan
-    @can('settings.manage')<a href="{{ route('settings') }}" class="{{ request()->routeIs('settings') ? 'on' : '' }}">Settings</a>@endcan
-    <form method="post" action="{{ route('logout') }}" class="tabout">@csrf<button class="link">Log out</button></form>
+    @foreach ($navTabs as $t)
+      <a href="{{ route($t['route']) }}" class="{{ $isOn($t['active']) ? 'on' : '' }}" @if ($isOn($t['active'])) aria-current="page" @endif><i>@include('partials.icon', ['n' => $t['icon']])</i><span>{{ $t['label'] }}</span></a>
+    @endforeach
+    <button type="button" class="tabmore{{ $tabOn ? '' : ' on' }}" id="more-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><i>@include('partials.icon', ['n' => 'more'])</i><span>More</span></button>
   </nav>
+
+  <div class="sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="All menus" hidden>
+    <div class="sheet-bg" data-close></div>
+    <div class="sheet-panel">
+      <div class="sheet-head"><span class="avatar">{{ $initials }}</span><span class="whotext">{{ $me->name }}<small>{{ $roleName }}</small></span>
+        <button type="button" class="iconbtn" data-close aria-label="Close">@include('partials.icon', ['n' => 'close'])</button></div>
+      @foreach ($navGroups as $groupName => $items)
+        <p class="navlabel">{{ $groupName }}</p>
+        <div class="sheet-grid">
+          @foreach ($items as $it)
+            <a href="{{ route($it['route']) }}" class="{{ $isOn($it['active']) ? 'on' : '' }}">@include('partials.icon', ['n' => $it['icon']])<span>{{ $it['label'] }}</span></a>
+          @endforeach
+        </div>
+      @endforeach
+      <div class="sheet-foot">
+        <a class="btn grey small" href="{{ url('/') }}" target="_blank" rel="noopener">Public site</a>
+        <form method="post" action="{{ route('logout') }}">@csrf<button class="btn small danger">Log out</button></form>
+      </div>
+    </div>
+  </div>
 </div>
 @else
 <main class="auth">@yield('content')</main>
 @endauth
 <script src="{{ asset('js/confirm.js') }}" defer></script>
+<script src="{{ asset('js/nav.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>
