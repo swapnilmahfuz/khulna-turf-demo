@@ -67,7 +67,7 @@ final class StaffNav
 
     /**
      * The bottom bar on phones: at most 4 big buttons, then "More" for everything else.
-     * Order of importance: Home, Book, Shop, Money, Verify. Whoever lacks a permission simply does not get that button.
+     * Order of importance: Home, Book, Verify QR, Shop, Money (Owner, 2026-12-03: Verify QR must be on the bar). Whoever lacks a permission simply does not get that button.
      *
      * @return array<int, array{label:string,route:string,icon:string,active:array<int,string>}>
      */
@@ -81,9 +81,9 @@ final class StaffNav
         $all = [
             ['Home', 'dashboard', 'home', ['dashboard'], true],
             ['Book', 'calendar', 'calendar', ['calendar', 'bookings.*'], $can('booking.view')],
+            ['Verify', 'verify.form', 'qr', ['verify.*'], $can('qr.verify')],
             ['Shop', 'pos', 'bag', ['pos*'], $can('retail.checkout')],
             $money === null ? ['Money', '', 'cash', [], false] : [...$money, true],
-            ['Verify', 'verify.form', 'qr', ['verify.*'], $can('qr.verify')],
         ];
 
         $tabs = [];

@@ -23,13 +23,14 @@ class StaffNavTest extends TestCase
         return array_merge(...array_map(fn ($g) => array_column($g, 'label'), array_values($groups)));
     }
 
-    public function test_the_owner_sees_every_menu_group_and_four_big_phone_buttons(): void
+    public function test_the_owner_sees_every_menu_group_and_four_big_phone_buttons_with_verify_qr(): void
     {
         $groups = StaffNav::groups($this->owner());
         $this->assertSame(['Workspace', 'Money', 'Club', 'Admin'], array_keys($groups));
         $this->assertContains('Health', $this->labels($groups));
         $this->assertContains('Settings', $this->labels($groups));
-        $this->assertSame(['Home', 'Book', 'Shop', 'Money'], array_column(StaffNav::tabs($this->owner()), 'label'));
+        $this->assertSame(['Home', 'Book', 'Verify', 'Shop'], array_column(StaffNav::tabs($this->owner()), 'label'));
+        $this->assertContains('Daily cash', $this->labels($groups), 'Money is still one tap away, in More');
     }
 
     public function test_staff_do_not_see_owner_only_pages_in_the_menu(): void

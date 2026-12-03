@@ -19,6 +19,7 @@
     $initials = mb_strtoupper(collect(preg_split('/\s+/', trim($me->name)))->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode(''));
     $roleName = ucfirst(str_replace('_', ' ', $me->role));
     $isOn = fn (array $patterns): bool => request()->routeIs(...$patterns);
+    $tabOn = collect($navTabs)->contains(fn ($t) => $isOn($t['active']));
 @endphp
 <div class="shell">
   <aside class="side">
@@ -56,7 +57,7 @@
     @foreach ($navTabs as $t)
       <a href="{{ route($t['route']) }}" class="{{ $isOn($t['active']) ? 'on' : '' }}" @if ($isOn($t['active'])) aria-current="page" @endif><i>@include('partials.icon', ['n' => $t['icon']])</i><span>{{ $t['label'] }}</span></a>
     @endforeach
-    <button type="button" class="tabmore" id="more-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><i>@include('partials.icon', ['n' => 'more'])</i><span>More</span></button>
+    <button type="button" class="tabmore{{ $tabOn ? '' : ' on' }}" id="more-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><i>@include('partials.icon', ['n' => 'more'])</i><span>More</span></button>
   </nav>
 
   <div class="sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="All menus" hidden>
