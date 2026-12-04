@@ -76,5 +76,5 @@
     @if ($m->status === 'failed' && auth()->user()->role === 'owner')<form method="post" action="{{ route('sms.retry', $m->id) }}" class="inline">@csrf<button class="link">Retry same SMS</button></form>@endif</p>
   @empty <p class="muted">No SMS.</p> @endforelse
 </div>
-@push('scripts')<script src="{{ asset('js/booking-show.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/booking-show.js') }}"></script>@endpush
 @endsection

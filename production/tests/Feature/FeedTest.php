@@ -263,10 +263,123 @@ class FeedTest extends TestCase
         $this->actingAs($this->owner())->get('/dashboard')->assertSee('Feed');
     }
 
+    public function test_the_owner_is_advised_to_use_16_by_9_but_any_shape_is_accepted(): void
+    {
+        $o = $this->owner();
+        $page = $this->actingAs($o)->get('/admin/feed')->assertOk()->getContent();
+        $this->assertGreaterThanOrEqual(2, substr_count($page, '16:9'), 'the advice is next to the story and the news picture');
+        $this->assertStringContainsString('Any other shape is accepted', $page);
+        foreach ([[1920, 1080], [1000, 1000], [600, 1400], [3000, 500]] as [$w, $h]) {
+            $this->actingAs($o)->post('/admin/feed/stories', ['picture' => $this->img("s{$w}.jpg", $w, $h)])->assertSessionHas('status')->assertSessionHasNoErrors();
+            $this->actingAs($o)->post('/admin/feed', ['title' => "T{$w}", 'body' => 'x', 'picture' => $this->img("n{$w}.png", $w, $h)])->assertSessionHas('status')->assertSessionHasNoErrors();
+        }
+        $this->assertCount(4, app(FeedService::class)->activeStories());
+    }
+
+    public function test_featured_posts_come_first_then_the_newest(): void
+    {
+        $o = $this->owner();
+        $this->nowIs('2026-12-01 10:00:00');
+        $old = app(NewsService::class)->create($o, ['title' => 'Old', 'body' => 'x']);
+        $this->nowIs('2026-12-02 10:00:00');
+        $mid = app(NewsService::class)->create($o, ['title' => 'Mid', 'body' => 'x']);
+        $this->nowIs('2026-12-03 10:00:00');
+        $new = app(NewsService::class)->create($o, ['title' => 'New', 'body' => 'x']);
+        $titles = fn () => array_column(app(NewsService::class)->published(), 'title');
+        $this->assertSame(['New', 'Mid', 'Old'], $titles(), 'nothing featured: newest first');
+
+        $this->actingAs($o)->post("/admin/feed/{$old}/feature")->assertSessionHas('status');
+        $this->assertSame(['Old', 'New', 'Mid'], $titles(), 'a featured post is on top, then the newest');
+        $this->actingAs($o)->post("/admin/feed/{$mid}/feature");
+        $this->assertSame(['Mid', 'Old', 'New'], $titles(), 'several featured: newest of them first, then the rest newest first');
+        $this->assertTrue(app(NewsService::class)->published()[0]['featured']);
+        $this->assertFalse(app(NewsService::class)->published()[2]['featured']);
+
+        $this->actingAs($o)->post("/admin/feed/{$old}/unfeature");
+        $this->actingAs($o)->post("/admin/feed/{$mid}/unfeature");
+        $this->assertSame(['New', 'Mid', 'Old'], $titles(), 'unfeatured: back to newest first');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'news.feature']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'news.unfeature']);
+        $this->actingAs($o)->post("/admin/feed/{$old}/unfeature")->assertSessionHas('status');   // already off: harmless
+    }
+
+    public function test_a_hidden_featured_post_is_not_shown_and_the_public_page_marks_the_featured_one(): void
+    {
+        $o = $this->owner();
+        $a = app(NewsService::class)->create($o, ['title' => 'Plain', 'body' => 'x']);
+        $b = app(NewsService::class)->create($o, ['title' => 'Big news', 'body' => 'x'], null, false, true);
+        $html = $this->get('/feed')->assertOk()->getContent();
+        $this->assertStringContainsString('★ Featured', $html);
+        $this->assertLessThan(strpos($html, 'Plain'), strpos($html, 'Big news'), 'the featured one is first on the page');
+        app(NewsService::class)->setPublished($o, $b, false);
+        $this->assertStringNotContainsString('Big news', $this->get('/feed')->getContent());
+        $this->assertStringNotContainsString('★ Featured', $this->get('/feed')->getContent());
+        $this->assertNotNull($a);
+    }
+
+    public function test_the_edit_form_and_the_new_post_form_can_feature_a_post(): void
+    {
+        $o = $this->owner();
+        $this->actingAs($o)->post('/admin/feed', ['title' => 'Cup', 'body' => 'x', 'featured' => '1'])->assertSessionHas('status');
+        $id = (int) DB::table('news_posts')->value('id');
+        $this->assertSame(1, (int) DB::table('news_posts')->value('is_featured'));
+        $this->actingAs($o)->post("/admin/feed/{$id}", ['title' => 'Cup', 'body' => 'x'])->assertSessionHas('status');   // the box is not ticked: unfeatured
+        $this->assertSame(0, (int) DB::table('news_posts')->value('is_featured'));
+        $this->actingAs($o)->post("/admin/feed/{$id}", ['title' => 'Cup', 'body' => 'x', 'featured' => '1']);
+        $this->assertSame(1, (int) DB::table('news_posts')->value('is_featured'));
+    }
+
+    public function test_every_post_and_story_can_be_edited_and_deleted_from_the_feed_page(): void
+    {
+        $o = $this->owner();
+        $this->actingAs($o)->post('/admin/feed/stories', ['picture' => $this->img()]);
+        $this->actingAs($o)->post('/admin/feed', ['title' => 'Cup', 'body' => 'x']);
+        $page = $this->actingAs($o)->get('/admin/feed')->assertOk()->getContent();
+        foreach (['Change picture', 'Delete now', '>Edit<', '☆ Feature', 'Hide', '>Delete<', 'Save changes'] as $needle) {
+            $this->assertStringContainsString($needle, $page, $needle);
+        }
+    }
+
+    public function test_a_story_picture_can_be_changed_and_it_keeps_its_time_and_the_old_file_goes(): void
+    {
+        $o = $this->owner();
+        $this->nowIs('2026-12-01 10:00:00');
+        app(FeedService::class)->addStory($o, $this->img('first.jpg'));
+        $row = DB::table('feed_stories')->first();
+        $before = $this->files();
+        $this->assertCount(1, $before);
+        $this->nowIs('2026-12-01 18:00:00');
+        $this->actingAs($o)->post("/admin/feed/stories/{$row->id}", ['picture' => $this->img('second.png', 1280, 720)])->assertSessionHas('status');
+        $after = DB::table('feed_stories')->first();
+        $this->assertSame($row->expires_at, $after->expires_at, 'the 24 hours do not start again');
+        $this->assertNotSame($row->image_path, $after->image_path);
+        $this->assertCount(1, $this->files(), 'only the new file is left');
+        $this->assertFileDoesNotExist($this->root.'/'.$row->image_path);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'feed.story_update']);
+        $this->actingAs($o)->post("/admin/feed/stories/{$row->id}", ['picture' => UploadedFile::fake()->createWithContent('x.jpg', 'nope')])->assertSessionHasErrors();
+        $this->assertSame($after->image_path, DB::table('feed_stories')->value('image_path'), 'a refused picture changes nothing');
+        $this->actingAs($o)->post('/admin/feed/stories/99999', ['picture' => $this->img()])->assertNotFound();
+        $this->assertCount(1, $this->files(), 'a refused or missing story leaves no stray file');
+    }
+
+    public function test_only_people_with_the_news_permission_can_feature_or_change_stories(): void
+    {
+        $o = $this->owner();
+        $id = app(NewsService::class)->create($o, ['title' => 'Cup', 'body' => 'x']);
+        app(FeedService::class)->addStory($o, $this->img());
+        $sid = (int) DB::table('feed_stories')->value('id');
+        $staff = $this->staff();
+        $this->actingAs($staff)->post("/admin/feed/{$id}/feature")->assertForbidden();
+        $this->actingAs($staff)->post("/admin/feed/stories/{$sid}", ['picture' => $this->img()])->assertForbidden();
+        $this->assertSame(0, (int) DB::table('news_posts')->value('is_featured'));
+        auth()->logout();
+        $this->post("/admin/feed/{$id}/feature")->assertRedirect('/login');
+    }
+
     public function test_the_owner_uses_the_feed_screens_and_nobody_else_can(): void
     {
         $o = $this->owner();
-        $this->actingAs($o)->get('/admin/feed')->assertOk()->assertSee('Add a story')->assertSee('Keep this post');
+        $this->actingAs($o)->get('/admin/feed')->assertOk()->assertSee('Post story')->assertSee('Keep this post');
         $this->actingAs($o)->post('/admin/feed/stories', ['picture' => $this->img()])->assertSessionHas('status');
         $this->actingAs($o)->post('/admin/feed', ['title' => 'Cup final', 'body' => 'Saturday.', 'keep' => '1', 'picture' => $this->img()])->assertSessionHas('status');
         $this->actingAs($o)->get('/admin/feed')->assertSee('Kept')->assertSee('until');

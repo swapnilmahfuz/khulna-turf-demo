@@ -23,10 +23,10 @@ class FeedImages
         return $path === null || $path === '' ? null : asset('uploads/'.$path);
     }
 
-    /** @return string the path relative to the upload folder, e.g. feed/2026/12/ab12....jpg */
-    public function store(UploadedFile $file, string $folder = 'feed'): string
+    /** @return string the path relative to the upload folder, e.g. feed/2026/12/ab12....jpg ($square: cut to a square, for profile pictures) */
+    public function store(UploadedFile $file, string $folder = 'feed', bool $square = false): string
     {
-        if (! in_array($folder, ['feed', 'store'], true)) {
+        if (! in_array($folder, ['feed', 'store', 'avatars'], true)) {
             throw new \InvalidArgumentException('Unknown picture folder.');
         }
         if (! $file->isValid()) {
@@ -46,7 +46,7 @@ class FeedImages
         }
 
         if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
-            $out = $this->redraw($bytes, $info);
+            $out = $this->redraw($bytes, $info, $square);
             $ext = 'jpg';
         } else {
             $out = $bytes;   // no GD on this hosting: keep the file as it is (the type was checked inside it)
@@ -67,7 +67,7 @@ class FeedImages
     }
 
     /** Draw the picture again: smaller, upright, JPEG. Nothing else from the original file survives. */
-    private function redraw(string $bytes, array $info): string
+    private function redraw(string $bytes, array $info, bool $square = false): string
     {
         $img = @imagecreatefromstring($bytes);
         if ($img === false) {
@@ -85,7 +85,13 @@ class FeedImages
         }
         $w = imagesx($img);
         $h = imagesy($img);
-        $max = (int) config('feed.max_side');
+        if ($square && $w !== $h) {   // a profile picture: the middle part, as a square
+            $side = min($w, $h);
+            $img = imagecrop($img, ['x' => intdiv($w - $side, 2), 'y' => intdiv($h - $side, 2), 'width' => $side, 'height' => $side]) ?: $img;
+            $w = imagesx($img);
+            $h = imagesy($img);
+        }
+        $max = $square ? 480 : (int) config('feed.max_side');
         if (max($w, $h) > $max) {
             $r = $max / max($w, $h);
             $img = imagescale($img, max(1, (int) round($w * $r)), max(1, (int) round($h * $r))) ?: $img;
@@ -102,7 +108,7 @@ class FeedImages
     /** Delete a picture file. A file that is already gone counts as deleted. False only when it is there but cannot be removed. */
     public function delete(?string $path): bool
     {
-        if ($path === null || $path === '' || ! preg_match('#^(feed|store)/\d{4}/\d{2}/[0-9a-f]{32}\.(jpg|png|webp)$#', $path)) {
+        if ($path === null || $path === '' || ! preg_match('#^(feed|store|avatars)/\d{4}/\d{2}/[0-9a-f]{32}\.(jpg|png|webp)$#', $path)) {
             return true;
         }
         $abs = $this->root().'/'.$path;
@@ -115,7 +121,7 @@ class FeedImages
     {
         $known = array_flip($known);
         $n = 0;
-        foreach (['feed', 'store'] as $folder) {
+        foreach (['feed', 'store', 'avatars'] as $folder) {
             $base = $this->root().'/'.$folder;
             if (! is_dir($base)) {
                 continue;

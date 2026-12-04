@@ -27,6 +27,14 @@ try{
   assert.equal(await p.locator('input[name="prices[1][1]"]').isDisabled(),true);
   await p.fill('#pw','wrong-password');await p.getByRole('button',{name:'Unlock'}).click();await p.getByText('The password is not correct').waitFor();
   await p.fill('#pw',PASS);await p.getByRole('button',{name:'Unlock'}).click();await p.getByText('Prices are open',{exact:true}).waitFor();
+  // one slot at a time: pick a slot from the list (time in brackets), step with the arrows, the others are hidden
+  assert.equal(await p.locator('.pslot[data-slot="1"]').isVisible(),true);assert.equal(await p.locator('.pslot[data-slot="2"]').isVisible(),false);
+  await p.selectOption('#slotpick','15');assert.equal(await p.locator('.pslot[data-slot="15"]').isVisible(),true);assert.equal(await p.locator('.pslot[data-slot="1"]').isVisible(),false);
+  assert.match(await p.locator('#slotpick option:checked').innerText(),/^Slot 15 \(21:00 – 22:30\)/);
+  await p.click('#slot-next');assert.equal(await p.locator('#slotpick').inputValue(),'16');assert.equal(await p.locator('#slot-next').isDisabled(),true);
+  await p.click('#slot-prev');assert.equal(await p.locator('#slotpick').inputValue(),'15');
+  await p.screenshot({path:shot('prod-1b-prices.png')});
+  await p.selectOption('#slotpick','1');
   await p.fill('input[name="prices[1][1]"]','1950');await p.getByRole('button',{name:'Save prices'}).click();
   await p.getByText('1 price(s) changed and locked again').waitFor();await p.locator('.locked-note').waitFor();
   assert.equal(await p.locator('input[name="prices[1][1]"]').inputValue(),'1950');
@@ -49,10 +57,20 @@ try{
   await p.getByRole('button',{name:'Confirm booking'}).click();
   await p.waitForURL(/\/receipt/);
   await p.getByText('Rahim Uddin').waitFor();await p.getByText('01711111111').waitFor();
-  assert.equal(await p.locator('img.qr').evaluate(i=>i.complete&&i.naturalWidth>0),true,'the QR image loads (CSP allows it)');
+  assert.equal(await p.locator('#rc-qr').evaluate(i=>i.complete&&i.naturalWidth>0),true,'the QR image loads (CSP allows it)');
   await p.screenshot({path:shot('prod-3-receipt.png')});
-  const code=(await p.locator('main.r p.c b').first().innerText()).replace(/\s.*/,'');
+  const code=(await p.locator('.rc-code').innerText()).trim();
   assert.match(code,/^KT-\d{6}$/);
+  // The receipt can be saved as a JPG (drawn in the browser) and shared as one
+  const [rdl]=await Promise.all([p.waitForEvent('download'),p.click('#download')]);
+  assert.equal(rdl.suggestedFilename(),code+'-receipt.jpg');
+  const jpg=await (await import('node:fs/promises')).readFile(await rdl.path());
+  assert.equal(jpg[0],0xff);assert.equal(jpg[1],0xd8);assert.ok(jpg.length>20000,'the JPG is a real picture, not empty');
+  const jw=jpg.readUInt16BE(jpg.indexOf(Buffer.from([0xff,0xc0]))+7);assert.equal(jw,1200,'the JPG is 1200 px wide');
+  const [rdl2]=await Promise.all([p.waitForEvent('download'),p.click('#share')]);  // no share sheet in this browser: it falls back to saving
+  assert.equal(rdl2.suggestedFilename(),code+'-receipt.jpg');
+  await p.getByText('Attach it in WhatsApp').waitFor();
+  await rdl.saveAs(shot('prod-3-receipt.jpg'));
 
   // The slot now shows Booked; a second hold on it is refused
   await p.goto(BASE+'/calendar?date='+new Date(Date.now()+6*864e5).toISOString().slice(0,10));
@@ -112,6 +130,13 @@ try{
   await p.fill('#name','Football');await p.fill('#price','800');await p.fill('#stock','5');await p.fill('#category','Balls');
   await p.getByRole('button',{name:'Add product'}).click();await p.getByText('Product added.').waitFor();
   await p.goto(BASE+'/pos');
+  assert.equal(await p.locator('#complete').isDisabled(),true,'Complete sale waits until something is picked');
+  await p.fill('#psearch','zzz');assert.equal(await p.locator('.prow:visible').count(),0);await p.locator('#pnone').waitFor();
+  await p.fill('#psearch','foot');assert.equal(await p.locator('.prow:visible').count(),1);await p.fill('#psearch','');
+  await p.locator('.stepbtn[data-step="1"]').first().click();
+  await p.waitForFunction(()=>document.getElementById('p-total').textContent==='800');
+  assert.equal(await p.locator('#complete').isDisabled(),false);assert.match(await p.locator('#p-count').innerText(),/1 item/);
+  await p.locator('.stepbtn[data-step="-1"]').first().click();assert.equal(await p.locator('#complete').isDisabled(),true);
   await p.locator('input.qty').first().fill('2');
   await p.waitForFunction(()=>document.getElementById('p-total').textContent==='1,600');
   await p.fill('#discount','100');
@@ -121,7 +146,7 @@ try{
   await p.waitForURL(/\/pos\/sales\/RS-\d{6}\/receipt/);
   await p.getByText('2 × 800').waitFor();await p.getByText('Discount').waitFor();
   await p.goto(BASE+'/pos');
-  assert.equal(await p.locator('tbody tr').first().locator('td').nth(2).innerText(),'3','stock went down to 3');
+  assert.equal(await p.locator('.pstock').first().innerText(),'3 in stock','stock went down to 3');
   await p.locator('input.qty').first().fill('9');
   assert.equal(await p.locator('input.qty').first().evaluate(i=>i.validity.rangeOverflow),true,'the browser stops a quantity above the stock (the server checks it again)');
   // expense (cash)
@@ -167,6 +192,22 @@ try{
   await p.setInputFiles('#story_picture',{name:'story.png',mimeType:'image/png',buffer:png});await p.getByRole('button',{name:'Post story'}).click();await p.getByText('The story is live for 24 hours').waitFor();
   await p.fill('#title','Kept for good');await p.fill('#body','This one stays.');await p.setInputFiles('#picture',{name:'n.png',mimeType:'image/png',buffer:png});await p.check('input[name=keep] >> nth=0');await p.getByRole('button',{name:'Publish'}).click();
   await p.getByText('The post was published.').waitFor();await p.getByText('Kept',{exact:true}).first().waitFor();
+  // 16:9 is advised, nothing is refused: the chosen picture is previewed and a 1 x 1 one is accepted above
+  await p.setInputFiles('#picture',{name:'sq.png',mimeType:'image/png',buffer:png});await p.locator('#sp-new img').waitFor();await p.getByText('Not 16:9. It is accepted; the edges may be cut to fit.').first().waitFor();
+  await p.setInputFiles('#picture',[]);
+  // Feature the OLDER post: it goes to the top (Owner list and public Feed); a story picture can be changed; a post can be edited and deleted
+  await p.locator('.npost:has-text("New floodlights")').getByRole('button',{name:'☆ Feature'}).click();
+  await p.getByText('The post is featured').waitFor();
+  assert.match(await p.locator('.npost').first().innerText(),/New floodlights/,'a featured post is first in the Owner list');
+  assert.equal(await p.locator('.npost.featured').count(),1);
+  await p.locator('.sadm summary').click();await p.setInputFiles('.sadm input[type=file]',{name:'s2.png',mimeType:'image/png',buffer:png});
+  await p.locator('.sadm').getByRole('button',{name:'Save',exact:true}).click();await p.getByText('The story picture was changed').waitFor();
+  await p.locator('.npost:has-text("Kept for good") summary:text-is("Edit")').click();
+  assert.equal(await p.locator('.npost:has-text("Kept for good") details input[name=title]').inputValue(),'Kept for good');
+  await p.locator('.npost:has-text("Kept for good") details').getByRole('button',{name:'Save changes'}).click();await p.getByText('The post was saved.').waitFor();
+  await p.fill('#title','Temp post');await p.fill('#body','Delete me.');await p.getByRole('button',{name:'Publish'}).click();await p.getByText('The post was published.').waitFor();
+  p.once('dialog',d=>d.accept());await p.locator('.npost:has-text("Temp post")').getByRole('button',{name:'Delete',exact:true}).click();
+  await p.getByText('The post and its picture were deleted for good.').waitFor();assert.equal(await p.locator('.npost:has-text("Temp post")').count(),0);
   // a product with a photo, ticked for the public Store
   await p.goto(BASE+'/products');await p.fill('#name','Match Ball Pro');await p.fill('#price','1200');await p.fill('#stock','3');await p.fill('#category','Balls');
   await p.setInputFiles('#photo',{name:'ball.png',mimeType:'image/png',buffer:png});await p.check('input[name=show_on_site] >> nth=0');await p.getByRole('button',{name:'Add product'}).click();await p.getByText('Product added.').waitFor();
@@ -194,8 +235,9 @@ try{
   await pub.getByRole('heading',{name:/Book the/}).waitFor();
   await pub.getByRole('link',{name:'Call 01711000000'}).waitFor();
   assert.ok(await pub.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(f=>f.family.includes('Barlow Condensed')&&f.status==='loaded');}),'the self-hosted font loads');
-  assert.equal(await pub.locator('img.pub-ball, svg.pub-ball').count(),1);
-  const hero=await pub.evaluate(()=>getComputedStyle(document.querySelector('.pub-ball')).animationName);assert.equal(hero,'pubDrop');
+  assert.equal(await pub.locator('#scF .fpos').count(),1,'a football on the hero field');
+  assert.equal(await pub.locator('#scC .cpos').count(),1,'and a cricket ball');
+  assert.equal(await pub.evaluate(()=>getComputedStyle(document.querySelector('#scF.run .fpos')||document.createElement('i')).animationName),'fbPos','the football story plays');
   await pub.screenshot({path:shot('prod-10-public.png'),fullPage:true});
   const pubText=await pub.evaluate(()=>document.body.innerText);
   assert.ok(!/Rahim|01711111111|KT-\d{6}/.test(pubText),'the public page shows no customer data');
@@ -205,6 +247,8 @@ try{
   assert.equal(await pub.locator('.pub-story').count(),1,'the story shows on the Feed');
   await pub.locator('.pub-story').click();await pub.locator('#storyview').waitFor({state:'visible'});await pub.click('#storyclose');await pub.locator('#storyview').waitFor({state:'hidden'});
   assert.equal(await pub.evaluate(()=>document.querySelector('.news-img')?.naturalWidth>0),true,'an uploaded news picture shows');
+  assert.equal(((await pub.locator('.news-card h3').first().textContent())||'').trim(),'New floodlights','the featured (older) post is first on the public Feed');
+  assert.equal(await pub.locator('.news-card .pub-tag.feat').count(),1,'and it is marked Featured');
   await pub.goto(BASE+'/store');await pub.getByText('Match Ball Pro').waitFor();await pub.getByText('৳1,200').waitFor();await pub.getByText('Available',{exact:true}).first().waitFor();
   assert.equal(await pub.locator('.store-img').first().evaluate(i=>i.naturalWidth>0),true,'the product photo loads');
   assert.equal(await pub.getByText('Football').count(),0,'a product that was not ticked is not on the website');

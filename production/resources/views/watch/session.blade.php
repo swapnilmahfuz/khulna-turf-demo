@@ -8,5 +8,5 @@
 </div>
 <div class="pub-side"><p class="muted">This page updates by itself. Do not share your Watch ID.</p>
   <form method="post" action="{{ route('watch.logout') }}">@csrf<button class="pub-btn static" type="submit">Log out</button></form></div></div></section>
-<script src="{{ asset('js/watch.js') }}" defer></script>
+<script src="{{ \App\Support\Assets::url('js/watch.js') }}" defer></script>
 @endsection

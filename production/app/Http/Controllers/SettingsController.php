@@ -21,7 +21,7 @@ class SettingsController extends Controller
             'staffDays' => $settings->get('staff_advance_days'),
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
-            'phone' => $settings->get('contact_phone'),
+            'phone' => $settings->get('contact_phone'), 'offerOn' => (bool) $settings->get('offer_enabled'), 'offerText' => (string) $settings->get('offer_text'),
             'onlineOn' => (bool) $settings->get('online_booking_enabled'), 'minAdvance' => $settings->get('online_min_advance'), 'onlineHold' => $settings->get('online_hold_minutes'),
         ]);
     }
@@ -44,6 +44,22 @@ class SettingsController extends Controller
         }
 
         return back()->with('status', 'Settings saved.');
+    }
+
+    /** The cloud message on the public Slots page (R44): up to 20 characters, and the Owner can switch it off. */
+    public function updateOffer(Request $request, Settings $settings): RedirectResponse
+    {
+        $on = $request->boolean('offer_enabled');
+        $raw = (string) $request->input('offer_text', '');
+        $request->validate(['offer_text' => ['nullable', 'string', 'max:'.Settings::OFFER_MAX]], ['offer_text.max' => 'The message can have at most '.Settings::OFFER_MAX.' characters.']);
+        $text = Settings::cleanOffer($raw);
+        if ($on && $text === '') {
+            return back()->withInput()->withErrors(['offer_text' => 'Write the message (up to '.Settings::OFFER_MAX.' characters), or switch the cloud off.']);
+        }
+        $settings->set('offer_text', $text, $request->user());
+        $settings->set('offer_enabled', $on, $request->user());
+
+        return back()->with('status', $on ? 'The cloud message is on the public site.' : 'The cloud message is off.');
     }
 
     public function updatePin(Request $request, VoidPin $pin): RedirectResponse

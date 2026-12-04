@@ -122,7 +122,7 @@ class BookingHttpTest extends TestCase
         $b = $this->bookSlot($s, '2026-12-05', 14, 500, ['name' => 'Rahim Uddin']);
         $r = $this->actingAs($s)->get("/bookings/{$b->code}/receipt")->assertOk();
         $r->assertSee('Rahim Uddin')->assertSee('01711111111')->assertSee($b->code)->assertSee('19:30 – 21:00')->assertSee('2,600')->assertSee('2,100')->assertSee('Printed 1×');
-        $this->assertMatchesRegularExpression('#<img class="qr" src="data:image/svg\+xml;base64,[A-Za-z0-9+/=]{200,}"#', $r->getContent());
+        $this->assertMatchesRegularExpression('#<img id="rc-qr" src="data:image/svg\+xml;base64,[A-Za-z0-9+/=]{200,}"#', $r->getContent());
         $this->assertStringNotContainsString('Watch live', $r->getContent(), 'no login before full payment');
     }
 

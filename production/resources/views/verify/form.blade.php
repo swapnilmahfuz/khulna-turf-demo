@@ -14,4 +14,4 @@
   </form>
 </div>
 @endsection
-@push('scripts')<script src="{{ asset('js/verify.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/verify.js') }}"></script>@endpush

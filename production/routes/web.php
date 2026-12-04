@@ -9,12 +9,14 @@ use App\Http\Controllers\CashController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LiveAdminController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsAdminController;
 use App\Http\Controllers\OnlineAdminController;
 use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
@@ -81,9 +83,19 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    // help: questions and answers for the people who run the turf
+    Route::get('/help', [HelpController::class, 'index'])->name('help');
+    Route::get('/help/faq.json', [HelpController::class, 'json'])->middleware('throttle:60,1')->name('help.json');
+
+    // my own profile picture (everybody who is logged in; there is no id in the address, so nobody can reach another person's)
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::post('/profile/photo', [ProfileController::class, 'photo'])->middleware('throttle:20,1')->name('profile.photo');
+    Route::post('/profile/photo/remove', [ProfileController::class, 'remove'])->middleware('throttle:20,1')->name('profile.photo.remove');
+
     Route::middleware('can:settings.manage')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::post('/settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general');
+        Route::post('/settings/offer', [SettingsController::class, 'updateOffer'])->name('settings.offer');
     });
     Route::post('/settings/pin', [SettingsController::class, 'updatePin'])->middleware('can:pin.set')->name('settings.pin');
 
@@ -164,6 +176,7 @@ Route::middleware('auth')->group(function () {
     // operations (Phase 6)
     Route::middleware('can:news.manage')->prefix('admin/feed')->group(function () {
         Route::post('/stories', [NewsAdminController::class, 'storyStore'])->name('admin.feed.story.store');
+        Route::post('/stories/{id}', [NewsAdminController::class, 'storyUpdate'])->whereNumber('id')->name('admin.feed.story.update');
         Route::post('/stories/{id}/delete', [NewsAdminController::class, 'storyDestroy'])->whereNumber('id')->name('admin.feed.story.delete');
         Route::post('/{id}/delete', [NewsAdminController::class, 'destroy'])->whereNumber('id')->name('admin.news.delete');
         Route::get('/', [NewsAdminController::class, 'index'])->name('admin.news');
@@ -171,6 +184,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}', [NewsAdminController::class, 'update'])->whereNumber('id')->name('admin.news.update');
         Route::post('/{id}/publish', [NewsAdminController::class, 'publish'])->whereNumber('id')->name('admin.news.publish');
         Route::post('/{id}/unpublish', [NewsAdminController::class, 'unpublish'])->whereNumber('id')->name('admin.news.unpublish');
+        Route::post('/{id}/feature', [NewsAdminController::class, 'feature'])->whereNumber('id')->name('admin.news.feature');
+        Route::post('/{id}/unfeature', [NewsAdminController::class, 'unfeature'])->whereNumber('id')->name('admin.news.unfeature');
     });
     Route::middleware('can:streaming.manage')->group(function () {
         Route::get('/admin/live', [LiveAdminController::class, 'index'])->name('admin.live');

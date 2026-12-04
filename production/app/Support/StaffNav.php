@@ -24,7 +24,7 @@ final class StaffNav
                 ['Find booking', 'bookings.index', 'search', ['bookings.index'], $can('booking.view')],
                 ['Verify QR', 'verify.form', 'qr', ['verify.*'], $can('qr.verify')],
                 ['Shop (POS)', 'pos', 'bag', ['pos*'], $can('retail.checkout')],
-                ['Online', 'online', 'globe', ['online*'], $isStaffSide],
+                ['Online payments', 'online', 'globe', ['online*'], $isStaffSide],
             ],
             'Money' => [
                 ['Products', 'products', 'box', ['products*'], $can('inventory.manage')],
@@ -48,6 +48,8 @@ final class StaffNav
                 ['Settings', 'settings', 'gear', ['settings'], $can('settings.manage')],
             ],
         ];
+
+        $g['Help'] = [['Help & FAQ', 'help', 'help', ['help'], true]];
 
         $out = [];
         foreach ($g as $name => $items) {

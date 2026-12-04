@@ -37,4 +37,4 @@
   <button class="btn grey" type="button" id="cancel">Cancel and release the slot</button>
 </form>
 @endsection
-@push('scripts')<script src="{{ asset('js/booking-form.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/booking-form.js') }}"></script>@endpush

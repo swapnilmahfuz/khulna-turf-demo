@@ -44,6 +44,27 @@ class FeedService
         return $id;
     }
 
+    /** Change the picture of a live story. It keeps the time it has left (the 24 hours do not start again). */
+    public function replaceStory(User $user, int $id, UploadedFile $file): void
+    {
+        abort_unless($this->permissions->can($user, 'news.manage'), 403);
+        $path = $this->images->store($file);
+        $old = null;
+        try {
+            DB::transaction(function () use ($user, $id, $path, &$old) {
+                $s = DB::table('feed_stories')->where('id', $id)->lockForUpdate()->first();
+                abort_if($s === null, 404);
+                $old = $s->image_path;
+                DB::table('feed_stories')->where('id', $id)->update(['image_path' => $path, 'updated_at' => now()]);
+                $this->audit->record('feed.story_update', ['feed_stories', $id], ['image' => $old], ['image' => $path], $user);
+            }, 3);
+        } catch (\Throwable $e) {
+            $this->images->delete($path);
+            throw $e;
+        }
+        $this->images->delete($old);
+    }
+
     /** What the public sees: stories that have not run out, newest first. @return array<int,array{id:int,url:string,expires_at:string,created_at:string}> */
     public function activeStories(): array
     {
@@ -78,7 +99,7 @@ class FeedService
         }
         // once a day-ish (the first minute of each hour): pictures that no record points to any more
         if ((int) $this->clock->now()->format('i') === 0) {
-            $known = array_merge(DB::table('feed_stories')->pluck('image_path')->all(), DB::table('news_posts')->whereNotNull('image_path')->pluck('image_path')->all(), DB::table('products')->whereNotNull('photo_path')->pluck('photo_path')->all());
+            $known = array_merge(DB::table('feed_stories')->pluck('image_path')->all(), DB::table('news_posts')->whereNotNull('image_path')->pluck('image_path')->all(), DB::table('products')->whereNotNull('photo_path')->pluck('photo_path')->all(), DB::table('users')->whereNotNull('avatar_path')->pluck('avatar_path')->all());
             $r['orphans'] = $this->images->sweepOrphans($known);
         }
 

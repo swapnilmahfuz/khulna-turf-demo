@@ -7,7 +7,7 @@
   @foreach ($stories as $i => $st)<button type="button" class="pub-story" data-src="{{ $st['url'] }}" data-i="{{ $i }}" aria-label="Open story {{ $i + 1 }}"><img src="{{ $st['url'] }}" alt="" loading="lazy" width="72" height="72"></button>@endforeach
 </div>
 <div class="pub-storyview" id="storyview" hidden role="dialog" aria-modal="true" aria-label="Story"><div class="bars" id="storybars"></div><img id="storyimg" alt="Story"><button type="button" class="x" id="storyclose" aria-label="Close">×</button><button type="button" class="nx prev" id="storyprev" aria-label="Previous">‹</button><button type="button" class="nx next" id="storynext" aria-label="Next">›</button></div>
-<script src="{{ asset('js/feed.js') }}" defer></script>
+<script src="{{ \App\Support\Assets::url('js/feed.js') }}" defer></script>
 @endif
 @if ($posts)
 <div class="pub-newsgrid">
@@ -18,7 +18,7 @@
   <article class="news-card{{ $i === 0 ? ' is-feature' : '' }}" style="--i:{{ $i }}">
     @if ($n['image_url'])<img class="news-img" src="{{ $n['image_url'] }}" alt="{{ $n['title'] }}" loading="lazy" referrerpolicy="no-referrer">
     @else<div class="news-art a{{ $i % 3 }}"><svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#F3F8F1" stroke-width="3" stroke-opacity=".5"><circle cx="{{ $cx }}" cy="115" r="60"/><path d="M{{ $cx }} 0V230"/></g></svg></div>@endif
-    @if ($i === 0)<span class="pub-tag">Latest</span>@endif
+    @if ($n['featured'])<span class="pub-tag feat">★ Featured</span>@elseif ($i === 0)<span class="pub-tag">Latest</span>@endif
     <div class="news-text"><small>{{ \Carbon\CarbonImmutable::parse($n['published_at'])->format('j F Y') }}</small><h3 class="disp">{{ $n['title'] }}</h3>
       @if ($long)<details class="news-det"><summary><span class="news-ex">{{ mb_substr($n['body'], 0, 170) }}…</span><span class="more show">Read more</span><span class="more hide">Show less</span></summary><p class="news-full">{{ $n['body'] }}</p></details>
       @else<p>{{ $n['body'] }}</p>@endif

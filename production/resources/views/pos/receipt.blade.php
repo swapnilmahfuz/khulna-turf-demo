@@ -1,20 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Receipt {{ $sale->code }}</title><link rel="stylesheet" href="{{ asset('css/receipt.css') }}"></head>
+<title>Receipt {{ $sale->code }}</title><link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}"><link rel="stylesheet" href="{{ \App\Support\Assets::url('css/receipt.css') }}"></head>
 <body>
-<div class="noprint bar"><a href="{{ route('pos') }}">← Shop</a> <button id="print" type="button">Print</button></div>
-<main class="r">
-  <h1>KHULNA TURF</h1>
-  <p class="c"><b>{{ $sale->code }}</b><br>{{ \Illuminate\Support\Carbon::parse($sale->sold_at)->format('D j M Y H:i') }}</p>
-  <hr>
-  <table>
-    @foreach ($items as $i)<tr><td>{{ $i->name_snapshot }}<br><small>{{ $i->qty }} × {{ number_format($i->unit_price) }}</small></td><td class="n">{{ number_format($i->line_total) }}</td></tr>@endforeach
-    @if ($sale->subtotal !== $sale->total)<tr><td>Discount</td><td class="n">−{{ number_format($sale->subtotal - $sale->total) }}</td></tr>@endif
-    <tr><td><b>Total</b></td><td class="n"><b>{{ number_format($sale->total) }}</b></td></tr>
-    <tr><td>Paid ({{ $payment->method }})</td><td class="n">{{ number_format($payment->amount) }}</td></tr>
-  </table>
-  <hr>
-  <p class="c small">{{ $footer }}</p>
-</main>
-<script src="{{ asset('js/receipt.js') }}"></script>
+@php
+    $n = fn ($v) => '৳'.number_format((int) $v);
+    $rows = [];
+    foreach ($items as $i) { $rows[] = [$i->name_snapshot, $n($i->line_total), false, $i->qty.' × '.number_format($i->unit_price)]; }
+    if ($sale->subtotal !== $sale->total) { $rows[] = ['Discount', '−'.$n($sale->subtotal - $sale->total)]; }
+    $rows[] = ['Total', $n($sale->total), true];
+    $rows[] = ['Paid ('.$payment->method.')', $n($payment->amount)];
+    $when = \Illuminate\Support\Carbon::parse($sale->sold_at);
+    $card = [
+        'title' => 'Shop receipt', 'status' => 'Paid', 'voided' => false, 'code' => $sale->code, 'name' => null, 'mobile' => null,
+        'date' => $when->format('D j M Y'), 'time' => $when->format('H:i'), 'slot' => null,
+        'rows' => $rows, 'qr' => null, 'watch' => null, 'footer' => $footer, 'phone' => null, 'printed' => null,
+        'text' => 'Khulna Turf shop receipt '.$sale->code.' · '.$when->format('D j M Y H:i').' · Total '.$n($sale->total),
+    ];
+@endphp
+@include('partials.receipt-actions', ['back' => route('pos'), 'backLabel' => '← Shop'])
+@include('partials.receipt-card', ['card' => $card])
+<script src="{{ \App\Support\Assets::url('js/receipt.js') }}"></script>
 </body></html>

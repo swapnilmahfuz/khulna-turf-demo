@@ -15,6 +15,34 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) setOpen(false); });
   }
 
+  // The small "i" buttons: only one open at a time; a tap elsewhere or Escape closes it.
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.info[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('details.info[open]').forEach(function (d) { d.removeAttribute('open'); });
+  });
+
+  // The chosen day is only for this view: take ?date= out of the address once the page is shown,
+  // so a refresh (or reopening the tab) starts from today again.
+  if (document.querySelector('form[data-autosubmit]') && /[?&]date=/.test(location.search)) {
+    var url = new URL(location.href);
+    url.searchParams.delete('date');
+    try { history.replaceState(history.state, '', url.pathname + url.search + url.hash); } catch (e) { /* the address stays as it is */ }
+  }
+
+  // A single date picker shows its day as soon as a date is chosen (no Show button to forget).
+  // A short wait avoids jumping while a date is still being typed (year 0002, 0020 ...).
+  document.querySelectorAll('form[data-autosubmit] input[type="date"]').forEach(function (input) {
+    var timer = null, shown = input.value;
+    input.addEventListener('change', function () {
+      clearTimeout(timer);
+      var v = input.value, year = Number(v.slice(0, 4));
+      if (!v || v === shown || !(year >= 2000 && year <= 2100) || !input.validity.valid) return;
+      timer = setTimeout(function () { shown = v; input.form.requestSubmit ? input.form.requestSubmit() : input.form.submit(); }, 350);
+    });
+  });
+
   // Wide tables turn into cards on phones: each cell gets its column name from the header.
   document.querySelectorAll('table.prices, table.tbl').forEach(function (t) {
     var heads = t.querySelectorAll('thead th');

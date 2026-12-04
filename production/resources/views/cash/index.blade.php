@@ -3,7 +3,7 @@
 @section('content')
 <h1>Daily cash</h1>
 <div class="card wide">
-  <form method="get" class="datebar"><label for="date">Date</label><input id="date" type="date" name="date" value="{{ $date }}" max="{{ $today }}"><button class="btn small">Show</button>
+  <form method="get" class="datebar" data-autosubmit><label for="date">Date</label><input id="date" type="date" autocomplete="off" name="date" value="{{ $date }}" max="{{ $today }}"><noscript><button class="btn small">Show</button></noscript>
     @can('report.daily')<a class="btn small grey" href="{{ route('reports.daily', ['date' => $date]) }}">Daily report</a>@endcan</form>
 
   <h2>Expected cash in the drawer</h2>
@@ -60,4 +60,4 @@
   @endcan
 </div>
 @endsection
-@push('scripts')<script src="{{ asset('js/cash.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/cash.js') }}"></script>@endpush

@@ -2,11 +2,21 @@
 // Usage: BASE_URL=http://127.0.0.1:8000 OWNER_LOGIN=... OWNER_PASSWORD=... node e2e/staff-ui.mjs
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
 
 const BASE=process.env.BASE_URL||'http://127.0.0.1:8000';
 const LOGIN=process.env.OWNER_LOGIN,PASS=process.env.OWNER_PASSWORD;
 assert.ok(LOGIN&&PASS,'set OWNER_LOGIN and OWNER_PASSWORD');
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
+
+// a small real PNG (a green/lime gradient, 160 x 100) made here, so no picture file is needed
+function makePng(w=160,h=100){
+  const raw=Buffer.alloc((w*3+1)*h);
+  for(let y=0;y<h;y++){const o=y*(w*3+1);raw[o]=0;for(let x=0;x<w;x++){raw[o+1+x*3]=20+Math.round(180*x/w);raw[o+2+x*3]=120+Math.round(100*y/h);raw[o+3+x*3]=60;}}
+  const chunk=(t,d)=>{const len=Buffer.alloc(4);len.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]);const crc=Buffer.alloc(4);crc.writeUInt32BE(zlib.crc32(td)>>>0);return Buffer.concat([len,td,crc]);};
+  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(w,0);ihdr.writeUInt32BE(h,4);ihdr[8]=8;ihdr[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
+}
 const errors=[];
 try{
   // 1. phones: bottom bar, More sheet, nothing hidden, no sideways scrolling on any menu page
@@ -23,6 +33,75 @@ try{
     }
     assert.equal(await p.locator('aside.side').isVisible(),false,'no sidebar on a phone');
 
+    if(width===390){
+      // my own profile picture: choose, save, and it shows in the top bar and the phone menu
+      await p.goto(BASE+'/profile');
+      assert.equal(await p.locator('#photo-save').isDisabled(),true,'Save photo waits for a picture');
+      await p.setInputFiles('#photo',{name:'me.png',mimeType:'image/png',buffer:makePng()});
+      await p.waitForFunction(()=>!document.getElementById('photo-save').disabled);
+      assert.equal(await p.locator('#pavatar img').count(),1,'the chosen picture shows at once');
+      assert.equal(await p.locator('#pavatar img').evaluate(i=>i.complete&&i.naturalWidth>0),true,'and it really loads (the page rules allow the preview)');
+      await p.click('#photo-save');await p.getByText('Your picture was saved.').waitFor();
+      const src=await p.locator('#pavatar img').getAttribute('src');assert.match(src,/\/uploads\/avatars\/\d{4}\/\d{2}\/[0-9a-f]{32}\.jpg\?|\/uploads\/avatars\/\d{4}\/\d{2}\/[0-9a-f]{32}\.jpg$/);
+      assert.equal(await p.locator('#pavatar img').evaluate(i=>i.complete&&i.naturalWidth===i.naturalHeight&&i.naturalWidth>0),true,'it loads (CSP allows it) and is square');
+      await p.click('#more-open');assert.ok(await p.locator('#more-sheet .sheet-head img').count()===1,'the phone menu shows the picture');
+      await p.keyboard.press('Escape');
+      assert.ok(await p.locator('.topbar .userchip img').count()===1);
+    }
+    // choosing a date shows that day at once; there is no Show button to forget
+    await p.goto(BASE+'/calendar');
+    assert.equal(await p.getByRole('button',{name:'Show',exact:true}).count(),0,'no Show button on the booking calendar');
+    const day=new Date(Date.now()+5*864e5).toISOString().slice(0,10);
+    await p.fill('#date',day);await p.waitForFunction(d=>document.querySelector('#grid')?.dataset.date===d,day);
+    assert.equal(await p.locator('#grid').getAttribute('data-date'),day,'the calendar shows the chosen day');
+    assert.equal(new URL(p.url()).search,'','the chosen day is not left in the address');
+    await p.reload();
+    const today=await p.locator('#date').getAttribute('min');
+    assert.equal(await p.locator('#grid').getAttribute('data-date'),today,'a refresh starts from today again');
+    assert.equal(await p.locator('#date').inputValue(),today,'and the date box says today too (no stale value)');
+    await p.goto(BASE+'/dashboard');
+    if(width===360){
+      // the Feed page: a 16:9 picture is praised, another shape is only advised against; the page does not break on a phone
+      await p.goto(BASE+'/admin/feed');
+      await p.setInputFiles('#picture',{name:'wide.png',mimeType:'image/png',buffer:makePng(160,90)});await p.getByText('A good 16:9 picture.').waitFor();
+      await p.setInputFiles('#picture',{name:'tall.png',mimeType:'image/png',buffer:makePng(90,160)});await p.getByText('Not 16:9. It is accepted').waitFor();
+      assert.equal(await p.locator('#picture').evaluate(i=>i.files.length),1,'the picture stays chosen: nothing is refused');
+      await p.goto(BASE+'/dashboard');
+    }
+    if(width===390){
+      // Help: the Ask box in the phone menu finds answers while typing; the Help page filters too
+      await p.goto(BASE+'/dashboard');await p.click('#more-open');await p.locator('#more-sheet').waitFor({state:'visible'});
+      await p.fill('#faq-q','void');
+      await p.getByText('How do I cancel (void) a booking?').first().waitFor();
+      assert.equal(await p.locator('#sheet-menu').isHidden(),true,'while asking, the menu steps aside');
+      await p.getByText('How do I cancel (void) a booking?').first().click();
+      await p.getByText('Write the reason and type the void PIN').waitFor();
+      assert.equal(await p.locator('#faq-res a.faqall').count(),1,'a link to all questions');
+      await p.fill('#faq-q','বাতিল');await p.getByText('How do I cancel (void) a booking?').first().waitFor();   // Bangla words find it too
+      await p.fill('#faq-q','how do i collect the rest of the money');await p.getByText('How do I collect the rest of the money?').first().waitFor();
+      await p.fill('#faq-q','zzzzqq');await p.getByText('No question matches').waitFor();
+      await p.fill('#faq-q','');assert.equal(await p.locator('#sheet-menu').isVisible(),true,'cleared: the menu is back');
+      assert.equal(await p.locator('#faq-res').isHidden(),true);
+      await p.fill('#faq-q','receipt');await p.locator('#faq-res a.faqall').click();await p.waitForURL('**/help');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'the Help page fits the phone');
+      const total=await p.locator('.faqi').count();assert.ok(total>=30,'the Owner sees all the questions ('+total+')');
+      await p.fill('#help-q','cash');
+      assert.ok(await p.locator('.faqi:not([hidden])').count()<total&&await p.locator('.faqi:not([hidden])').count()>=2,'typing narrows the list');
+      assert.match(await p.locator('#help-count').innerText(),/ of \d+ questions/);
+      await p.fill('#help-q','zzzzqq');await p.locator('#help-none').waitFor({state:'visible'});
+      await p.fill('#help-q','');assert.equal(await p.locator('.faqi:not([hidden])').count(),total);
+      await p.goto(BASE+'/dashboard');
+    }
+    // the small "i" buttons open a box that stays on the screen, one at a time
+    const infos=await p.locator('.stats .info summary').all();assert.equal(infos.length,4,'four i buttons on the dashboard');
+    for(const i of infos){
+      await i.click();
+      const box=await p.locator('.stats details.info[open] p').boundingBox();
+      assert.ok(box&&box.x>=0&&box.x+box.width<=width+0.5,'the i box is fully on the screen ('+width+')');
+      assert.equal(await p.locator('.stats details.info[open]').count(),1,'only one i box open');
+    }
+    await p.keyboard.press('Escape');assert.equal(await p.locator('.stats details.info[open]').count(),0,'Escape closes the i box');
+    await infos[1].click();await p.click('h1');assert.equal(await p.locator('.stats details.info[open]').count(),0,'a tap elsewhere closes the i box');
     await p.click('#more-open');await p.locator('#more-sheet').waitFor({state:'visible'});
     assert.equal(await p.locator('#more-open').getAttribute('aria-expanded'),'true');
     const links=await p.locator('#more-sheet .sheet-grid a').evaluateAll(a=>a.map(x=>x.getAttribute('href')));
@@ -50,6 +129,14 @@ try{
     await p.goto(BASE+'/login');await p.fill('#login',LOGIN);await p.fill('#password',PASS);await p.click('button.btn');await p.waitForURL('**/dashboard');
     const bar=await p.locator('nav.tabs').isVisible(),side=await p.locator('aside.side').isVisible();
     if(width>=900){assert.equal(side,true,'sidebar on a computer');assert.equal(bar,false,'no bottom bar on a computer');}
+    if(width===1280){
+      await p.goto(BASE+'/dashboard');
+      assert.equal(await p.locator('aside .who img').count(),1,'the sidebar shows my picture');
+      assert.equal(await p.locator('.topbar .userchip img').count(),1,'and so does the top bar');
+      await p.goto(BASE+'/profile');p.once('dialog',d=>d.accept());
+      await p.getByRole('button',{name:'Remove my photo'}).click();await p.getByText('Your picture was removed.').waitFor();
+      assert.equal(await p.locator('aside .who img').count(),0,'back to the initials');
+    }
     for(const href of ['/calendar','/pos','/reports','/cash','/admin/health','/settings']){
       await p.goto(BASE+href);
       const w=await p.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]);
@@ -57,6 +144,15 @@ try{
     }
     await ctx.close();
   }
+  // the staff link is quiet and at the very bottom of the public site
+  {const ctx=await browser.newContext({viewport:{width:390,height:800}});const pb=await ctx.newPage();
+   await pb.goto(BASE+'/');
+   assert.equal(await pb.locator('.public-top a.public-staff').count(),0,'not in the top bar');
+   const link=pb.locator('.public-foot a.public-staff');assert.equal(await link.count(),1);
+   const [lb,fb]=await Promise.all([link.boundingBox(),pb.locator('.public-foot').boundingBox()]);
+   assert.ok(lb.y+lb.height<=fb.y+fb.height+1,'the link sits inside the footer');
+   const docH=await pb.evaluate(()=>document.documentElement.scrollHeight);assert.ok(lb.y+lb.height>docH-80,'and it is the last thing on the page');
+   await ctx.close();}
   assert.deepEqual(errors,[],'no script errors');
   console.log('staff UI e2e: OK');
 }finally{await browser.close();}

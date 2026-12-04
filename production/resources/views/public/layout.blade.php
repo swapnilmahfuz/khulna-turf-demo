@@ -6,7 +6,7 @@
 <title>@yield('title', 'Khulna Turf')</title>
 <meta name="description" content="Khulna Turf: floodlit 5-a-side pitch, open 24 hours. See free slots, the feed and live matches.">
 <link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
-<link rel="stylesheet" href="{{ asset('css/public.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\Assets::url('css/public.css') }}">
 </head>
 <body class="public-mode">
 @php($tab = $tab ?? 'slots')
@@ -19,12 +19,13 @@
        <a href="{{ route('public.store') }}" class="{{ $tab === 'store' ? 'active' : '' }}" @if($tab === 'store') aria-current="page" @endif>Store</a>
       <a href="{{ route('public.live') }}" class="{{ $tab === 'live' ? 'active' : '' }}" @if($tab === 'live') aria-current="page" @endif><span class="live-dot"></span>Live @if(!empty($live)) <span class="live-tag">LIVE</span> @endif</a>
     </nav>
-    <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace →' : 'Staff login →' }}</a>
   </div>
   <div class="public-main" role="main">@yield('content')</div>
-  <div class="public-foot" role="contentinfo">KHULNA TURF · KHULNA, BANGLADESH</div>
+  <div class="public-foot" role="contentinfo">KHULNA TURF · KHULNA, BANGLADESH
+    <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace' : 'Staff login' }}</a>
+  </div>
 </div>
-<script src="{{ asset('js/public.js') }}"></script>
+<script src="{{ \App\Support\Assets::url('js/public.js') }}"></script>
 @stack('scripts')
 </body>
 </html>
