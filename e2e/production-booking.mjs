@@ -235,8 +235,9 @@ try{
   await pub.getByRole('heading',{name:/Book the/}).waitFor();
   await pub.getByRole('link',{name:'Call 01711000000'}).waitFor();
   assert.ok(await pub.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(f=>f.family.includes('Barlow Condensed')&&f.status==='loaded');}),'the self-hosted font loads');
-  assert.equal(await pub.locator('img.pub-ball, svg.pub-ball').count(),1);
-  const hero=await pub.evaluate(()=>getComputedStyle(document.querySelector('.pub-ball')).animationName);assert.equal(hero,'pubDrop');
+  assert.equal(await pub.locator('#scF .fpos').count(),1,'a football on the hero field');
+  assert.equal(await pub.locator('#scC .cpos').count(),1,'and a cricket ball');
+  assert.equal(await pub.evaluate(()=>getComputedStyle(document.querySelector('#scF.run .fpos')||document.createElement('i')).animationName),'fbPos','the football story plays');
   await pub.screenshot({path:shot('prod-10-public.png'),fullPage:true});
   const pubText=await pub.evaluate(()=>document.body.innerText);
   assert.ok(!/Rahim|01711111111|KT-\d{6}/.test(pubText),'the public page shows no customer data');

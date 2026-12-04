@@ -90,6 +90,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:settings.manage')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::post('/settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general');
+        Route::post('/settings/offer', [SettingsController::class, 'updateOffer'])->name('settings.offer');
     });
     Route::post('/settings/pin', [SettingsController::class, 'updatePin'])->middleware('can:pin.set')->name('settings.pin');
 

@@ -14,6 +14,18 @@
   <button class="btn">Save PIN</button>
 </form>
 
+<form class="card" method="post" action="{{ route('settings.offer') }}">
+  @csrf
+  <h2>Cloud message on the public site</h2>
+  <p class="muted">A small cloud pops up on the public Slots page. Use it for a special offer or a tournament call. Up to {{ \App\Services\Settings::OFFER_MAX }} characters. You can switch it off any time.</p>
+  <label class="check"><input type="checkbox" name="offer_enabled" value="1" @checked(old('offer_enabled', $offerOn))> Show the cloud on the public Slots page</label>
+  <label for="offer_text">Message</label>
+  <input id="offer_text" name="offer_text" maxlength="{{ \App\Services\Settings::OFFER_MAX }}" value="{{ old('offer_text', $offerText) }}" placeholder="e.g. Cup entry open" autocomplete="off" data-count="#offer_count">
+  <p class="muted small"><span id="offer_count">{{ mb_strlen(old('offer_text', $offerText)) }}</span> / {{ \App\Services\Settings::OFFER_MAX }} characters</p>
+  @error('offer_text')<p class="err" role="alert">{{ $message }}</p>@enderror
+  <button class="btn">Save cloud message</button>
+</form>
+
 <form class="card" method="post" action="{{ route('settings.general') }}">
   @csrf
   <h2>General</h2>
@@ -34,3 +46,4 @@
   <button class="btn">Save settings</button>
 </form>
 @endsection
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/settings.js') }}" defer></script>@endpush

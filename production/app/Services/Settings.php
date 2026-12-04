@@ -18,9 +18,32 @@ class Settings
         'online_booking_enabled' => false,    // R37: the Owner switches online booking on
         'online_min_advance' => 500,          // R37: the least a customer pays online (taka)
         'online_hold_minutes' => 5,           // R37: how long a slot is held while the customer is at the payment page
+        'offer_enabled' => false,             // R44: the cloud message on the public Slots page (the Owner can switch it off)
+        'offer_text' => '',                   // R44: up to 20 characters, plain text
     ];
 
+    /** The cloud message shown on the public site: the text, or null when it is off or empty. */
+    public const OFFER_MAX = 20;
+
     public function __construct(private Audit $audit) {}
+
+    public function offer(): ?string
+    {
+        if (! $this->get('offer_enabled')) {
+            return null;
+        }
+        $t = self::cleanOffer((string) $this->get('offer_text'));
+
+        return $t === '' ? null : $t;
+    }
+
+    /** One line of plain text, no control characters, single spaces, at most 20 characters. */
+    public static function cleanOffer(string $text): string
+    {
+        $t = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/[\x00-\x1F\x7F]/u', ' ', $text)));
+
+        return mb_substr($t, 0, self::OFFER_MAX);
+    }
 
     public function get(string $key, mixed $default = null, ?int $turfId = null): mixed
     {
