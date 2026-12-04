@@ -237,7 +237,7 @@ class OnlineBookingTest extends TestCase
         $page = $this->get(route('ticket', $c->ticket_token))->assertOk()->assertSee('Save as picture')->assertSee('Print');
         $this->assertStringContainsString('noindex', (string) $this->get(route('ticket.image', $c->ticket_token))->headers->get('X-Robots-Tag'));
         $svg = $this->get(route('ticket.image', $c->ticket_token))->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->getContent();
-        foreach (['Rahim Uddin', '01711111111', $b->code, 'Tk 2,600', 'Tk 500', 'Tk 2,100', 'BALANCE DUE', '19:30', 'data:image/svg+xml;base64,'] as $must) {
+        foreach (['Rahim Uddin', '01711111111', $b->code, 'Tk 2,600', 'Tk 500', 'Tk 2,100', 'BALANCE DUE', '7:30 pm', 'data:image/svg+xml;base64,'] as $must) {
             $this->assertStringContainsString($must, $svg, $must);
         }
         // the QR leads to the limited public page (no name, mobile or amounts)

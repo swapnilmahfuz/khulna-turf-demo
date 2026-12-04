@@ -30,7 +30,7 @@ try{
   // one slot at a time: pick a slot from the list (time in brackets), step with the arrows, the others are hidden
   assert.equal(await p.locator('.pslot[data-slot="1"]').isVisible(),true);assert.equal(await p.locator('.pslot[data-slot="2"]').isVisible(),false);
   await p.selectOption('#slotpick','15');assert.equal(await p.locator('.pslot[data-slot="15"]').isVisible(),true);assert.equal(await p.locator('.pslot[data-slot="1"]').isVisible(),false);
-  assert.match(await p.locator('#slotpick option:checked').innerText(),/^Slot 15 \(21:00 – 22:30\)/);
+  assert.match(await p.locator('#slotpick option:checked').innerText(),/^Slot 15 \(9:00 pm – 10:30 pm\)/);
   await p.click('#slot-next');assert.equal(await p.locator('#slotpick').inputValue(),'16');assert.equal(await p.locator('#slot-next').isDisabled(),true);
   await p.click('#slot-prev');assert.equal(await p.locator('#slotpick').inputValue(),'15');
   await p.screenshot({path:shot('prod-1b-prices.png')});

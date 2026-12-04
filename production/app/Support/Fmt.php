@@ -20,6 +20,18 @@ final class Fmt
         return sprintf('%d:%02d %s', $h12, $m, $h >= 12 ? 'pm' : 'am');
     }
 
+    /** "18:00","19:30" -> "6:00 – 7:30 pm" (short, for narrow cards); "10:30","12:00" -> "10:30 am – 12:00 pm". */
+    public static function range(string $from24, string $to24): string
+    {
+        $a = self::hm($from24);
+        $b = self::hm($to24);
+        if (substr($a, -2) === substr($b, -2)) {
+            return substr($a, 0, -3).' – '.$b;
+        }
+
+        return $a.' – '.$b;
+    }
+
     /** A date-time or time value -> "7:30 pm" (Dhaka time). */
     public static function time(mixed $value): string
     {

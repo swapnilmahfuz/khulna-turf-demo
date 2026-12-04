@@ -109,7 +109,7 @@ class PublicSiteTest extends TestCase
     {
         $this->get('/?date=2026-12-03')->assertSee('Night')->assertSee('Morning')->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('PRIME');
         $r = $this->get('/')->assertOk();   // 15:00 today: the first 10 slots have ended and are folded away
-        $r->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('Earlier today')->assertSee('10 slots ended (00:00 – 15:00)')->assertDontSee('<h3 class="disp">Night</h3>', false)->assertDontSee('<h3 class="disp">Morning</h3>', false);
+        $r->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('Earlier today')->assertSee('10 slots ended (12:00 am – 3:00 pm)')->assertDontSee('<h3 class="disp">Night</h3>', false)->assertDontSee('<h3 class="disp">Morning</h3>', false);
         $this->assertStringContainsString('<details class="pub-ended">', $r->getContent());
         $this->get('/?date=2026-12-03')->assertDontSee('Earlier today');
     }

@@ -24,7 +24,7 @@
       @php($cls = $s['status'])
       <button type="button" class="slot {{ $cls }}" data-slot="{{ $s['slot_no'] }}" data-status="{{ $s['status'] }}" @if($s['status']==='ended') hidden @endif @if($s['booking']) data-code="{{ $s['booking']['code'] }}" @endif>
         <span>{{ str_pad($s['slot_no'], 2, '0', STR_PAD_LEFT) }} <b>{{ ucfirst($s['status'] === 'hold' ? 'On Hold' : $s['status']) }}</b></span>
-        <strong>{{ $s['start'] }} – {{ $s['end'] }}</strong>
+        <strong>{{ $s['range'] }}</strong>
         <small>৳{{ number_format($s['price']) }}</small>
         @if($s['hot'])<em class="hot">HOT</em>@endif
       </button>

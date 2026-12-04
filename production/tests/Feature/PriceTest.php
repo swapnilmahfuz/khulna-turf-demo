@@ -257,9 +257,9 @@ class PriceTest extends TestCase
     public function test_the_price_page_shows_one_slot_at_a_time_with_the_time_in_brackets_and_still_saves_every_slot(): void
     {
         $html = $this->actingAs($this->owner())->get('/prices')->assertOk()->getContent();
-        $this->assertStringContainsString('<option value="1">Slot 1 (00:00 – 01:30)</option>', $html);
-        $this->assertStringContainsString('Slot 16 (22:30 – 24:00)', $html);
-        $this->assertStringContainsString('(21:00 – 22:30) · HOT', $html, 'a HOT slot says so in the list');
+        $this->assertStringContainsString('<option value="1">Slot 1 (12:00 am – 1:30 am)</option>', $html);
+        $this->assertStringContainsString('Slot 16 (10:30 pm – 12:00 am)', $html);
+        $this->assertStringContainsString('(9:00 pm – 10:30 pm) · HOT', $html, 'a HOT slot says so in the list');
         $this->assertSame(16, substr_count($html, 'class="pslot"'), 'one panel per slot');
         $this->assertSame(1, substr_count($html, 'id="slotpick"'));
         for ($n = 1; $n <= 16; $n++) {

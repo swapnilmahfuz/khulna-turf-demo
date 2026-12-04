@@ -64,7 +64,7 @@ final class BusinessClock
         $s24 = sprintf('%02d:%02d', intdiv($start, 60), $start % 60);
         $e24 = sprintf('%02d:%02d', intdiv($end, 60), $end % 60);
 
-        return ['start' => Fmt::hm($s24), 'end' => Fmt::hm($e24), 'start24' => $s24, 'end24' => $e24];
+        return ['start' => Fmt::hm($s24), 'end' => Fmt::hm($e24), 'range' => Fmt::range($s24, $e24), 'start24' => $s24, 'end24' => $e24];
     }
 
     /** Which slot (1..16) an instant falls in, by Dhaka local time. */

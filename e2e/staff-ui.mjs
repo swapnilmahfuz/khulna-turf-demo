@@ -18,12 +18,36 @@ function makePng(w=160,h=100){
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
 }
 const errors=[];
+let STATE=null;   // one login for the whole run (the login box allows 5 tries a minute)
+
 try{
+  {const boot=await browser.newContext();const bp=await boot.newPage();
+   await bp.goto(BASE+'/login');await bp.fill('#login',LOGIN);await bp.fill('#password',PASS);await bp.click('button.btn');await bp.waitForURL('**/dashboard');
+   STATE=await boot.storageState();await boot.close();}
+  // 0. a phone or PC with the WRONG clock (a month ahead): the pages still show the server's day, and the warning appears
+  {
+    const wrong=await browser.newContext({storageState:STATE,viewport:{width:1280,height:900}});const w=await wrong.newPage();w.on('pageerror',e=>errors.push(e.message));
+    await w.clock.install({time:new Date(Date.now()+31*864e5)});
+    await w.goto(BASE+'/dashboard');
+    const serverToday=await w.locator('.overview .card .big').innerText();
+    await w.locator('#clockwarn').waitFor({state:'visible'});
+    assert.match(await w.locator('#clockwarn-text').innerText(),/This device says .*The turf \(server\) says /,'the warning names both clocks');
+    await w.goto(BASE+'/calendar');
+    const day=await w.locator('#date').inputValue();assert.equal(day,serverToday,'the calendar opens on the SERVER day, not the device day');
+    assert.match(await w.locator('#grid').getAttribute('data-date'),/^\d{4}-\d{2}-\d{2}$/);assert.equal(await w.locator('#grid').getAttribute('data-date'),serverToday);
+    await w.locator('#clockwarn-x').click();assert.equal(await w.locator('#clockwarn').isHidden(),true);
+    await w.goto(BASE+'/dashboard');assert.equal(await w.locator('#clockwarn').isHidden(),true,'hidden for this visit once closed');
+    await wrong.close();
+    const right=await browser.newContext({storageState:STATE,viewport:{width:1280,height:900}});const r=await right.newPage();
+    await r.goto(BASE+'/dashboard');
+    assert.equal(await r.locator('#clockwarn').isHidden(),true,'a correct clock: no warning');
+    await right.close();
+  }
   // 1. phones: bottom bar, More sheet, nothing hidden, no sideways scrolling on any menu page
   for(const width of [360,390]){
-    const ctx=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true});
+    const ctx=await browser.newContext({storageState:STATE,viewport:{width,height:800},isMobile:true,hasTouch:true});
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(BASE+'/login');await p.fill('#login',LOGIN);await p.fill('#password',PASS);await p.click('button.btn');await p.waitForURL('**/dashboard');
+    await p.goto(BASE+'/dashboard');
 
     const tabs=await p.locator('nav.tabs > *').count();
     assert.ok(tabs>=2&&tabs<=5,'the bottom bar has 2 to 5 buttons, found '+tabs);
@@ -124,9 +148,9 @@ try{
 
   // 2. tablet + computer: sidebar shows, bottom bar does not
   for(const width of [820,1280]){
-    const ctx=await browser.newContext({viewport:{width,height:900}});
+    const ctx=await browser.newContext({storageState:STATE,viewport:{width,height:900}});
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(BASE+'/login');await p.fill('#login',LOGIN);await p.fill('#password',PASS);await p.click('button.btn');await p.waitForURL('**/dashboard');
+    await p.goto(BASE+'/dashboard');
     const bar=await p.locator('nav.tabs').isVisible(),side=await p.locator('aside.side').isVisible();
     if(width>=900){assert.equal(side,true,'sidebar on a computer');assert.equal(bar,false,'no bottom bar on a computer');}
     if(width===1280){
@@ -145,7 +169,7 @@ try{
     await ctx.close();
   }
   // the staff link is quiet and at the very bottom of the public site
-  {const ctx=await browser.newContext({viewport:{width:390,height:800}});const pb=await ctx.newPage();
+  {const ctx=await browser.newContext({storageState:STATE,viewport:{width:390,height:800}});const pb=await ctx.newPage();
    await pb.goto(BASE+'/');
    assert.equal(await pb.locator('.public-top a.public-staff').count(),0,'not in the top bar');
    const link=pb.locator('.public-foot a.public-staff');assert.equal(await link.count(),1);

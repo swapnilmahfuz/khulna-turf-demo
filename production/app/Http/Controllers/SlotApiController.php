@@ -20,7 +20,7 @@ class SlotApiController extends Controller
         $date = $this->date($request, $clock);
         $list = $slots->forDate($date, $request->user()->id);
 
-        return response()->json(['date' => $date, 'server_now' => $clock->now()->format('Y-m-d H:i:s'), 'summary' => $slots->summary($list), 'slots' => $list]);
+        return response()->json(['date' => $date, 'server_now' => $clock->now()->format('Y-m-d H:i:s'), 'summary' => $slots->summary($list), 'slots' => SlotService::machineTimes($list)]);
     }
 
     public function hold(Request $request, HoldService $holds, BusinessClock $clock): JsonResponse
