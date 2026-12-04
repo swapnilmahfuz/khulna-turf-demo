@@ -6,6 +6,8 @@
   var idx = 0, timer = null;
   function show(i) {
     idx = (i + items.length) % items.length;
+    view.classList.add('loading');            // the top bar fills like a loader, the picture fades in: the viewer can tell the story is changing
+    img.onload = img.onerror = function () { view.classList.remove('loading'); };
     img.src = items[idx].dataset.src;
     bars.innerHTML = items.map(function (_, k) { return '<i class="' + (k < idx ? 'done' : k === idx ? 'now' : '') + '"></i>'; }).join('');
     clearTimeout(timer);
