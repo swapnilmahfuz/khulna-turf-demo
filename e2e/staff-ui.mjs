@@ -40,6 +40,7 @@ try{
       await p.setInputFiles('#photo',{name:'me.png',mimeType:'image/png',buffer:makePng()});
       await p.waitForFunction(()=>!document.getElementById('photo-save').disabled);
       assert.equal(await p.locator('#pavatar img').count(),1,'the chosen picture shows at once');
+      assert.equal(await p.locator('#pavatar img').evaluate(i=>i.complete&&i.naturalWidth>0),true,'and it really loads (the page rules allow the preview)');
       await p.click('#photo-save');await p.getByText('Your picture was saved.').waitFor();
       const src=await p.locator('#pavatar img').getAttribute('src');assert.match(src,/\/uploads\/avatars\/\d{4}\/\d{2}\/[0-9a-f]{32}\.jpg\?|\/uploads\/avatars\/\d{4}\/\d{2}\/[0-9a-f]{32}\.jpg$/);
       assert.equal(await p.locator('#pavatar img').evaluate(i=>i.complete&&i.naturalWidth===i.naturalHeight&&i.naturalWidth>0),true,'it loads (CSP allows it) and is square');
@@ -59,6 +60,14 @@ try{
     assert.equal(await p.locator('#grid').getAttribute('data-date'),today,'a refresh starts from today again');
     assert.equal(await p.locator('#date').inputValue(),today,'and the date box says today too (no stale value)');
     await p.goto(BASE+'/dashboard');
+    if(width===360){
+      // the Feed page: a 16:9 picture is praised, another shape is only advised against; the page does not break on a phone
+      await p.goto(BASE+'/admin/feed');
+      await p.setInputFiles('#picture',{name:'wide.png',mimeType:'image/png',buffer:makePng(160,90)});await p.getByText('A good 16:9 picture.').waitFor();
+      await p.setInputFiles('#picture',{name:'tall.png',mimeType:'image/png',buffer:makePng(90,160)});await p.getByText('Not 16:9. It is accepted').waitFor();
+      assert.equal(await p.locator('#picture').evaluate(i=>i.files.length),1,'the picture stays chosen: nothing is refused');
+      await p.goto(BASE+'/dashboard');
+    }
     // the small "i" buttons open a box that stays on the screen, one at a time
     const infos=await p.locator('.stats .info summary').all();assert.equal(infos.length,4,'four i buttons on the dashboard');
     for(const i of infos){

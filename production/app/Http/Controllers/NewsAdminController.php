@@ -23,7 +23,7 @@ class NewsAdminController extends Controller
 
     public function store(Request $request, NewsService $news): RedirectResponse
     {
-        $news->create($request->user(), $request->validate($this->rules()), $request->file('picture'), $request->boolean('keep'));
+        $news->create($request->user(), $request->validate($this->rules()), $request->file('picture'), $request->boolean('keep'), $request->boolean('featured'));
 
         return back()->with('status', 'The post was published.');
     }
@@ -32,6 +32,7 @@ class NewsAdminController extends Controller
     {
         $news->update($request->user(), $id, $request->validate($this->rules()), $request->file('picture'), $request->boolean('remove_picture'));
         $news->setKeep($request->user(), $id, $request->boolean('keep'));
+        $news->setFeatured($request->user(), $id, $request->boolean('featured'));
 
         return back()->with('status', 'The post was saved.');
     }
@@ -50,6 +51,20 @@ class NewsAdminController extends Controller
         return back()->with('status', 'The post is hidden from the public.');
     }
 
+    public function feature(Request $request, NewsService $news, int $id): RedirectResponse
+    {
+        $news->setFeatured($request->user(), $id, true);
+
+        return back()->with('status', 'The post is featured: it shows at the top of the Feed.');
+    }
+
+    public function unfeature(Request $request, NewsService $news, int $id): RedirectResponse
+    {
+        $news->setFeatured($request->user(), $id, false);
+
+        return back()->with('status', 'The post is no longer featured.');
+    }
+
     public function destroy(Request $request, NewsService $news, int $id): RedirectResponse
     {
         $news->delete($request->user(), $id);
@@ -63,6 +78,14 @@ class NewsAdminController extends Controller
         $feed->addStory($request->user(), $request->file('picture'));
 
         return back()->with('status', 'The story is live for '.(int) config('feed.story_hours').' hours.');
+    }
+
+    public function storyUpdate(Request $request, FeedService $feed, int $id): RedirectResponse
+    {
+        $request->validate(['picture' => ['required', 'file', 'max:'.config('feed.max_kb')]]);
+        $feed->replaceStory($request->user(), $id, $request->file('picture'));
+
+        return back()->with('status', 'The story picture was changed. It keeps its time.');
     }
 
     public function storyDestroy(Request $request, FeedService $feed, int $id): RedirectResponse

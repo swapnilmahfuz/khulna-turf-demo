@@ -175,3 +175,5 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 .store-card{background:#0F2A1B;border:1px solid #1F4A31;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}.store-card.soldout{opacity:.62}
 .store-img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;display:block;background:#0B1B13}.store-noimg{display:flex;align-items:center;justify-content:center;font-size:64px}
 .store-text{padding:14px 16px 16px}.store-text small{color:#B7C9BE;letter-spacing:.06em}.store-text h3{margin:4px 0 10px;font-size:24px;line-height:1.1}.store-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.store-row b{font-size:26px;color:#C8FF2E}
+
+.pub-tag.feat{background:#FFD84D;color:#2a2000}

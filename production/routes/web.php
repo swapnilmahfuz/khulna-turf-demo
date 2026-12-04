@@ -170,6 +170,7 @@ Route::middleware('auth')->group(function () {
     // operations (Phase 6)
     Route::middleware('can:news.manage')->prefix('admin/feed')->group(function () {
         Route::post('/stories', [NewsAdminController::class, 'storyStore'])->name('admin.feed.story.store');
+        Route::post('/stories/{id}', [NewsAdminController::class, 'storyUpdate'])->whereNumber('id')->name('admin.feed.story.update');
         Route::post('/stories/{id}/delete', [NewsAdminController::class, 'storyDestroy'])->whereNumber('id')->name('admin.feed.story.delete');
         Route::post('/{id}/delete', [NewsAdminController::class, 'destroy'])->whereNumber('id')->name('admin.news.delete');
         Route::get('/', [NewsAdminController::class, 'index'])->name('admin.news');
@@ -177,6 +178,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}', [NewsAdminController::class, 'update'])->whereNumber('id')->name('admin.news.update');
         Route::post('/{id}/publish', [NewsAdminController::class, 'publish'])->whereNumber('id')->name('admin.news.publish');
         Route::post('/{id}/unpublish', [NewsAdminController::class, 'unpublish'])->whereNumber('id')->name('admin.news.unpublish');
+        Route::post('/{id}/feature', [NewsAdminController::class, 'feature'])->whereNumber('id')->name('admin.news.feature');
+        Route::post('/{id}/unfeature', [NewsAdminController::class, 'unfeature'])->whereNumber('id')->name('admin.news.unfeature');
     });
     Route::middleware('can:streaming.manage')->group(function () {
         Route::get('/admin/live', [LiveAdminController::class, 'index'])->name('admin.live');

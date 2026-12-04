@@ -192,6 +192,22 @@ try{
   await p.setInputFiles('#story_picture',{name:'story.png',mimeType:'image/png',buffer:png});await p.getByRole('button',{name:'Post story'}).click();await p.getByText('The story is live for 24 hours').waitFor();
   await p.fill('#title','Kept for good');await p.fill('#body','This one stays.');await p.setInputFiles('#picture',{name:'n.png',mimeType:'image/png',buffer:png});await p.check('input[name=keep] >> nth=0');await p.getByRole('button',{name:'Publish'}).click();
   await p.getByText('The post was published.').waitFor();await p.getByText('Kept',{exact:true}).first().waitFor();
+  // 16:9 is advised, nothing is refused: the chosen picture is previewed and a 1 x 1 one is accepted above
+  await p.setInputFiles('#picture',{name:'sq.png',mimeType:'image/png',buffer:png});await p.locator('#sp-new img').waitFor();await p.getByText('Not 16:9. It is accepted; the edges may be cut to fit.').first().waitFor();
+  await p.setInputFiles('#picture',[]);
+  // Feature the OLDER post: it goes to the top (Owner list and public Feed); a story picture can be changed; a post can be edited and deleted
+  await p.locator('.npost:has-text("New floodlights")').getByRole('button',{name:'☆ Feature'}).click();
+  await p.getByText('The post is featured').waitFor();
+  assert.match(await p.locator('.npost').first().innerText(),/New floodlights/,'a featured post is first in the Owner list');
+  assert.equal(await p.locator('.npost.featured').count(),1);
+  await p.locator('.sadm summary').click();await p.setInputFiles('.sadm input[type=file]',{name:'s2.png',mimeType:'image/png',buffer:png});
+  await p.locator('.sadm').getByRole('button',{name:'Save',exact:true}).click();await p.getByText('The story picture was changed').waitFor();
+  await p.locator('.npost:has-text("Kept for good") summary:text-is("Edit")').click();
+  assert.equal(await p.locator('.npost:has-text("Kept for good") details input[name=title]').inputValue(),'Kept for good');
+  await p.locator('.npost:has-text("Kept for good") details').getByRole('button',{name:'Save changes'}).click();await p.getByText('The post was saved.').waitFor();
+  await p.fill('#title','Temp post');await p.fill('#body','Delete me.');await p.getByRole('button',{name:'Publish'}).click();await p.getByText('The post was published.').waitFor();
+  p.once('dialog',d=>d.accept());await p.locator('.npost:has-text("Temp post")').getByRole('button',{name:'Delete',exact:true}).click();
+  await p.getByText('The post and its picture were deleted for good.').waitFor();assert.equal(await p.locator('.npost:has-text("Temp post")').count(),0);
   // a product with a photo, ticked for the public Store
   await p.goto(BASE+'/products');await p.fill('#name','Match Ball Pro');await p.fill('#price','1200');await p.fill('#stock','3');await p.fill('#category','Balls');
   await p.setInputFiles('#photo',{name:'ball.png',mimeType:'image/png',buffer:png});await p.check('input[name=show_on_site] >> nth=0');await p.getByRole('button',{name:'Add product'}).click();await p.getByText('Product added.').waitFor();
@@ -230,6 +246,8 @@ try{
   assert.equal(await pub.locator('.pub-story').count(),1,'the story shows on the Feed');
   await pub.locator('.pub-story').click();await pub.locator('#storyview').waitFor({state:'visible'});await pub.click('#storyclose');await pub.locator('#storyview').waitFor({state:'hidden'});
   assert.equal(await pub.evaluate(()=>document.querySelector('.news-img')?.naturalWidth>0),true,'an uploaded news picture shows');
+  assert.equal(((await pub.locator('.news-card h3').first().textContent())||'').trim(),'New floodlights','the featured (older) post is first on the public Feed');
+  assert.equal(await pub.locator('.news-card .pub-tag.feat').count(),1,'and it is marked Featured');
   await pub.goto(BASE+'/store');await pub.getByText('Match Ball Pro').waitFor();await pub.getByText('৳1,200').waitFor();await pub.getByText('Available',{exact:true}).first().waitFor();
   assert.equal(await pub.locator('.store-img').first().evaluate(i=>i.naturalWidth>0),true,'the product photo loads');
   assert.equal(await pub.getByText('Football').count(),0,'a product that was not ticked is not on the website');

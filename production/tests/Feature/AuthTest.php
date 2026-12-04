@@ -131,6 +131,8 @@ class AuthTest extends TestCase
         $r = $this->get('/login');
         $r->assertHeader('X-Frame-Options', 'DENY')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->assertStringContainsString('frame-src https://www.youtube-nocookie.com', $r->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString("img-src 'self' data: blob: https:", $r->headers->get('Content-Security-Policy'), 'a picture the person just chose can be previewed (blob:), nothing else new');
+        $this->assertStringNotContainsString('blob:', str_replace("img-src 'self' data: blob: https:", '', (string) $r->headers->get('Content-Security-Policy')), 'blob: is allowed for pictures only');
     }
 
     public function test_passwords_and_the_pin_hash_are_never_shown_when_a_user_is_turned_into_json(): void
