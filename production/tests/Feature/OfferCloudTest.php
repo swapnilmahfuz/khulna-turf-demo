@@ -113,6 +113,10 @@ class OfferCloudTest extends TestCase
             $this->assertStringContainsString($needle, $html, $needle);
         }
         $this->assertStringNotContainsString('pub-ballwrap', $html, 'the old dropping ball is gone');
+        $this->assertSame(3, substr_count($html, 'class="fm"'), 'the football-only lines (inner lines, their moving light, centre spot) can be faded out for cricket');
+        foreach (['class="ropebase"', 'tr trRope'] as $n) {
+            $this->assertStringContainsString($n, $html, 'the cricket boundary circle: '.$n);
+        }
         $this->assertSame(2, substr_count($html, 'class="pub-light '), 'two floodlights');
         $this->assertSame(2, preg_match_all('#<div class="pub-lamp">(.*?)</div>#s', $html, $lamps));
         foreach ($lamps[1] as $lamp) {
@@ -120,6 +124,7 @@ class OfferCloudTest extends TestCase
         }
         $css = file_get_contents(public_path('css/public.css'));
         $this->assertStringContainsString('@media (prefers-reduced-motion:no-preference){', $css);
+        $this->assertStringContainsString('.pub-stage[data-scene="cricket"] .pub-pitch .fm{opacity:0}', $css);
         foreach (['@keyframes beamOn', '@keyframes beamLive', '@keyframes bulbBlink', '@keyframes bloom'] as $k) {
             $this->assertStringContainsString($k, $css, $k);
         }

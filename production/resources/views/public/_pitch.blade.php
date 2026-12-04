@@ -11,11 +11,11 @@
 
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <use href="#lOut" class="base" stroke="#F3F8F1" stroke-width="3" stroke-opacity=".7"/>
-    <use href="#lIn" class="base" stroke="#F3F8F1" stroke-width="3" stroke-opacity=".7"/>
+    <g class="fm"><use href="#lIn" class="base" stroke="#F3F8F1" stroke-width="3" stroke-opacity=".7"/></g>
     <use href="#lOut" class="tr trOut" stroke="#C8FF2E" stroke-width="4"/>
-    <use href="#lIn" class="tr trIn" stroke="#C8FF2E" stroke-width="3.5"/>
+    <g class="fm"><use href="#lIn" class="tr trIn" stroke="#C8FF2E" stroke-width="3.5"/></g>
   </g>
-  <circle cx="300" cy="200" r="5" fill="#F3F8F1"/>
+  <circle class="fm" cx="300" cy="200" r="5" fill="#F3F8F1"/>
 
   <!-- ============ football story ============ -->
   <g id="scF" class="sc on">
@@ -45,7 +45,9 @@
 
   <!-- ============ cricket story ============ -->
   <g id="scC" class="sc">
-    <ellipse class="rope" pathLength="1" cx="300" cy="200" rx="272" ry="172" fill="none" stroke="#C8FF2E" stroke-width="3" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <ellipse class="ropebase" pathLength="1" cx="300" cy="200" rx="272" ry="172" fill="none" stroke="#F3F8F1" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
+    <ellipse class="tr trRope" pathLength="1" cx="300" cy="200" rx="272" ry="172" fill="none" stroke="#C8FF2E" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse class="rope" pathLength="1" cx="300" cy="200" rx="272" ry="172" fill="none" stroke="#C8FF2E" stroke-width="4" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1"/>
     <g class="strip">
       <rect class="stripfill" x="182" y="184" width="236" height="32" rx="3" fill="#C9B27A"/>
       <rect class="stripline" pathLength="1" x="182" y="184" width="236" height="32" rx="3" fill="none" stroke="#F3F8F1" stroke-width="2.5" stroke-dasharray="1" stroke-dashoffset="1"/>

@@ -147,6 +147,9 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 .pub-pitch-wrap{cursor:pointer}
 .pub-pitch .sc{opacity:0;transition:opacity 1.2s ease}.pub-pitch .sc.on{opacity:1}
 .pub-pitch .base{stroke-dasharray:1;stroke-dashoffset:0}
+.pub-pitch .fm{transition:opacity 1.2s ease}
+.pub-stage[data-scene="cricket"] .pub-pitch .fm{opacity:0}   /* cricket: no penalty boxes, no centre circle or line; the football lines come back with the football */
+.pub-pitch .ropebase{stroke-dasharray:1;stroke-dashoffset:1}
 .pub-pitch .tr{display:none}
 .pub-pitch .fpos{transform:translate(300px,200px)}
 .pub-pitch .pl{transform-box:fill-box;transform-origin:center}
@@ -161,7 +164,7 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 
 @media (prefers-reduced-motion:no-preference){
  .pub-pitch .tr{display:inline;stroke-dasharray:.14 .86;stroke-dashoffset:1;filter:drop-shadow(0 0 5px rgba(200,255,46,.9))}
- .pub-pitch .trOut{animation:pubTrace 6.5s linear infinite}.pub-pitch .trIn{animation:pubTrace 4.4s linear infinite}
+ .pub-pitch .trOut{animation:pubTrace 6.5s linear infinite}.pub-pitch .trIn{animation:pubTrace 4.4s linear infinite}.pub-pitch .trRope{animation:pubTrace 7s linear infinite}
  .fresh .pub-pitch .base{stroke-dashoffset:1;animation:pubDraw 2.2s .2s ease forwards}
  .pub-hint{animation:pubHint 9s 2.5s both}
 
@@ -196,6 +199,7 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
  #scC.run .bat{animation:crBat 9.5s linear both}
  #scC.run .trail{animation:trailDraw 9.5s linear both}
  #scC.run .rope{animation:ropeDraw 9.5s linear both}
+ #scC.run .ropebase{animation:pubDraw 1.8s .15s ease both}
  #scC.run .sixtxt{animation:popIn .7s 4.95s cubic-bezier(.2,1.5,.4,1) both}
 }
 @keyframes pubTrace{to{stroke-dashoffset:0}}

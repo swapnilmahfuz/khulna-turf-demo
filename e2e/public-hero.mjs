@@ -51,13 +51,20 @@ try{
   assert.equal(await pub.locator('#scC .cpos').evaluate(e=>getComputedStyle(e).animationName),'crPos');
   assert.equal(await pub.locator('#scC .bat').evaluate(e=>getComputedStyle(e).animationName),'crBat');
   assert.equal(await pub.locator('#scC').evaluate(e=>getComputedStyle(e).transitionDuration),'1.2s','a soft cross-fade');
+  await pub.waitForTimeout(1500);   // real time: the cross-fade
+  assert.deepEqual(await pub.locator('.pub-pitch .fm').evaluateAll(a=>a.map(e=>getComputedStyle(e).opacity)),['0','0','0'],'cricket: no penalty boxes, no centre circle or line, no centre spot');
+  assert.equal(await pub.locator('.pub-pitch .ropebase').evaluate(e=>getComputedStyle(e).opacity),'1','but the boundary circle stays');
+  assert.equal(await pub.locator('.pub-pitch .ropebase').evaluate(e=>getComputedStyle(e).animationName),'pubDraw','and it is drawn in');
+  assert.equal(await pub.locator('.pub-pitch .trRope').evaluate(e=>getComputedStyle(e).animationName),'pubTrace','with the moving light on it too');
   await pub.clock.runFor(1500);
   assert.equal(await pub.locator('#scF').evaluate(e=>e.classList.contains('run')),false,'the finished story is switched off');
   await pub.clock.runFor(800);
   await pub.mouse.click(wrap.x+wrap.width*0.5,wrap.y+wrap.height*0.5);   // tap in cricket: bowl again
-  assert.ok(await pub.locator('#scC').evaluate(e=>e.getAnimations({subtree:true}).every(a=>a.currentTime<1500)),'cricket starts again from the first ball');
+  assert.ok(await pub.locator('#scC').evaluate(e=>e.getAnimations({subtree:true}).filter(a=>a.animationName!=='pubTrace').every(a=>a.currentTime<1500)),'cricket starts again from the first ball');
   await pub.clock.runFor(10600);
   assert.equal(await pub.locator('.pub-stage').getAttribute('data-scene'),'football','and back to football');
+  await pub.waitForTimeout(1500);
+  assert.deepEqual(await pub.locator('.pub-pitch .fm').evaluateAll(a=>a.map(e=>getComputedStyle(e).opacity)),['1','1','1'],'the football lines are back with the football');
   await pub.screenshot({path:'/tmp/pub-hero.png'});
   // the visitor hides the cloud: it stays hidden for this visit, but a NEW message shows again
   await pub.locator('#offer .cloudx').click({force:true});
