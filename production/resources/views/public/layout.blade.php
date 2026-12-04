@@ -19,10 +19,11 @@
        <a href="{{ route('public.store') }}" class="{{ $tab === 'store' ? 'active' : '' }}" @if($tab === 'store') aria-current="page" @endif>Store</a>
       <a href="{{ route('public.live') }}" class="{{ $tab === 'live' ? 'active' : '' }}" @if($tab === 'live') aria-current="page" @endif><span class="live-dot"></span>Live @if(!empty($live)) <span class="live-tag">LIVE</span> @endif</a>
     </nav>
-    <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace →' : 'Staff login →' }}</a>
   </div>
   <div class="public-main" role="main">@yield('content')</div>
-  <div class="public-foot" role="contentinfo">KHULNA TURF · KHULNA, BANGLADESH</div>
+  <div class="public-foot" role="contentinfo">KHULNA TURF · KHULNA, BANGLADESH
+    <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace' : 'Staff login' }}</a>
+  </div>
 </div>
 <script src="{{ \App\Support\Assets::url('js/public.js') }}"></script>
 @stack('scripts')

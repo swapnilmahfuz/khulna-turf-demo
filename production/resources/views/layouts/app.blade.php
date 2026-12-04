@@ -16,7 +16,6 @@
     $navGroups = \App\Support\StaffNav::groups($me);
     $navTabs = \App\Support\StaffNav::tabs($me);
     $heading = trim(\Illuminate\Support\Str::before($__env->yieldContent('title') ?: 'Khulna Turf', ' ·'));
-    $initials = mb_strtoupper(collect(preg_split('/\s+/', trim($me->name)))->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode(''));
     $roleName = ucfirst(str_replace('_', ' ', $me->role));
     $isOn = fn (array $patterns): bool => request()->routeIs(...$patterns);
     $tabOn = collect($navTabs)->contains(fn ($t) => $isOn($t['active']));
@@ -32,7 +31,7 @@
         @endforeach
       @endforeach
     </nav>
-    <div class="who"><span class="avatar">{{ $initials }}</span><span class="whotext">{{ $me->name }}<small>{{ $roleName }}</small></span>
+    <div class="who"><a class="avatarlink" href="{{ route('profile') }}" aria-label="Your profile and photo">@include('partials.avatar', ['user' => $me])</a><a class="whotext" href="{{ route('profile') }}">{{ $me->name }}<small>{{ $roleName }}</small></a>
       <form method="post" action="{{ route('logout') }}">@csrf<button class="iconbtn" title="Log out" aria-label="Log out">@include('partials.icon', ['n' => 'logout'])</button></form>
     </div>
   </aside>
@@ -43,7 +42,7 @@
       <div class="crumb"><span class="crumb-root">Workspace</span><span class="crumb-sep">/</span><b>{{ $heading }}</b></div>
       <div class="topright">
         <a class="pubbtn" href="{{ url('/') }}" target="_blank" rel="noopener">Public site @include('partials.icon', ['n' => 'ext'])</a>
-        <span class="userchip"><span class="avatar">{{ $initials }}</span><span>{{ $me->name }}<small>{{ $roleName }}</small></span></span>
+        <a class="userchip" href="{{ route('profile') }}" aria-label="Your profile and photo">@include('partials.avatar', ['user' => $me])<span>{{ $me->name }}<small>{{ $roleName }}</small></span></a>
       </div>
     </header>
     <main class="main">
@@ -63,7 +62,7 @@
   <div class="sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="All menus" hidden>
     <div class="sheet-bg" data-close></div>
     <div class="sheet-panel">
-      <div class="sheet-head"><span class="avatar">{{ $initials }}</span><span class="whotext">{{ $me->name }}<small>{{ $roleName }}</small></span>
+      <div class="sheet-head"><a class="avatarlink" href="{{ route('profile') }}" aria-label="Your profile and photo">@include('partials.avatar', ['user' => $me])</a><a class="whotext" href="{{ route('profile') }}">{{ $me->name }}<small>{{ $roleName }}</small></a>
         <button type="button" class="iconbtn" data-close aria-label="Close">@include('partials.icon', ['n' => 'close'])</button></div>
       @foreach ($navGroups as $groupName => $items)
         <p class="navlabel">{{ $groupName }}</p>

@@ -15,6 +15,7 @@ use App\Http\Controllers\NewsAdminController;
 use App\Http\Controllers\OnlineAdminController;
 use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
@@ -80,6 +81,11 @@ Route::get('/v/{token}', [VerifyController::class, 'show'])->middleware('throttl
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // my own profile picture (everybody who is logged in; there is no id in the address, so nobody can reach another person's)
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::post('/profile/photo', [ProfileController::class, 'photo'])->middleware('throttle:20,1')->name('profile.photo');
+    Route::post('/profile/photo/remove', [ProfileController::class, 'remove'])->middleware('throttle:20,1')->name('profile.photo.remove');
 
     Route::middleware('can:settings.manage')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');

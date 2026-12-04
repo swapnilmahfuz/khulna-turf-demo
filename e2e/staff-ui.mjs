@@ -2,11 +2,21 @@
 // Usage: BASE_URL=http://127.0.0.1:8000 OWNER_LOGIN=... OWNER_PASSWORD=... node e2e/staff-ui.mjs
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
 
 const BASE=process.env.BASE_URL||'http://127.0.0.1:8000';
 const LOGIN=process.env.OWNER_LOGIN,PASS=process.env.OWNER_PASSWORD;
 assert.ok(LOGIN&&PASS,'set OWNER_LOGIN and OWNER_PASSWORD');
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
+
+// a small real PNG (a green/lime gradient, 160 x 100) made here, so no picture file is needed
+function makePng(w=160,h=100){
+  const raw=Buffer.alloc((w*3+1)*h);
+  for(let y=0;y<h;y++){const o=y*(w*3+1);raw[o]=0;for(let x=0;x<w;x++){raw[o+1+x*3]=20+Math.round(180*x/w);raw[o+2+x*3]=120+Math.round(100*y/h);raw[o+3+x*3]=60;}}
+  const chunk=(t,d)=>{const len=Buffer.alloc(4);len.writeUInt32BE(d.length);const td=Buffer.concat([Buffer.from(t),d]);const crc=Buffer.alloc(4);crc.writeUInt32BE(zlib.crc32(td)>>>0);return Buffer.concat([len,td,crc]);};
+  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(w,0);ihdr.writeUInt32BE(h,4);ihdr[8]=8;ihdr[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
+}
 const errors=[];
 try{
   // 1. phones: bottom bar, More sheet, nothing hidden, no sideways scrolling on any menu page
@@ -23,6 +33,20 @@ try{
     }
     assert.equal(await p.locator('aside.side').isVisible(),false,'no sidebar on a phone');
 
+    if(width===390){
+      // my own profile picture: choose, save, and it shows in the top bar and the phone menu
+      await p.goto(BASE+'/profile');
+      assert.equal(await p.locator('#photo-save').isDisabled(),true,'Save photo waits for a picture');
+      await p.setInputFiles('#photo',{name:'me.png',mimeType:'image/png',buffer:makePng()});
+      await p.waitForFunction(()=>!document.getElementById('photo-save').disabled);
+      assert.equal(await p.locator('#pavatar img').count(),1,'the chosen picture shows at once');
+      await p.click('#photo-save');await p.getByText('Your picture was saved.').waitFor();
+      const src=await p.locator('#pavatar img').getAttribute('src');assert.match(src,/\/uploads\/avatars\/\d{4}\/\d{2}\/[0-9a-f]{32}\.jpg\?|\/uploads\/avatars\/\d{4}\/\d{2}\/[0-9a-f]{32}\.jpg$/);
+      assert.equal(await p.locator('#pavatar img').evaluate(i=>i.complete&&i.naturalWidth===i.naturalHeight&&i.naturalWidth>0),true,'it loads (CSP allows it) and is square');
+      await p.click('#more-open');assert.ok(await p.locator('#more-sheet .sheet-head img').count()===1,'the phone menu shows the picture');
+      await p.keyboard.press('Escape');
+      assert.ok(await p.locator('.topbar .userchip img').count()===1);
+    }
     // choosing a date shows that day at once; there is no Show button to forget
     await p.goto(BASE+'/calendar');
     assert.equal(await p.getByRole('button',{name:'Show',exact:true}).count(),0,'no Show button on the booking calendar');
@@ -72,6 +96,14 @@ try{
     await p.goto(BASE+'/login');await p.fill('#login',LOGIN);await p.fill('#password',PASS);await p.click('button.btn');await p.waitForURL('**/dashboard');
     const bar=await p.locator('nav.tabs').isVisible(),side=await p.locator('aside.side').isVisible();
     if(width>=900){assert.equal(side,true,'sidebar on a computer');assert.equal(bar,false,'no bottom bar on a computer');}
+    if(width===1280){
+      await p.goto(BASE+'/dashboard');
+      assert.equal(await p.locator('aside .who img').count(),1,'the sidebar shows my picture');
+      assert.equal(await p.locator('.topbar .userchip img').count(),1,'and so does the top bar');
+      await p.goto(BASE+'/profile');p.once('dialog',d=>d.accept());
+      await p.getByRole('button',{name:'Remove my photo'}).click();await p.getByText('Your picture was removed.').waitFor();
+      assert.equal(await p.locator('aside .who img').count(),0,'back to the initials');
+    }
     for(const href of ['/calendar','/pos','/reports','/cash','/admin/health','/settings']){
       await p.goto(BASE+href);
       const w=await p.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]);
@@ -79,6 +111,15 @@ try{
     }
     await ctx.close();
   }
+  // the staff link is quiet and at the very bottom of the public site
+  {const ctx=await browser.newContext({viewport:{width:390,height:800}});const pb=await ctx.newPage();
+   await pb.goto(BASE+'/');
+   assert.equal(await pb.locator('.public-top a.public-staff').count(),0,'not in the top bar');
+   const link=pb.locator('.public-foot a.public-staff');assert.equal(await link.count(),1);
+   const [lb,fb]=await Promise.all([link.boundingBox(),pb.locator('.public-foot').boundingBox()]);
+   assert.ok(lb.y+lb.height<=fb.y+fb.height+1,'the link sits inside the footer');
+   const docH=await pb.evaluate(()=>document.documentElement.scrollHeight);assert.ok(lb.y+lb.height>docH-80,'and it is the last thing on the page');
+   await ctx.close();}
   assert.deepEqual(errors,[],'no script errors');
   console.log('staff UI e2e: OK');
 }finally{await browser.close();}

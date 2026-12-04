@@ -17,6 +17,8 @@ body.public-mode{background:#07140E;color:#F3F8F1}
 .live-tag{font-size:12px;font-weight:800;letter-spacing:.1em;color:#FF8B8B}.public-nav a.active .live-tag{color:#8A0F1F}
 .public-staff{font-size:13px;color:#A9BDB0}.public-main{width:100%;max-width:1440px;margin:0 auto;padding:8px 40px 0;box-sizing:border-box;flex:1}
 .public .demo-banner{background:#0E2218;border:1px solid #1F4A31;color:#A9BDB0;font-size:12px;margin:0 0 18px}.public .demo-banner b{color:#C8FF2E;font-size:11px}
+.public-foot .public-staff{display:block;margin-top:12px;font-size:12px;letter-spacing:.04em;color:#7f9486;text-decoration:underline;text-underline-offset:3px}
+.public-foot .public-staff:hover{color:#C9D9CE}
 .public-foot{margin-top:40px;padding:26px;text-align:center;font-size:13px;color:#A9BDB0;letter-spacing:.1em}
 /* hero */
 .pub-hero{display:flex;flex-wrap:wrap;align-items:center;gap:20px 36px;padding:8px 0}

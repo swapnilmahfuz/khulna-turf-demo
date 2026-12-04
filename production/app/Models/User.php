@@ -24,6 +24,20 @@ class User extends Authenticatable
         ];
     }
 
+    /** Address of the profile picture, or null when there is none. */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path ? asset('uploads/'.$this->avatar_path) : null;
+    }
+
+    /** Up to two letters for the round badge when there is no picture. */
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+
+        return mb_strtoupper(implode('', array_map(fn ($w) => mb_substr($w, 0, 1), array_slice(array_filter($words), 0, 2))));
+    }
+
     public function isOwner(): bool
     {
         return $this->role === 'owner';
