@@ -3,7 +3,7 @@
 @section('content')
 <h1>Daily report</h1>
 <div class="card wide">
-  <form method="get" class="datebar"><label for="date">Date</label><input id="date" type="date" name="date" value="{{ $date }}" max="{{ $today }}"><button class="btn small">Show</button></form>
+  <form method="get" class="datebar" data-autosubmit><label for="date">Date</label><input id="date" type="date" name="date" value="{{ $date }}" max="{{ $today }}"><noscript><button class="btn small">Show</button></noscript></form>
   <form method="post" action="{{ route('reports.generate') }}">@csrf<input type="hidden" name="date" value="{{ $date }}"><button class="btn">Generate daily report</button></form>
   <p class="muted">You can generate it as many times as you like. The last one you generate is the report of this date.</p>
 </div>

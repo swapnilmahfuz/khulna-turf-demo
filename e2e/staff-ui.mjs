@@ -23,6 +23,13 @@ try{
     }
     assert.equal(await p.locator('aside.side').isVisible(),false,'no sidebar on a phone');
 
+    // choosing a date shows that day at once; there is no Show button to forget
+    await p.goto(BASE+'/calendar');
+    assert.equal(await p.getByRole('button',{name:'Show',exact:true}).count(),0,'no Show button on the booking calendar');
+    const day=new Date(Date.now()+5*864e5).toISOString().slice(0,10);
+    await Promise.all([p.waitForURL(new RegExp('date='+day)),p.fill('#date',day)]);
+    assert.equal(await p.locator('#grid').getAttribute('data-date'),day,'the calendar shows the chosen day');
+    await p.goto(BASE+'/dashboard');
     // the small "i" buttons open a box that stays on the screen, one at a time
     const infos=await p.locator('.stats .info summary').all();assert.equal(infos.length,4,'four i buttons on the dashboard');
     for(const i of infos){

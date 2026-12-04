@@ -23,6 +23,18 @@
     if (e.key === 'Escape') document.querySelectorAll('details.info[open]').forEach(function (d) { d.removeAttribute('open'); });
   });
 
+  // A single date picker shows its day as soon as a date is chosen (no Show button to forget).
+  // A short wait avoids jumping while a date is still being typed (year 0002, 0020 ...).
+  document.querySelectorAll('form[data-autosubmit] input[type="date"]').forEach(function (input) {
+    var timer = null, shown = input.value;
+    input.addEventListener('change', function () {
+      clearTimeout(timer);
+      var v = input.value, year = Number(v.slice(0, 4));
+      if (!v || v === shown || !(year >= 2000 && year <= 2100) || !input.validity.valid) return;
+      timer = setTimeout(function () { shown = v; input.form.requestSubmit ? input.form.requestSubmit() : input.form.submit(); }, 350);
+    });
+  });
+
   // Wide tables turn into cards on phones: each cell gets its column name from the header.
   document.querySelectorAll('table.prices, table.tbl').forEach(function (t) {
     var heads = t.querySelectorAll('thead th');

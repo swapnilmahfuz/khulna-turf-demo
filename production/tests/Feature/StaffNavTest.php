@@ -137,6 +137,20 @@ class StaffNavTest extends TestCase
         $this->assertStringContainsString('aria-label="About Payments due"', $html, 'the button has a name for screen readers');
     }
 
+    public function test_a_single_date_picker_shows_its_day_by_itself_and_has_no_show_button(): void
+    {
+        $this->actingAs($this->owner());
+        foreach (['/calendar', '/cash', '/expenses', '/reports/daily', '/pos/sales'] as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+            $this->assertStringContainsString('class="datebar" data-autosubmit', $html, "$page picks the day by itself");
+            $this->assertSame(0, preg_match('#<button class="btn small">Show</button>#', preg_replace('#<noscript>.*?</noscript>#s', '', $html)), "$page has no visible Show button");
+            $this->assertStringContainsString('<noscript><button class="btn small">Show</button></noscript>', $html, "$page still works without scripts");
+        }
+        $range = $this->get('/reports')->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-autosubmit', $range, 'two dates (from and to) still need the Show button');
+        $this->assertStringContainsString('>Show</button>', $range);
+    }
+
     public function test_no_inline_event_handlers_in_the_staff_layout(): void
     {
         $html = $this->actingAs($this->owner())->get('/dashboard')->getContent();

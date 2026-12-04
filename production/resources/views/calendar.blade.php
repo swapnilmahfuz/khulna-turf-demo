@@ -3,10 +3,10 @@
 @section('content')
 <h1>Bookings</h1>
 <div class="card wide">
-  <form method="get" action="{{ route('calendar') }}" class="datebar">
+  <form method="get" action="{{ route('calendar') }}" class="datebar" data-autosubmit>
     <label for="date">Match date</label>
     <input id="date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" @if($max) max="{{ $max }}" @endif>
-    <button class="btn small">Show</button>
+    <noscript><button class="btn small">Show</button></noscript>
   </form>
 
   <div class="daycount" id="daycount" aria-label="Slots for this date">
