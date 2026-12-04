@@ -27,6 +27,14 @@ try{
   assert.equal(await p.locator('input[name="prices[1][1]"]').isDisabled(),true);
   await p.fill('#pw','wrong-password');await p.getByRole('button',{name:'Unlock'}).click();await p.getByText('The password is not correct').waitFor();
   await p.fill('#pw',PASS);await p.getByRole('button',{name:'Unlock'}).click();await p.getByText('Prices are open',{exact:true}).waitFor();
+  // one slot at a time: pick a slot from the list (time in brackets), step with the arrows, the others are hidden
+  assert.equal(await p.locator('.pslot[data-slot="1"]').isVisible(),true);assert.equal(await p.locator('.pslot[data-slot="2"]').isVisible(),false);
+  await p.selectOption('#slotpick','15');assert.equal(await p.locator('.pslot[data-slot="15"]').isVisible(),true);assert.equal(await p.locator('.pslot[data-slot="1"]').isVisible(),false);
+  assert.match(await p.locator('#slotpick option:checked').innerText(),/^Slot 15 \(21:00 – 22:30\)/);
+  await p.click('#slot-next');assert.equal(await p.locator('#slotpick').inputValue(),'16');assert.equal(await p.locator('#slot-next').isDisabled(),true);
+  await p.click('#slot-prev');assert.equal(await p.locator('#slotpick').inputValue(),'15');
+  await p.screenshot({path:shot('prod-1b-prices.png')});
+  await p.selectOption('#slotpick','1');
   await p.fill('input[name="prices[1][1]"]','1950');await p.getByRole('button',{name:'Save prices'}).click();
   await p.getByText('1 price(s) changed and locked again').waitFor();await p.locator('.locked-note').waitFor();
   assert.equal(await p.locator('input[name="prices[1][1]"]').inputValue(),'1950');

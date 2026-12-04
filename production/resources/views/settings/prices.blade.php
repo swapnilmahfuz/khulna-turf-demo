@@ -19,20 +19,27 @@
 <form method="post" action="{{ route('prices.update') }}" class="card wide">
   @csrf
   <h2>Price for every weekday and slot</h2>
-  <div class="tablewrap"><table class="prices">
-    <thead><tr><th>Slot</th><th>Time</th>@foreach ($days as $d)<th>{{ $d }} ৳</th>@endforeach</tr></thead>
-    <tbody>
-    @foreach (range(1, 16) as $n)
-      @php($t = $clock->slotLabels($n))
-      <tr>
-        <td>{{ $n }} @if($hot[$n] ?? false)<span class="hot-tag">HOT</span>@endif</td><td>{{ $t['start'] }} – {{ $t['end'] }}</td>
+  <p class="muted">Pick a slot, then set its price for each day. All slots are saved together when you press Save prices.</p>
+  <div class="pslotbar">
+    <button type="button" class="btn small grey" id="slot-prev" aria-label="Previous slot">‹</button>
+    <div class="pslotpick"><label for="slotpick">Slot</label>
+      <select id="slotpick">
+        @foreach (range(1, 16) as $n)@php($t = $clock->slotLabels($n))<option value="{{ $n }}">Slot {{ $n }} ({{ $t['start'] }} – {{ $t['end'] }}){{ ($hot[$n] ?? false) ? ' · HOT' : '' }}</option>@endforeach
+      </select></div>
+    <button type="button" class="btn small grey" id="slot-next" aria-label="Next slot">›</button>
+  </div>
+  @foreach (range(1, 16) as $n)
+    @php($t = $clock->slotLabels($n))
+    <div class="pslot" data-slot="{{ $n }}">
+      <h3>Slot {{ $n }} <span class="ptime">{{ $t['start'] }} – {{ $t['end'] }}</span> @if($hot[$n] ?? false)<span class="hot-tag">HOT</span>@endif</h3>
+      <div class="pdays">
         @foreach ($days as $iso => $d)
-        <td><input aria-label="{{ $d }} price slot {{ $n }}" name="prices[{{ $iso }}][{{ $n }}]" type="number" min="1" max="1000000" value="{{ $matrix[$iso][$n] }}" required @disabled(! $unlockedUntil) style="width:84px"></td>
+          <label class="pday{{ in_array($iso, [5, 6], true) ? ' weekend' : '' }}"><span>{{ $d }} ৳</span>
+            <input aria-label="{{ $d }} price slot {{ $n }}" name="prices[{{ $iso }}][{{ $n }}]" type="number" inputmode="numeric" min="1" max="1000000" value="{{ $matrix[$iso][$n] }}" required @disabled(! $unlockedUntil)></label>
         @endforeach
-      </tr>
-    @endforeach
-    </tbody>
-  </table></div>
+      </div>
+    </div>
+  @endforeach
   <button class="btn" @disabled(! $unlockedUntil)>Save prices</button>
 </form>
 
@@ -63,4 +70,5 @@
   @foreach (range(1, 16) as $n)@php($t = $clock->slotLabels($n))<label class="check" style="display:inline-block;margin-right:12px"><input type="checkbox" name="hot[]" value="{{ $n }}" @checked($hot[$n] ?? false)> {{ $t['start'] }}</label>@endforeach
   <div><button class="btn">Save HOT labels</button></div>
 </form>
+@push('scripts')<script src="{{ asset('js/prices.js') }}" defer></script>@endpush
 @endsection
