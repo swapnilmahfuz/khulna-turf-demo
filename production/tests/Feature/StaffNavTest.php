@@ -73,6 +73,14 @@ class StaffNavTest extends TestCase
         $this->assertStringContainsString('Public site', $html);
     }
 
+    public function test_the_online_menu_is_called_online_payments_everywhere(): void
+    {
+        $labels = $this->labels(StaffNav::groups($this->owner()));
+        $this->assertContains('Online payments', $labels);
+        $this->assertNotContains('Online', $labels, 'a bare "Online" is confusing');
+        $this->actingAs($this->owner())->get('/online')->assertOk()->assertSee('<b>Online payments</b>', false)->assertSee('<h1>Online payments</h1>', false);
+    }
+
     public function test_the_page_title_shows_in_the_top_bar_without_the_site_name(): void
     {
         $this->actingAs($this->owner())->get('/calendar')->assertOk()->assertSee('<b>Bookings</b>', false);
