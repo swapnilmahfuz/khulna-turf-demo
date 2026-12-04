@@ -83,6 +83,16 @@ aside.side{position:sticky;top:0;height:100vh;background:#fff;border-right:1px s
 .mlist .mnone{display:flex;justify-content:space-between;padding:12px 16px;color:var(--muted);background:transparent;border-style:dashed}
 .mlist .mnone .mname{font-weight:600}
 
+/* small "i" button with the details of a figure */
+.info{position:absolute;top:8px;right:8px}
+.info summary{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;cursor:pointer;list-style:none;color:var(--muted)}
+.info summary::-webkit-details-marker{display:none}
+.info summary i{display:grid;place-items:center;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;font:700 12px/1 'DM Sans',sans-serif;font-style:normal}
+.info[open] summary{color:var(--green)}
+.info p{position:absolute;z-index:8;top:36px;left:auto;right:0;width:min(250px,calc(100vw - 52px));margin:0;padding:10px 12px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px -10px rgba(23,78,59,.35);font-size:14px;line-height:1.45;color:var(--text)}
+.stats .stat:nth-child(odd) .info p{right:auto;left:-40px}
+.stat{padding-right:14px}.stat>span:first-child{display:block;padding-right:26px}
+
 /* dashboard */
 .overview{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;max-width:1000px;margin-bottom:16px}.overview .card{margin:0;max-width:none}
 .hero{position:relative;overflow:hidden;background:#184b39;border-radius:18px;color:#fff;padding:26px;min-height:240px}
@@ -161,7 +171,7 @@ aside.side{position:sticky;top:0;height:100vh;background:#fff;border-right:1px s
 #cam{width:100%;max-width:420px;border-radius:12px;background:#000;margin-bottom:10px}
 /* shop, money */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:1000px;margin-bottom:16px}
-.stat{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px}.stat span{color:var(--muted);font-size:14px}.stat strong{display:block;font-size:28px;margin:4px 0}.stat small{color:var(--muted)}
+.stat{position:relative;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px}.stat span{color:var(--muted);font-size:14px}.stat strong{display:block;font-size:28px;margin:4px 0}.stat small{color:var(--muted)}
 .stat.first{border-color:#2bb673;background:#eefaf3}
 .narrow{width:110px;min-height:38px}.note{width:210px;min-height:38px}.inline select{width:auto;min-height:38px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.note-row{display:flex;align-items:center;gap:8px;margin:0}.note-row .q{width:90px}

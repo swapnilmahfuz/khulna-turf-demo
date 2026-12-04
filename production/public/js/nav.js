@@ -15,6 +15,14 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) setOpen(false); });
   }
 
+  // The small "i" buttons: only one open at a time; a tap elsewhere or Escape closes it.
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.info[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('details.info[open]').forEach(function (d) { d.removeAttribute('open'); });
+  });
+
   // Wide tables turn into cards on phones: each cell gets its column name from the header.
   document.querySelectorAll('table.prices, table.tbl').forEach(function (t) {
     var heads = t.querySelectorAll('thead th');

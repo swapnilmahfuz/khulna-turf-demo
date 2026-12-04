@@ -123,6 +123,20 @@ class StaffNavTest extends TestCase
         $this->assertStringEndsWith('?v='.substr(md5_file(public_path('css/app.css')), 0, 10), $a, 'the fingerprint is the file\'s own content');
     }
 
+    public function test_dashboard_cards_are_plain_with_the_details_behind_a_small_i_button(): void
+    {
+        $html = $this->actingAs($this->owner())->get('/dashboard')->assertOk()->getContent();
+        $this->assertSame(4, substr_count($html, '<details class="info">'), 'one i button on each of the four figures');
+        $this->assertSame(1, preg_match('#<div class="stats">(.*?)</div>\s*<div class="overview">#s', $html, $cards));
+        $this->assertStringNotContainsString('<small>', $cards[1], 'no grey description lines on the figure cards');
+        $this->assertSame(1, preg_match('#<div class="quick">(.*?)</div>\s*@?#s', $html, $tiles));
+        $this->assertStringNotContainsString('<small>', $tiles[1], 'the shortcut tiles are just a name');
+        $this->assertStringContainsString('Money received today', $html, 'the detail is still there, inside the i button');
+        $this->assertStringNotContainsString('keep your club moving', $html, 'no filler line in the hero');
+        $this->assertStringNotContainsString('Count and close the day', $html, 'the shortcut tiles are just a name');
+        $this->assertStringContainsString('aria-label="About Payments due"', $html, 'the button has a name for screen readers');
+    }
+
     public function test_no_inline_event_handlers_in_the_staff_layout(): void
     {
         $html = $this->actingAs($this->owner())->get('/dashboard')->getContent();

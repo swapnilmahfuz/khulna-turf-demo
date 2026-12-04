@@ -23,6 +23,16 @@ try{
     }
     assert.equal(await p.locator('aside.side').isVisible(),false,'no sidebar on a phone');
 
+    // the small "i" buttons open a box that stays on the screen, one at a time
+    const infos=await p.locator('.stats .info summary').all();assert.equal(infos.length,4,'four i buttons on the dashboard');
+    for(const i of infos){
+      await i.click();
+      const box=await p.locator('.stats details.info[open] p').boundingBox();
+      assert.ok(box&&box.x>=0&&box.x+box.width<=width+0.5,'the i box is fully on the screen ('+width+')');
+      assert.equal(await p.locator('.stats details.info[open]').count(),1,'only one i box open');
+    }
+    await p.keyboard.press('Escape');assert.equal(await p.locator('.stats details.info[open]').count(),0,'Escape closes the i box');
+    await infos[1].click();await p.click('h1');assert.equal(await p.locator('.stats details.info[open]').count(),0,'a tap elsewhere closes the i box');
     await p.click('#more-open');await p.locator('#more-sheet').waitFor({state:'visible'});
     assert.equal(await p.locator('#more-open').getAttribute('aria-expanded'),'true');
     const links=await p.locator('#more-sheet .sheet-grid a').evaluateAll(a=>a.map(x=>x.getAttribute('href')));
