@@ -64,6 +64,11 @@
     <div class="sheet-panel">
       <div class="sheet-head"><a class="avatarlink" href="{{ route('profile') }}" aria-label="Your profile and photo">@include('partials.avatar', ['user' => $me])</a><a class="whotext" href="{{ route('profile') }}">{{ $me->name }}<small>{{ $roleName }}</small></a>
         <button type="button" class="iconbtn" data-close aria-label="Close">@include('partials.icon', ['n' => 'close'])</button></div>
+      <div class="sheet-help">
+        <input type="search" id="faq-q" placeholder="Ask: how do I void a booking?" aria-label="Ask a question" autocomplete="off" enterkeyhint="search" data-url="{{ route('help.json') }}" data-page="{{ route('help') }}">
+        <div id="faq-res" class="faq-res" hidden aria-live="polite"></div>
+      </div>
+      <div id="sheet-menu">
       @foreach ($navGroups as $groupName => $items)
         <p class="navlabel">{{ $groupName }}</p>
         <div class="sheet-grid">
@@ -72,6 +77,7 @@
           @endforeach
         </div>
       @endforeach
+      </div>
       <div class="sheet-foot">
         <a class="btn grey small" href="{{ url('/') }}" target="_blank" rel="noopener">Public site</a>
         <form method="post" action="{{ route('logout') }}">@csrf<button class="btn small danger">Log out</button></form>
@@ -84,6 +90,7 @@
 @endauth
 <script src="{{ \App\Support\Assets::url('js/confirm.js') }}" defer></script>
 <script src="{{ \App\Support\Assets::url('js/nav.js') }}" defer></script>
+<script src="{{ \App\Support\Assets::url('js/help.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>

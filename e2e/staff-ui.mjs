@@ -68,6 +68,30 @@ try{
       assert.equal(await p.locator('#picture').evaluate(i=>i.files.length),1,'the picture stays chosen: nothing is refused');
       await p.goto(BASE+'/dashboard');
     }
+    if(width===390){
+      // Help: the Ask box in the phone menu finds answers while typing; the Help page filters too
+      await p.goto(BASE+'/dashboard');await p.click('#more-open');await p.locator('#more-sheet').waitFor({state:'visible'});
+      await p.fill('#faq-q','void');
+      await p.getByText('How do I cancel (void) a booking?').first().waitFor();
+      assert.equal(await p.locator('#sheet-menu').isHidden(),true,'while asking, the menu steps aside');
+      await p.getByText('How do I cancel (void) a booking?').first().click();
+      await p.getByText('Write the reason and type the void PIN').waitFor();
+      assert.equal(await p.locator('#faq-res a.faqall').count(),1,'a link to all questions');
+      await p.fill('#faq-q','বাতিল');await p.getByText('How do I cancel (void) a booking?').first().waitFor();   // Bangla words find it too
+      await p.fill('#faq-q','how do i collect the rest of the money');await p.getByText('How do I collect the rest of the money?').first().waitFor();
+      await p.fill('#faq-q','zzzzqq');await p.getByText('No question matches').waitFor();
+      await p.fill('#faq-q','');assert.equal(await p.locator('#sheet-menu').isVisible(),true,'cleared: the menu is back');
+      assert.equal(await p.locator('#faq-res').isHidden(),true);
+      await p.fill('#faq-q','receipt');await p.locator('#faq-res a.faqall').click();await p.waitForURL('**/help');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'the Help page fits the phone');
+      const total=await p.locator('.faqi').count();assert.ok(total>=30,'the Owner sees all the questions ('+total+')');
+      await p.fill('#help-q','cash');
+      assert.ok(await p.locator('.faqi:not([hidden])').count()<total&&await p.locator('.faqi:not([hidden])').count()>=2,'typing narrows the list');
+      assert.match(await p.locator('#help-count').innerText(),/ of \d+ questions/);
+      await p.fill('#help-q','zzzzqq');await p.locator('#help-none').waitFor({state:'visible'});
+      await p.fill('#help-q','');assert.equal(await p.locator('.faqi:not([hidden])').count(),total);
+      await p.goto(BASE+'/dashboard');
+    }
     // the small "i" buttons open a box that stays on the screen, one at a time
     const infos=await p.locator('.stats .info summary').all();assert.equal(infos.length,4,'four i buttons on the dashboard');
     for(const i of infos){

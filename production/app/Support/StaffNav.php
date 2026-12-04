@@ -49,6 +49,8 @@ final class StaffNav
             ],
         ];
 
+        $g['Help'] = [['Help & FAQ', 'help', 'help', ['help'], true]];
+
         $out = [];
         foreach ($g as $name => $items) {
             $rows = [];

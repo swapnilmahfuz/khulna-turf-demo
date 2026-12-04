@@ -26,7 +26,7 @@ class StaffNavTest extends TestCase
     public function test_the_owner_sees_every_menu_group_and_four_big_phone_buttons_with_verify_qr(): void
     {
         $groups = StaffNav::groups($this->owner());
-        $this->assertSame(['Workspace', 'Money', 'Club', 'Admin'], array_keys($groups));
+        $this->assertSame(['Workspace', 'Money', 'Club', 'Admin', 'Help'], array_keys($groups));
         $this->assertContains('Health', $this->labels($groups));
         $this->assertContains('Settings', $this->labels($groups));
         $this->assertSame(['Home', 'Book', 'Verify', 'Shop'], array_column(StaffNav::tabs($this->owner()), 'label'));

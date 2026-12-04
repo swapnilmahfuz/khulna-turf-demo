@@ -51,6 +51,24 @@ aside.side{position:sticky;top:0;height:100vh;background:#fff;border-right:1px s
 .auth{min-height:100vh;display:grid;place-items:center;padding:16px}.login{width:100%;max-width:380px}
 .prices{width:100%;border-collapse:collapse}.prices th,.prices td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}.prices input{max-width:140px}
 
+/* help */
+.helpbar{margin:0 0 14px;max-width:760px}.helpbar input{font-size:16px;min-height:50px;border-radius:14px}.helpbar p{margin:6px 2px 0}
+.helptopic h2{margin-bottom:8px}
+.faqi{border-top:1px solid var(--border)}.faqi:first-of-type{border-top:0}
+.faqi[hidden],.helptopic[hidden]{display:none}
+.faqi summary{cursor:pointer;list-style:none;padding:12px 28px 12px 0;font-weight:600;position:relative}
+.faqi summary::-webkit-details-marker{display:none}
+.faqi summary::after{content:'';position:absolute;right:6px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.faqi[open] summary::after{transform:rotate(-135deg);margin-top:-2px}
+.faqi p{margin:0 0 12px;color:#35503f;line-height:1.55}
+.faqtopic{display:inline-block;margin:0 0 12px;padding:2px 10px;border-radius:999px;background:#eaf2e8;color:var(--green);font-size:12px;font-weight:700}
+.sheet-help{margin:6px 0 4px}
+.sheet-help input{min-height:50px;font-size:16px;border-radius:14px;background:#f5f7f5}
+.faq-res{margin-top:6px}.faq-res .faqi{background:#f5f7f5;border:0;border-radius:12px;padding:0 14px;margin:0 0 8px}.faq-res .faqi summary{padding:12px 24px 12px 0}
+.faq-res .muted{margin:8px 2px}
+.faqall{display:block;margin:6px 0 4px;padding:10px 0;font-weight:700;color:var(--green);text-decoration:none}
+#sheet-menu[hidden]{display:none}
+
 /* Feed admin */
 .fpreview{margin:8px 0}.fpreview img{display:block;width:100%;max-width:420px;aspect-ratio:16/9;border-radius:12px;background:#0e2218;border:1px solid var(--border)}
 .fpreview img.fit-cover{object-fit:cover}.fpreview img.fit-contain{object-fit:contain}.fpreview small{display:block;margin-top:4px}

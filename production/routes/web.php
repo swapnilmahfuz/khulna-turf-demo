@@ -9,6 +9,7 @@ use App\Http\Controllers\CashController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LiveAdminController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsAdminController;
@@ -81,6 +82,10 @@ Route::get('/v/{token}', [VerifyController::class, 'show'])->middleware('throttl
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // help: questions and answers for the people who run the turf
+    Route::get('/help', [HelpController::class, 'index'])->name('help');
+    Route::get('/help/faq.json', [HelpController::class, 'json'])->middleware('throttle:60,1')->name('help.json');
 
     // my own profile picture (everybody who is logged in; there is no id in the address, so nobody can reach another person's)
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
