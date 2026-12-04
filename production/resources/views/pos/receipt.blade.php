@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Receipt {{ $sale->code }}</title><link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}"><link rel="stylesheet" href="{{ asset('css/receipt.css') }}"></head>
+<title>Receipt {{ $sale->code }}</title><link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}"><link rel="stylesheet" href="{{ \App\Support\Assets::url('css/receipt.css') }}"></head>
 <body>
 @php
     $n = fn ($v) => '৳'.number_format((int) $v);
@@ -19,5 +19,5 @@
 @endphp
 @include('partials.receipt-actions', ['back' => route('pos'), 'backLabel' => '← Shop'])
 @include('partials.receipt-card', ['card' => $card])
-<script src="{{ asset('js/receipt.js') }}"></script>
+<script src="{{ \App\Support\Assets::url('js/receipt.js') }}"></script>
 </body></html>

@@ -6,7 +6,7 @@
 <title>@yield('title', 'Khulna Turf')</title>
 <meta name="description" content="Khulna Turf: floodlit 5-a-side pitch, open 24 hours. See free slots, the feed and live matches.">
 <link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
-<link rel="stylesheet" href="{{ asset('css/public.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\Assets::url('css/public.css') }}">
 </head>
 <body class="public-mode">
 @php($tab = $tab ?? 'slots')
@@ -24,7 +24,7 @@
   <div class="public-main" role="main">@yield('content')</div>
   <div class="public-foot" role="contentinfo">KHULNA TURF · KHULNA, BANGLADESH</div>
 </div>
-<script src="{{ asset('js/public.js') }}"></script>
+<script src="{{ \App\Support\Assets::url('js/public.js') }}"></script>
 @stack('scripts')
 </body>
 </html>

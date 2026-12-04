@@ -7,7 +7,7 @@
   @foreach ($stories as $i => $st)<button type="button" class="pub-story" data-src="{{ $st['url'] }}" data-i="{{ $i }}" aria-label="Open story {{ $i + 1 }}"><img src="{{ $st['url'] }}" alt="" loading="lazy" width="72" height="72"></button>@endforeach
 </div>
 <div class="pub-storyview" id="storyview" hidden role="dialog" aria-modal="true" aria-label="Story"><div class="bars" id="storybars"></div><img id="storyimg" alt="Story"><button type="button" class="x" id="storyclose" aria-label="Close">×</button><button type="button" class="nx prev" id="storyprev" aria-label="Previous">‹</button><button type="button" class="nx next" id="storynext" aria-label="Next">›</button></div>
-<script src="{{ asset('js/feed.js') }}" defer></script>
+<script src="{{ \App\Support\Assets::url('js/feed.js') }}" defer></script>
 @endif
 @if ($posts)
 <div class="pub-newsgrid">

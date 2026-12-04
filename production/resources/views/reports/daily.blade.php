@@ -52,4 +52,4 @@
   <div class="card wide"><p class="muted">No report has been generated for {{ $date }} yet.</p></div>
 @endif
 @endsection
-@push('scripts')<script src="{{ asset('js/receipt.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/receipt.js') }}"></script>@endpush

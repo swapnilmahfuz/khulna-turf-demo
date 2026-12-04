@@ -30,4 +30,4 @@
   @can('retail.history')<a class="btn grey" href="{{ route('pos.history') }}">Sales history</a>@endcan
 </form>
 @endsection
-@push('scripts')<script src="{{ asset('js/pos.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/pos.js') }}"></script>@endpush

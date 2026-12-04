@@ -57,4 +57,4 @@
   @endif
 </div>
 @endsection
-@push('scripts')<script src="{{ asset('js/calendar.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/calendar.js') }}"></script>@endpush

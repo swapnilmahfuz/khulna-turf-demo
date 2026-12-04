@@ -101,6 +101,28 @@ class StaffNavTest extends TestCase
         }
     }
 
+    public function test_every_style_sheet_and_script_link_carries_a_fingerprint_so_updates_reach_every_browser(): void
+    {
+        foreach (['/login', '/'] as $guest) {
+            $html = $this->get($guest)->getContent();
+            preg_match_all('#(?:href|src)="[^"]*/(?:css|js)/[^"]+"#', $html, $m);
+            $this->assertNotEmpty($m[0], "$guest links its files");
+            foreach ($m[0] as $link) {
+                $this->assertMatchesRegularExpression('#\.(?:css|js)\?v=[0-9a-f]{10}"#', $link, "$guest: $link has no fingerprint");
+            }
+        }
+        foreach (['/dashboard', '/calendar', '/pos', '/prices', '/cash', '/scoreboard'] as $page) {
+            $html = $this->actingAs($this->owner())->get($page)->getContent();
+            preg_match_all('#(?:href|src)="[^"]*/(?:css|js)/[^"]+"#', $html, $m);
+            foreach ($m[0] as $link) {
+                $this->assertMatchesRegularExpression('#\.(?:css|js)\?v=[0-9a-f]{10}"#', $link, "$page: $link has no fingerprint");
+            }
+        }
+        $a = \App\Support\Assets::url('css/app.css');
+        $this->assertSame($a, \App\Support\Assets::url('css/app.css'));
+        $this->assertStringEndsWith('?v='.substr(md5_file(public_path('css/app.css')), 0, 10), $a, 'the fingerprint is the file\'s own content');
+    }
+
     public function test_no_inline_event_handlers_in_the_staff_layout(): void
     {
         $html = $this->actingAs($this->owner())->get('/dashboard')->getContent();

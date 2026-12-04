@@ -60,4 +60,4 @@
   @endcan
 </div>
 @endsection
-@push('scripts')<script src="{{ asset('js/cash.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/cash.js') }}"></script>@endpush

@@ -70,5 +70,5 @@
   @foreach (range(1, 16) as $n)@php($t = $clock->slotLabels($n))<label class="check" style="display:inline-block;margin-right:12px"><input type="checkbox" name="hot[]" value="{{ $n }}" @checked($hot[$n] ?? false)> {{ $t['start'] }}</label>@endforeach
   <div><button class="btn">Save HOT labels</button></div>
 </form>
-@push('scripts')<script src="{{ asset('js/prices.js') }}" defer></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/prices.js') }}" defer></script>@endpush
 @endsection

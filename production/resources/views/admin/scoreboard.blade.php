@@ -18,4 +18,4 @@
   <p><a class="btn small" href="{{ route('tv', $token) }}" target="_blank" rel="noopener">Open TV view</a> <span class="muted">Open this link on the big screen. It follows these buttons by itself.</span></p>
 </div>
 @endsection
-@push('scripts')<script src="{{ asset('js/scoreboard.js') }}"></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/scoreboard.js') }}"></script>@endpush

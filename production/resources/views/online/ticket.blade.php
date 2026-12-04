@@ -11,5 +11,5 @@
     <p class="muted">We also sent you an SMS.</p>
   </div>
 </div></section>
-<script src="{{ asset('js/ticket.js') }}" defer></script>
+<script src="{{ \App\Support\Assets::url('js/ticket.js') }}" defer></script>
 @endsection

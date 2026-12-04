@@ -7,7 +7,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'Khulna Turf')</title>
 <link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
-<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\Assets::url('css/app.css') }}">
 </head>
 <body>
 @auth
@@ -83,8 +83,8 @@
 @else
 <main class="auth">@yield('content')</main>
 @endauth
-<script src="{{ asset('js/confirm.js') }}" defer></script>
-<script src="{{ asset('js/nav.js') }}" defer></script>
+<script src="{{ \App\Support\Assets::url('js/confirm.js') }}" defer></script>
+<script src="{{ \App\Support\Assets::url('js/nav.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>
