@@ -1,5 +1,9 @@
 (function () {
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the chosen day is only for this view: take ?date= out of the address once the page shows, so a refresh (or coming back later) starts from today
+  if (document.querySelector('.pub-days') && /[?&]date=/.test(location.search)) {
+    try { var u = new URL(location.href); u.searchParams.delete('date'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* the address stays */ }
+  }
   // the date box submits by itself
   var pd = document.getElementById('pub-date');
   if (pd) pd.addEventListener('change', function () { if (pd.value) pd.form.submit(); });

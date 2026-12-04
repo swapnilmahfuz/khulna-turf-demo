@@ -33,6 +33,43 @@ class PublicSiteTest extends TestCase
         return app(NewsService::class)->create($this->owner(), array_merge(['title' => 'New floodlights', 'body' => 'Brighter light for night games.'], $o));
     }
 
+    public function test_the_day_chips_say_the_month_and_year_and_the_date_box_has_its_own_row(): void
+    {
+        $this->nowIs('2026-12-05 10:00:00');
+        $h = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('<b class="disp">5<sup>th</sup></b><small class="my">Dec 2026</small>', $h, 'today: 5th Dec 2026');
+        $this->assertStringContainsString('<b class="disp">6<sup>th</sup></b><small class="my">Dec 2026</small>', $h);
+        $this->assertStringContainsString('aria-label="Sunday, 6 December 2026"', $h);
+        $this->assertStringContainsString('Weekend', $h);
+        $chips = strpos($h, 'class="pub-days"');
+        $box = strpos($h, 'class="pub-pickrow"');
+        $this->assertGreaterThan(0, $chips);
+        $this->assertGreaterThan($chips, $box, 'the date box comes after the chips, as its own row');
+        $this->assertSame(1, preg_match('#<div class="pub-days">(.*?)\n  </div>#s', $h, $m));
+        $this->assertStringNotContainsString('type="date"', $m[1], 'no date box hidden at the end of the sliding chips');
+        $this->assertStringContainsString('Pick another date', $h);
+        $this->assertStringContainsString('autocomplete="off"', substr($h, $box, 400), 'the browser does not bring back an old day');
+        $this->assertStringNotContainsString('class="pub-chip more"', $h);
+    }
+
+    public function test_every_slot_card_carries_its_date_so_the_visitor_is_sure_which_day_it_is(): void
+    {
+        $this->nowIs('2026-12-05 10:00:00');
+        $h = $this->get('/?date=2026-12-09')->assertOk()->getContent();
+        $this->assertSame(16, substr_count($h, 'data-pub-slot='), 'all 16 slot cards');
+        $this->assertSame(16, substr_count($h, '<div class="d">Wed, 9 Dec 2026</div>'));
+    }
+
+    public function test_a_picked_day_is_only_for_that_view_so_a_refresh_starts_from_today(): void
+    {
+        $js = file_get_contents(public_path('js/public.js'));
+        $this->assertStringContainsString("searchParams.delete('date')", $js);
+        $this->assertStringContainsString('history.replaceState', $js);
+        $this->nowIs('2026-12-05 10:00:00');
+        $first = $this->get('/')->getContent();   // opening the site fresh: today is the chosen chip
+        $this->assertSame(1, preg_match('#<a class="pub-chip on[^"]*" href="[^"]*\?date=2026-12-05"\s+aria-current="date"#', $first));
+    }
+
     public function test_the_three_tabs_open_without_logging_in(): void
     {
         $this->get('/')->assertOk()->assertSee('Slots')->assertSee('Feed')->assertSee('Live')->assertSee('Book the')->assertSee('Staff login');

@@ -8,9 +8,10 @@
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
   $bookUrl = fn ($x) => ($onlineOpen ?? false) && $x['status'] === 'Available' ? url('/book/'.$date.'/'.$x['slot_no']) : null;
-  $card = function ($x, $i) use ($bookUrl) {
+  $dshort = \Carbon\CarbonImmutable::parse($date)->format('D, j M Y');
+  $card = function ($x, $i) use ($bookUrl, $dshort) {
       $c = strtolower($x['status']); $prime = ! empty($x['hot']) && $c !== 'ended';
-      $html = '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
+      $html = '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div><div class="d">'.e($dshort).'</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
       return ($u = $bookUrl($x)) ? '<a class="ps-link" href="'.e($u).'" aria-label="Book slot '.e($x['start']).'">'.$html.'</a>' : $html;
   };
   $dt = \Carbon\CarbonImmutable::parse($date);
@@ -32,10 +33,11 @@
     @foreach ($days as $d)@php
       $di = \Carbon\CarbonImmutable::parse($d); $wk = in_array((int) $di->format('N'), [5, 6], true);
     @endphp
-      <a class="pub-chip {{ $d === $date ? 'on' : '' }} {{ $wk ? 'wk' : '' }}" href="{{ url('/') }}?date={{ $d }}" @if($d === $date) aria-current="date" @endif><small>{{ $d === $today ? 'Today' : $di->format('D') }}</small><b class="disp">{{ $di->format('j') }}</b><small>{{ $wk ? 'Weekend' : 'Weekday' }}</small></a>
+      <a class="pub-chip {{ $d === $date ? 'on' : '' }} {{ $wk ? 'wk' : '' }}" href="{{ url('/') }}?date={{ $d }}" @if($d === $date) aria-current="date" @endif aria-label="{{ $di->format('l, j F Y') }}"><small>{{ $d === $today ? 'Today' : $di->format('D') }}</small><b class="disp">{{ $di->format('j') }}<sup>{{ $di->format('S') }}</sup></b><small class="my">{{ $di->format('M Y') }}</small><small class="wd">{{ $wk ? 'Weekend' : 'Weekday' }}</small></a>
     @endforeach
-    <form method="get" action="{{ url('/') }}" class="pub-chip more"><label for="pub-date"><small>More dates</small></label><input id="pub-date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" max="{{ $max }}"><noscript><button>Go</button></noscript></form>
+
   </div>
+  <form method="get" action="{{ url('/') }}" class="pub-pickrow"><label for="pub-date">Pick another date</label><input id="pub-date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" max="{{ $max }}" autocomplete="off"><noscript><button>Go</button></noscript></form>
   @if ($ended)
   <details class="pub-ended"><summary><span><b>Earlier today</b> · {{ count($ended) }} slot{{ count($ended) === 1 ? '' : 's' }} ended (12:00 am – {{ end($ended)['end'] }})</span><em>SHOW</em></summary><div class="pub-grid">@foreach ($ended as $x){!! $card($x, 0) !!}@endforeach</div></details>
   @endif
