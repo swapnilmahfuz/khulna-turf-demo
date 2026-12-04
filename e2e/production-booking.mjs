@@ -49,10 +49,20 @@ try{
   await p.getByRole('button',{name:'Confirm booking'}).click();
   await p.waitForURL(/\/receipt/);
   await p.getByText('Rahim Uddin').waitFor();await p.getByText('01711111111').waitFor();
-  assert.equal(await p.locator('img.qr').evaluate(i=>i.complete&&i.naturalWidth>0),true,'the QR image loads (CSP allows it)');
+  assert.equal(await p.locator('#rc-qr').evaluate(i=>i.complete&&i.naturalWidth>0),true,'the QR image loads (CSP allows it)');
   await p.screenshot({path:shot('prod-3-receipt.png')});
-  const code=(await p.locator('main.r p.c b').first().innerText()).replace(/\s.*/,'');
+  const code=(await p.locator('.rc-code').innerText()).trim();
   assert.match(code,/^KT-\d{6}$/);
+  // The receipt can be saved as a JPG (drawn in the browser) and shared as one
+  const [rdl]=await Promise.all([p.waitForEvent('download'),p.click('#download')]);
+  assert.equal(rdl.suggestedFilename(),code+'-receipt.jpg');
+  const jpg=await (await import('node:fs/promises')).readFile(await rdl.path());
+  assert.equal(jpg[0],0xff);assert.equal(jpg[1],0xd8);assert.ok(jpg.length>20000,'the JPG is a real picture, not empty');
+  const jw=jpg.readUInt16BE(jpg.indexOf(Buffer.from([0xff,0xc0]))+7);assert.equal(jw,1200,'the JPG is 1200 px wide');
+  const [rdl2]=await Promise.all([p.waitForEvent('download'),p.click('#share')]);  // no share sheet in this browser: it falls back to saving
+  assert.equal(rdl2.suggestedFilename(),code+'-receipt.jpg');
+  await p.getByText('Attach it in WhatsApp').waitFor();
+  await rdl.saveAs(shot('prod-3-receipt.jpg'));
 
   // The slot now shows Booked; a second hold on it is refused
   await p.goto(BASE+'/calendar?date='+new Date(Date.now()+6*864e5).toISOString().slice(0,10));
