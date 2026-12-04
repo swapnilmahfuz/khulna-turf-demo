@@ -130,6 +130,13 @@ try{
   await p.fill('#name','Football');await p.fill('#price','800');await p.fill('#stock','5');await p.fill('#category','Balls');
   await p.getByRole('button',{name:'Add product'}).click();await p.getByText('Product added.').waitFor();
   await p.goto(BASE+'/pos');
+  assert.equal(await p.locator('#complete').isDisabled(),true,'Complete sale waits until something is picked');
+  await p.fill('#psearch','zzz');assert.equal(await p.locator('.prow:visible').count(),0);await p.locator('#pnone').waitFor();
+  await p.fill('#psearch','foot');assert.equal(await p.locator('.prow:visible').count(),1);await p.fill('#psearch','');
+  await p.locator('.stepbtn[data-step="1"]').first().click();
+  await p.waitForFunction(()=>document.getElementById('p-total').textContent==='800');
+  assert.equal(await p.locator('#complete').isDisabled(),false);assert.match(await p.locator('#p-count').innerText(),/1 item/);
+  await p.locator('.stepbtn[data-step="-1"]').first().click();assert.equal(await p.locator('#complete').isDisabled(),true);
   await p.locator('input.qty').first().fill('2');
   await p.waitForFunction(()=>document.getElementById('p-total').textContent==='1,600');
   await p.fill('#discount','100');
@@ -139,7 +146,7 @@ try{
   await p.waitForURL(/\/pos\/sales\/RS-\d{6}\/receipt/);
   await p.getByText('2 × 800').waitFor();await p.getByText('Discount').waitFor();
   await p.goto(BASE+'/pos');
-  assert.equal(await p.locator('tbody tr').first().locator('td').nth(2).innerText(),'3','stock went down to 3');
+  assert.equal(await p.locator('.pstock').first().innerText(),'3 in stock','stock went down to 3');
   await p.locator('input.qty').first().fill('9');
   assert.equal(await p.locator('input.qty').first().evaluate(i=>i.validity.rangeOverflow),true,'the browser stops a quantity above the stock (the server checks it again)');
   // expense (cash)

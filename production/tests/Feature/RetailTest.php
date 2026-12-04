@@ -226,6 +226,25 @@ class RetailTest extends TestCase
         $this->actingAs($pos)->get("/pos/sales/{$mine['code']}/receipt")->assertOk();
     }
 
+    public function test_the_shop_screen_has_steppers_search_a_sticky_total_and_a_friendly_empty_state(): void
+    {
+        $staff = $this->staff();
+        $empty = $this->actingAs($staff)->get('/pos')->assertOk()->getContent();
+        $this->assertStringContainsString('No products yet', $empty);
+        $this->assertStringNotContainsString('id="psearch"', $empty, 'nothing to search yet');
+        $this->assertStringContainsString('id="complete" disabled', $empty, 'nothing to sell yet');
+
+        $this->product('Football', 800, 10);
+        $this->product('Cap', 300, 0, 'Wear');
+        $html = $this->actingAs($staff)->get('/pos')->assertOk()->getContent();
+        foreach (['id="psearch"', 'class="posbar"', 'data-step="-1"', 'data-step="1"', 'id="p-total"', 'id="p-sub"', 'id="p-disc"', '10 in stock', 'Out of stock', 'name="items[0][product_id]"'] as $needle) {
+            $this->assertStringContainsString($needle, $html, $needle);
+        }
+        $this->assertSame(2, substr_count($html, 'class="prow'), 'one row per product');
+        $this->assertStringContainsString('name="items[1][qty]"', $html);
+        $this->assertSame(1, preg_match('#<div class="prow out".*?data-step="-1"[^>]*disabled#s', $html), 'the sold-out one cannot be stepped');
+    }
+
     public function test_the_pos_page_checkout_through_the_form(): void
     {
         $ball = $this->product('Football', 800, 10);
