@@ -9,7 +9,7 @@ use App\Support\BusinessClock;
 
 /**
  * What the PUBLIC may see of a date (R24): slot number, time, status and the list price. NOTHING else, ever:
- * no names, mobiles, booking codes or payment amounts. A held slot shows as Booked; a maintenance block as Unavailable.
+ * no names, mobiles, booking codes or payment amounts. A held slot shows as Booked; a staff-reserved slot as Reserved (no name, never bookable online); a maintenance block as Unavailable.
  * Window: today ... today + 60 days (the same as Staff).
  */
 class PublicSlots
@@ -34,7 +34,7 @@ class PublicSlots
         return array_map(fn (array $s) => [
             'slot_no' => $s['slot_no'], 'start' => $s['start'], 'end' => $s['end'], 'start24' => $s['start24'], 'end24' => $s['end24'], 'price' => $s['price'], 'hot' => $s['hot'],
             'status' => $s['ended'] ? 'Ended' : match ($s['status']) {
-                'booked', 'hold' => 'Booked', 'blocked' => 'Unavailable', default => 'Available',
+                'booked', 'hold' => 'Booked', 'reserved' => 'Reserved', 'blocked' => 'Unavailable', default => 'Available',
             },
         ], $this->slots->forDate($date));
     }

@@ -16,7 +16,7 @@ Every money-changing request includes `request_key` (UUID generated when the for
 | Method | Path | Body / Notes | Errors |
 |---|---|---|---|
 | GET | `/calendar?date=YYYY-MM-DD` | page | |
-| GET | `/api/slots?date=` | `[{slot_no, start, end, next_day, price, status, hold:{by, expires_in}, booking:{code, due}}]` | |
+| GET | `/api/slots?date=` | `[{slot_no, start, end, next_day, price, status, hold:{by, expires_in}, booking:{code, due}, reservation:{id, name, mobile, note}}]` (staff only; `status` can be `reserved`) | |
 | POST | `/api/holds` | `{date, slot_no}` → `{hold_id, expires_at, server_now, price}` | 409 SLOT_TAKEN, 422 PAST_SLOT, 403 BEYOND_LIMIT |
 | DELETE | `/api/holds/{id}` | release own hold | |
 | GET | `/api/customers/lookup?mobile=` | `{name}` (`{name: null}` when the number is new: 200 instead of 404, R32) | |

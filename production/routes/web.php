@@ -4,6 +4,7 @@ use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BkashCheckController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\DashboardController;
@@ -122,6 +123,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/api/customers/lookup', [SlotApiController::class, 'lookup'])->name('api.customers.lookup');
         Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create');
         Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+        // Reserved slots (R48): staff side only
+        Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::get('/reservations/{id}/book', [ReservationController::class, 'book'])->whereNumber('id')->name('reservations.book');
+        Route::post('/reservations/{id}/book', [ReservationController::class, 'finalise'])->whereNumber('id')->name('reservations.finalise');
+        Route::post('/reservations/{id}/release', [ReservationController::class, 'release'])->whereNumber('id')->name('reservations.release');
     });
     Route::get('/bookings/{code}', [BookingController::class, 'show'])->middleware('can:booking.view')->name('bookings.show');
     Route::post('/bookings/{code}/payments', [BookingController::class, 'pay'])->middleware('can:booking.collect')->name('bookings.pay');

@@ -2,7 +2,7 @@
   var f = document.getElementById('bform');
   if (!f) return;
   var csrf = document.querySelector('meta[name=csrf-token]').content;
-  var left = Number(f.dataset.seconds), price = Number(f.dataset.price);
+  var left = Number(f.dataset.seconds || 0), price = Number(f.dataset.price);
   var el = document.getElementById('left'), btn = document.getElementById('confirm');
   function fmt(n) { return n.toLocaleString('en-US'); }
   function tick() {
@@ -17,7 +17,7 @@
     left -= 1;
     setTimeout(tick, 1000);
   }
-  tick();   // the countdown is only a convenience: the server decides expiry
+  if (el) tick();   // the countdown is only a convenience: the server decides expiry
 
   function total() {
     var t = document.getElementById('discount_type'), v = document.getElementById('discount_value');
@@ -49,7 +49,8 @@
   });
 
   f.addEventListener('submit', function () { btn.disabled = true; setTimeout(function () { btn.disabled = false; }, 8000); });   // a double click sends one request; the request_key makes a retry safe anyway
-  document.getElementById('cancel').addEventListener('click', function () {
+  var cancel = document.getElementById('cancel');
+  if (cancel) cancel.addEventListener('click', function () {
     fetch(f.dataset.release, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' }, credentials: 'same-origin' })
       .finally(function () { location.href = f.dataset.calendar; });
   });

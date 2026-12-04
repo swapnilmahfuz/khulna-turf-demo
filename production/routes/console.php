@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Booking\ReservationService;
 use App\Services\Feed\FeedService;
 use App\Services\Online\OnlineBookingService;
 use App\Support\Preflight;
@@ -14,3 +15,5 @@ Schedule::call(fn () => app(Preflight::class)->beat())->name('cron-heartbeat')->
 Schedule::call(fn () => app(OnlineBookingService::class)->expirePending())->name('online-expire')->everyMinute()->withoutOverlapping();
 Schedule::call(fn () => app(FeedService::class)->purgeExpired())->name('feed-purge')->everyMinute()->withoutOverlapping();
 Schedule::call(fn () => app(OnlineBookingService::class)->reconcile())->name('online-reconcile')->everyMinute()->withoutOverlapping();
+// a reserved slot whose time is over becomes "Expired" by itself (R48)
+Schedule::call(fn () => app(ReservationService::class)->expireEnded())->name('reservations-expire')->everyMinute()->withoutOverlapping();

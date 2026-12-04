@@ -24,7 +24,7 @@ class BookingController extends Controller
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:60'], 'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
-            'status' => ['nullable', 'in:all,due,paid,void'], 'source' => ['nullable', 'in:all,staff,online'],
+            'status' => ['nullable', 'in:all,due,paid,void'], 'tab' => ['nullable', 'in:all,held'], 'source' => ['nullable', 'in:all,staff,online'],
         ]);
         $q = trim((string) ($data['q'] ?? ''));
         $query = Booking::query();
@@ -56,7 +56,11 @@ class BookingController extends Controller
             $query->where('source', $data['source']);
         }
 
+        $res = app(\App\Services\Booking\ReservationService::class);
+        $held = $res->active();
+
         return view('bookings.index', [
+            'tab' => $request->query('tab') === 'held' ? 'held' : 'all', 'held' => $held, 'heldClosed' => $res->recentClosed(), 'canReserve' => $request->user()->can('booking.create'),
             'rows' => $query->orderByDesc('slot_date')->orderByDesc('slot_no')->orderByDesc('id')->paginate(50)->withQueryString(),
             'f' => ['q' => $q, 'from' => $data['from'] ?? '', 'to' => $data['to'] ?? '', 'status' => $data['status'] ?? 'all', 'source' => $data['source'] ?? 'all'],
             'clock' => $clock,

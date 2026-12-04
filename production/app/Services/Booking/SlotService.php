@@ -23,12 +23,13 @@ class SlotService
         $occ = DB::table('slot_occupancies')->where('turf_id', $turf->id)->where('slot_date', $date)->get()->keyBy('slot_no');
         $bookings = DB::table('bookings')->whereIn('id', $occ->pluck('booking_id')->filter())->get()->keyBy('id');
         $holdOwners = DB::table('slot_holds')->whereIn('id', $occ->pluck('slot_hold_id')->filter())->get()->keyBy('id');
+        $reservations = DB::table('slot_reservations')->where('turf_id', $turf->id)->where('slot_date', $date)->where('status', 'active')->get()->keyBy('slot_no');
         $hot = $this->prices->hotSlots($turf->id);
         $out = [];
         for ($n = 1; $n <= 16; $n++) {
             $label = $this->clock->slotLabels($n);
             $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'range' => $label['range'], 'start24' => $label['start24'], 'end24' => $label['end24'], 'next_day' => false,
-                'price' => $this->prices->forDate($turf->id, $date, $n), 'hot' => $hot[$n] ?? false, 'status' => 'available', 'hold' => null, 'booking' => null,
+                'price' => $this->prices->forDate($turf->id, $date, $n), 'hot' => $hot[$n] ?? false, 'status' => 'available', 'hold' => null, 'booking' => null, 'reservation' => null,
                 'ended' => $this->clock->isEnded($date, $n, $now)];
             $o = $occ->get($n);
             if ($o !== null) {
@@ -36,6 +37,10 @@ class SlotService
                     $b = $bookings->get($o->booking_id);
                     $row['status'] = 'booked';
                     $row['booking'] = ['code' => $b->code, 'due' => $b->status === 'voided' ? 0 : max(0, $b->total - ($b->paid_total - $b->refunded_total))];
+                } elseif ($o->kind === 'reserved' && ($r = $reservations->get($n)) !== null) {
+                    // staff-only details; PublicSlots never copies them (R24)
+                    $row['status'] = 'reserved';
+                    $row['reservation'] = ['id' => (int) $r->id, 'name' => $r->customer_name, 'mobile' => $r->customer_mobile, 'note' => $r->note];
                 } elseif ($o->kind === 'block') {
                     $row['status'] = 'blocked';
                 } elseif ($o->kind === 'hold' && $o->expires_at > $now->format('Y-m-d H:i:s')) {
@@ -47,6 +52,7 @@ class SlotService
             }
             // an ended slot that nobody booked is simply "ended"; a booked slot keeps showing as booked (its booking stays in the register)
             if ($row['ended'] && $row['status'] !== 'booked') {
+                $row['reservation'] = null;
                 $row['status'] = 'ended';
             }
             $out[] = $row;
@@ -73,10 +79,10 @@ class SlotService
         }, $rows);
     }
 
-    /** @return array{booked:int,available:int,hold:int,blocked:int,ended:int,total:int} */
+    /** @return array{booked:int,available:int,hold:int,blocked:int,reserved:int,ended:int,total:int} */
     public function summary(array $slots): array
     {
-        $c = ['booked' => 0, 'available' => 0, 'hold' => 0, 'blocked' => 0, 'ended' => 0, 'total' => count($slots)];
+        $c = ['booked' => 0, 'available' => 0, 'hold' => 0, 'blocked' => 0, 'reserved' => 0, 'ended' => 0, 'total' => count($slots)];
         foreach ($slots as $s) {
             $c[$s['status']]++;
         }

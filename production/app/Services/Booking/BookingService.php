@@ -68,27 +68,53 @@ class BookingService
         }
 
         $booking = DB::transaction(function () use ($user, $in, $key, $name, $mobile, $discountType, $discountValue, $payment, $method, $reference) {
-            $holdId = (int) ($in['hold_id'] ?? 0);
-            // lock the hold FIRST: a locking read always sees the newest committed data (a plain read would use an old snapshot)
-            $hold = DB::table('slot_holds')->where('id', $holdId)->where('user_id', $user->id)->lockForUpdate()->first();
-            if ($hold === null) {
-                // the hold is gone: either it expired, or the same request just won in another process
-                $again = Booking::query()->where('request_key', $key)->lockForUpdate()->first();
-                if ($again !== null) {
-                    return $again;
+            $reservationId = (int) ($in['reservation_id'] ?? 0);
+            if ($reservationId > 0) {
+                // finalise a RESERVED slot (R48): the slot is already ours, no timer
+                $res = DB::table('slot_reservations')->where('id', $reservationId)->lockForUpdate()->first();
+                if ($res === null) {
+                    throw BookingException::invalid('This reservation was not found.');
                 }
-                throw BookingException::holdExpired();
-            }
-            $now = $this->clock->now();
-            $date = (string) $hold->slot_date;
-            $date = substr($date, 0, 10);
-            $slot = (int) $hold->slot_no;
-            $occ = DB::table('slot_occupancies')->where(['turf_id' => $hold->turf_id, 'slot_date' => $date, 'slot_no' => $slot])->lockForUpdate()->first();
-            if ($occ === null || $occ->kind !== 'hold' || (int) $occ->slot_hold_id !== (int) $hold->id || $hold->expires_at <= $now->format('Y-m-d H:i:s')) {
-                throw BookingException::holdExpired();
-            }
-            if ($this->clock->isEnded($date, $slot, $now)) {
-                throw BookingException::pastSlot();
+                if ($res->status !== 'active') {
+                    $again = Booking::query()->where('request_key', $key)->lockForUpdate()->first();
+                    if ($again !== null) {
+                        return $again;
+                    }
+                    throw BookingException::invalid('This reservation is no longer active (it was released, used or expired).');
+                }
+                $now = $this->clock->now();
+                $date = substr((string) $res->slot_date, 0, 10);
+                $slot = (int) $res->slot_no;
+                $hold = (object) ['turf_id' => $res->turf_id, 'id' => null];
+                $occ = DB::table('slot_occupancies')->where(['turf_id' => $res->turf_id, 'slot_date' => $date, 'slot_no' => $slot])->lockForUpdate()->first();
+                if ($occ === null || $occ->kind !== 'reserved') {
+                    throw BookingException::invalid('This reservation is no longer active.');
+                }
+                if ($this->clock->isEnded($date, $slot, $now)) {
+                    throw BookingException::pastSlot();
+                }
+            } else {
+                $holdId = (int) ($in['hold_id'] ?? 0);
+                // lock the hold FIRST: a locking read always sees the newest committed data (a plain read would use an old snapshot)
+                $hold = DB::table('slot_holds')->where('id', $holdId)->where('user_id', $user->id)->lockForUpdate()->first();
+                if ($hold === null) {
+                    // the hold is gone: either it expired, or the same request just won in another process
+                    $again = Booking::query()->where('request_key', $key)->lockForUpdate()->first();
+                    if ($again !== null) {
+                        return $again;
+                    }
+                    throw BookingException::holdExpired();
+                }
+                $now = $this->clock->now();
+                $date = substr((string) $hold->slot_date, 0, 10);
+                $slot = (int) $hold->slot_no;
+                $occ = DB::table('slot_occupancies')->where(['turf_id' => $hold->turf_id, 'slot_date' => $date, 'slot_no' => $slot])->lockForUpdate()->first();
+                if ($occ === null || $occ->kind !== 'hold' || (int) $occ->slot_hold_id !== (int) $hold->id || $hold->expires_at <= $now->format('Y-m-d H:i:s')) {
+                    throw BookingException::holdExpired();
+                }
+                if ($this->clock->isEnded($date, $slot, $now)) {
+                    throw BookingException::pastSlot();
+                }
             }
 
             $base = $this->prices->forDate((int) $hold->turf_id, $date, $slot);   // recomputed from the CURRENT settings
@@ -116,7 +142,12 @@ class BookingService
             // the slot: hold -> booking (same row, same primary key)
             DB::table('slot_occupancies')->where(['turf_id' => $hold->turf_id, 'slot_date' => $date, 'slot_no' => $slot])
                 ->update(['kind' => 'booking', 'booking_id' => $id, 'slot_hold_id' => null, 'expires_at' => null, 'updated_at' => now()]);
-            DB::table('slot_holds')->where('id', $hold->id)->delete();
+            if ($hold->id !== null) {
+                DB::table('slot_holds')->where('id', $hold->id)->delete();
+            } else {
+                DB::table('slot_reservations')->where('id', $reservationId)->update(['status' => 'converted', 'booking_id' => $id, 'updated_at' => now()]);
+                $this->audit->record('reservation.convert', ['SlotReservation', $reservationId], ['status' => 'active'], ['status' => 'converted', 'booking_id' => $id], $user);
+            }
 
             $booking = Booking::findOrFail($id);
             // SMS #1. If it is paid in full right now, it carries the watch login and there will be no second SMS.

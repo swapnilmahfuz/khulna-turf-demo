@@ -2,6 +2,43 @@
 @section('title', 'Find booking · Khulna Turf')
 @section('content')
 <h1>Find a booking</h1>
+<nav class="tabs2" aria-label="Register">
+  <a href="{{ route('bookings.index') }}" class="{{ $tab === 'all' ? 'on' : '' }}">All bookings</a>
+  <a href="{{ route('bookings.index', ['tab' => 'held']) }}" class="{{ $tab === 'held' ? 'on' : '' }}">Held slots ({{ $held->count() }})</a>
+</nav>
+@if ($tab === 'held')
+<div class="card wide">
+  @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
+  <p class="muted">Slots kept for a customer without payment. Release one to free the slot, or finalise it to take the payment and make the booking. When the slot's time is over it becomes Expired by itself.</p>
+  <div class="tablewrap"><table class="prices"><thead><tr><th>Date · slot</th><th>Held for</th><th>Held by</th><th>Note</th><th></th></tr></thead><tbody>
+  @forelse ($held as $h)
+    @php($l = $clock->slotLabels($h->slot_no))
+    <tr>
+      <td>{{ \Carbon\Carbon::parse($h->slot_date)->format('D j M Y') }}<br><small class="muted">{{ $l['start'] }}–{{ $l['end'] }}</small></td>
+      <td><span class="pill violet">Reserved</span> {{ $h->customer_name }}<br><small class="muted">{{ $h->customer_mobile }}</small></td>
+      <td>{{ $h->reserved_by_name }}<br><small class="muted">{{ \App\Support\Fmt::shortDateTime($h->reserved_at) }}</small></td>
+      <td>{{ $h->note }}</td>
+      <td>@if($canReserve)
+        <a class="btn small" href="{{ route('reservations.book', $h->id) }}">Finalise &amp; pay</a>
+        <form method="post" action="{{ route('reservations.release', $h->id) }}" class="inline" data-confirm="Release this slot? It becomes free for everyone.">@csrf<button class="btn small grey">Release</button></form>
+      @endif</td>
+    </tr>
+  @empty<tr><td colspan="5" class="muted">No slot is held right now. Use "Hold for customer" on the booking page.</td></tr>@endforelse
+  </tbody></table></div>
+  @if ($heldClosed->isNotEmpty())
+  <h2 style="margin-top:18px">Recently closed</h2>
+  <div class="tablewrap"><table class="prices"><thead><tr><th>Date · slot</th><th>Held for</th><th>What happened</th></tr></thead><tbody>
+  @foreach ($heldClosed as $h)
+    @php($l = $clock->slotLabels($h->slot_no))
+    <tr><td>{{ \Carbon\Carbon::parse($h->slot_date)->format('D j M Y') }}<br><small class="muted">{{ $l['start'] }}–{{ $l['end'] }}</small></td>
+      <td>{{ $h->customer_name }}<br><small class="muted">{{ $h->customer_mobile }}</small></td>
+      <td>@if($h->status === 'converted')Booked <a href="{{ route('bookings.show', $h->booking_code) }}">{{ $h->booking_code }}</a>@elseif($h->status === 'released')Released by {{ $h->released_by_name }}@else Expired (the time was over)@endif
+        <br><small class="muted">held by {{ $h->reserved_by_name }}</small></td></tr>
+  @endforeach
+  </tbody></table></div>
+  @endif
+</div>
+@else
 <form method="get" action="{{ route('bookings.index') }}" class="card wide" role="search">
   <label for="q">Mobile number, name or booking code</label>
   <input id="q" name="q" value="{{ $f['q'] }}" inputmode="search" maxlength="60" placeholder="01711111111 · last digits work too" autofocus>
@@ -31,4 +68,5 @@
   </tbody></table></div>
   {{ $rows->links() }}
 </div>
+@endif
 @endsection
