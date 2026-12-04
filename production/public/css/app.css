@@ -51,6 +51,23 @@ aside.side{position:sticky;top:0;height:100vh;background:#fff;border-right:1px s
 .auth{min-height:100vh;display:grid;place-items:center;padding:16px}.login{width:100%;max-width:380px}
 .prices{width:100%;border-collapse:collapse}.prices th,.prices td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}.prices input{max-width:140px}
 
+/* payment methods: short list, tap to open */
+.mlist{display:grid;gap:8px;max-width:760px;margin:8px 0 16px}
+.mlist details,.mlist .mnone{background:#fff;border:1px solid var(--border);border-radius:14px}
+.mlist summary{display:flex;align-items:center;gap:10px;padding:14px 16px;min-height:52px;cursor:pointer;list-style:none;font-size:17px}
+.mlist summary::-webkit-details-marker{display:none}
+.mlist summary .mname{font-weight:600;margin-right:auto}
+.mlist summary b{font-family:var(--head);font-size:19px}.mlist summary b.neg{color:var(--bad)}
+.mlist summary::after{content:'';width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.mlist details[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.mlist details[open]{border-color:#2bb673}
+.mrows{padding:2px 16px 12px;border-top:1px dashed var(--border)}
+.mrows>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;color:var(--text)}
+.mrows>div>span:first-child{color:var(--muted)}
+.mrows .net{border-top:1px solid var(--border);margin-top:4px;padding-top:10px;font-weight:700}.mrows .net>span:first-child{color:var(--text)}
+.mlist .mnone{display:flex;justify-content:space-between;padding:12px 16px;color:var(--muted);background:transparent;border-style:dashed}
+.mlist .mnone .mname{font-weight:600}
+
 /* dashboard */
 .overview{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;max-width:1000px;margin-bottom:16px}.overview .card{margin:0;max-width:none}
 .hero{position:relative;overflow:hidden;background:#184b39;border-radius:18px;color:#fff;padding:26px;min-height:240px}

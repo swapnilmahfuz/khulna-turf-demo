@@ -18,14 +18,14 @@
     <tr><td><b>Collection</b> (money received − refunds)</td><td><b>৳{{ number_format($f['collection']) }}</b></td></tr>
   </table></div>
   <h2>By payment method</h2>
-  <div class="tablewrap"><table class="prices"><thead><tr><th>Method</th><th>Bookings</th><th>Shop</th><th>Refunds</th><th>Expenses</th><th>Net</th></tr></thead><tbody>
-  @foreach (['cash' => 'Cash'] + ['bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other', 'online' => 'Online (gateway)'] as $k => $label)
-    @php
-      $b = $f['booking_collections_by_method'][$k]; $s = $f['retail_collections_by_method'][$k]; $r = $f['refunds_by_method'][$k]; $x = $f['expenses_by_method'][$k];
-    @endphp
-    <tr><td>{{ $label }}</td><td>{{ number_format($b) }}</td><td>{{ number_format($s) }}</td><td>{{ number_format($r) }}</td><td>{{ number_format($x) }}</td><td>{{ number_format($b + $s - $r - $x) }}</td></tr>
-  @endforeach
-  </tbody></table></div>
+  <p class="muted">Net money in each method. Tap a method to see where it came from.</p>
+  <?php
+    $methodRows = [];
+    foreach (['cash' => 'Cash', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other', 'online' => 'Online (gateway)'] as $k => $label) {
+        $methodRows[] = [$label, $f['booking_collections_by_method'][$k], $f['retail_collections_by_method'][$k], $f['refunds_by_method'][$k], $f['expenses_by_method'][$k]];
+    }
+  ?>
+  @include('partials.method-list', ['methods' => $methodRows])
   <h2>Download (CSV)</h2>
   <p>@foreach ($types as $t)<a class="btn small grey" href="{{ route('reports.csv', ['from' => $from, 'to' => $to, 'type' => $t]) }}">{{ ucfirst($t) }}</a> @endforeach</p>
 </div>

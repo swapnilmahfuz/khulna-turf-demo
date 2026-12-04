@@ -116,6 +116,25 @@ class ReportTest extends TestCase
         $this->rep->generate($this->pos(), self::D);
     }
 
+    public function test_payment_methods_are_short_lines_that_open_to_a_breakdown(): void
+    {
+        $this->actingAs($this->staff())->post('/reports/daily', ['date' => self::D]);
+        $day = $this->actingAs($this->staff())->get('/reports/daily?date='.self::D)->assertOk()->getContent();
+        $this->assertStringContainsString('class="mlist"', $day);
+        $this->assertStringContainsString('<details>', $day, 'a method with money opens to its breakdown');
+        $this->assertStringContainsString('bKash', $day);
+        $this->assertStringNotContainsString('<th>Refunds</th>', $day, 'the wide five-column table is gone');
+
+        $range = $this->actingAs($this->owner())->get('/reports?from='.self::D.'&to='.self::D)->assertOk()->getContent();
+        $this->assertStringContainsString('class="mlist"', $range);
+        $this->assertGreaterThanOrEqual(1, substr_count($range, '<details>'));
+        $this->assertStringContainsString('No activity', $range, 'a method nobody used is one quiet line');
+        foreach (['Cash', 'bKash', 'Nagad', 'Card', 'Bank / other', 'Online (gateway)'] as $m) {
+            $this->assertStringContainsString($m, $range);
+        }
+        $this->assertStringNotContainsString('<th>Expenses</th>', $range);
+    }
+
     public function test_the_daily_report_page(): void
     {
         $s = $this->staff();

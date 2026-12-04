@@ -35,9 +35,13 @@
       @else<tr><td colspan="2" class="muted">No cash check saved for this date.</td></tr>@endif
     </table></div>
     <h2>Not in the drawer (digital)</h2>
-    <div class="tablewrap"><table class="prices"><thead><tr><th>Method</th><th>Bookings</th><th>Shop</th><th>Refunds</th><th>Expenses</th><th>Net</th></tr></thead><tbody>
-    @foreach ($r['digital'] as $m => $d)<tr><td>{{ ['bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other', 'online' => 'Online (gateway)'][$m] ?? $m }}</td><td>{{ number_format($d['collected']) }}</td><td>{{ number_format($d['shop']) }}</td><td>{{ number_format($d['refunded']) }}</td><td>{{ number_format($d['spent']) }}</td><td>{{ number_format($d['net']) }}</td></tr>@endforeach
-    </tbody></table></div>
+    <p class="muted">Net money in each method. Tap a method to see where it came from.</p>
+    <?php
+      $names = ['bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank_other' => 'Bank / other', 'online' => 'Online (gateway)'];
+      $methodRows = [];
+      foreach ($r['digital'] as $m => $d) { $methodRows[] = [$names[$m] ?? $m, $d['collected'], $d['shop'], $d['refunded'], $d['spent']]; }
+    ?>
+    @include('partials.method-list', ['methods' => $methodRows])
     @if ($r['expense_list'])
     <h2>Expenses paid</h2>
     @foreach ($r['expense_list'] as $x)<p>{{ $x['category'] }}: {{ $x['description'] }} · {{ $x['method'] }} · ৳{{ number_format($x['amount']) }}</p>@endforeach
