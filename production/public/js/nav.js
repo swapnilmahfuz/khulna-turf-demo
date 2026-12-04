@@ -43,6 +43,28 @@
     });
   });
 
+  // The turf runs on the SERVER's clock (Dhaka time). If this phone or PC has a different date or time, say so (a wrong device clock
+  // changes nothing in the bookings, but it confuses people, for example the date picker highlights the wrong "today").
+  (function () {
+    var meta = document.querySelector('meta[name="server-now"]'), box = document.getElementById('clockwarn');
+    if (!meta || !box) return;
+    var server = Number(meta.content), diff = Date.now() - server;
+    if (!server || Math.abs(diff) < 10 * 60 * 1000) return;
+    try { if (sessionStorage.getItem('kt_clock_hidden') === '1') return; } catch (e) { /* storage may be blocked */ }
+    var fmt = { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true };
+    var dev, srv;
+    try {
+      dev = new Date().toLocaleString('en-GB', fmt);
+      srv = new Date(server).toLocaleString('en-GB', Object.assign({ timeZone: 'Asia/Dhaka' }, fmt));
+    } catch (e) { dev = new Date().toString(); srv = new Date(server).toUTCString(); }
+    document.getElementById('clockwarn-text').textContent = 'This device says ' + dev + '. The turf (server) says ' + srv + '. Bookings and "today" always use the turf\u2019s time, so nothing is wrong in the software. Please set this device\u2019s date and time to automatic.';
+    box.hidden = false;
+    document.getElementById('clockwarn-x').addEventListener('click', function () {
+      box.hidden = true;
+      try { sessionStorage.setItem('kt_clock_hidden', '1'); } catch (e) { /* ignore */ }
+    });
+  })();
+
   // Wide tables turn into cards on phones: each cell gets its column name from the header.
   document.querySelectorAll('table.prices, table.tbl').forEach(function (t) {
     var heads = t.querySelectorAll('thead th');

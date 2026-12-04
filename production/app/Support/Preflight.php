@@ -48,6 +48,16 @@ class Preflight
         $add('Production mode', config('app.env') === 'production' ? 'ok' : 'warn', 'APP_ENV is '.config('app.env').'.');
         $add('Site address uses https', str_starts_with((string) config('app.url'), 'https://') ? 'ok' : 'warn', (string) config('app.url').' (turn on AutoSSL in cPanel and use https).');
         $add('Timezone', config('app.timezone') === 'Asia/Dhaka' ? 'ok' : 'warn', 'APP_TIMEZONE is '.config('app.timezone').'.');
+        // the clock the whole turf runs on: the server's (Dhaka time), never a phone or PC
+        $nowDhaka = Fmt::dateTime(app(BusinessClock::class)->now());
+        $skew = null;
+        try {
+            $skew = abs((int) (DB::selectOne('select unix_timestamp() as t')->t ?? time()) - time());
+        } catch (\Throwable) {
+        }
+        $add('Server clock', $skew !== null && $skew > 120 ? 'warn' : 'ok', $skew !== null && $skew > 120
+            ? "The database clock and the web server clock differ by {$skew} seconds. Ask the hosting to check the server time."
+            : "Server time now: {$nowDhaka} (Dhaka). Bookings, slots and \"today\" use this clock, never the clock of a phone or PC.");
 
         $last = $this->lastCron();
         if ($last === null) {
