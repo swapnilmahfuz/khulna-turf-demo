@@ -113,8 +113,16 @@ class OfferCloudTest extends TestCase
             $this->assertStringContainsString($needle, $html, $needle);
         }
         $this->assertStringNotContainsString('pub-ballwrap', $html, 'the old dropping ball is gone');
+        $this->assertSame(2, substr_count($html, 'class="pub-light '), 'two floodlights');
+        $this->assertSame(2, preg_match_all('#<div class="pub-lamp">(.*?)</div>#s', $html, $lamps));
+        foreach ($lamps[1] as $lamp) {
+            $this->assertSame(6, substr_count($lamp, '<i></i>'), 'six bulbs on each lamp');
+        }
         $css = file_get_contents(public_path('css/public.css'));
         $this->assertStringContainsString('@media (prefers-reduced-motion:no-preference){', $css);
+        foreach (['@keyframes beamOn', '@keyframes beamLive', '@keyframes bulbBlink', '@keyframes bloom'] as $k) {
+            $this->assertStringContainsString($k, $css, $k);
+        }
         $this->assertStringNotContainsString('http', preg_replace('#https?://www\.w3\.org#', '', $css), 'no outside address in the public style sheet');
         $js = file_get_contents(public_path('js/hero.js'));
         $this->assertStringContainsString('prefers-reduced-motion', $js, 'people who ask for less motion get none');

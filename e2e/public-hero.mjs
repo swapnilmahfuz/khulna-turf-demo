@@ -66,6 +66,26 @@ try{
   await o.locator('#offer_text').fill('Eid cup soon');await o.getByRole('button',{name:'Save cloud message'}).click();await o.getByText('The cloud message is on').waitFor();
   await pub.reload();await pub.locator('#offer').waitFor({state:'visible'});
 
+  // ---- the floodlights: two lamps with six bulbs each, switch on with a flicker, then keep blinking a little ----
+  const lctx=await browser.newContext({viewport:{width:1280,height:900}});const lp=await lctx.newPage();watch(lp);
+  await lp.goto(BASE+'/');
+  assert.equal(await lp.locator('.pub-light').count(),2);assert.equal(await lp.locator('.pub-lamp i').count(),12,'six bulbs on each of the two lamps');
+  const start=await lp.locator('.pub-light.l1 .pub-beam').evaluate(e=>getComputedStyle(e).animationName);assert.match(start,/beamOn/,'it switches on with a flicker');
+  await lp.waitForTimeout(3200);
+  const live=await lp.locator('.pub-light.l1 .pub-beam').evaluate(e=>getComputedStyle(e).animationName);assert.match(live,/beamLive/,'then it lives on');
+  const samples=await lp.evaluate(()=>new Promise(res=>{const out={b1:[],b2:[],bulb:[]};const t0=performance.now();(function tick(){
+    out.b1.push(+getComputedStyle(document.querySelector('.pub-light.l1 .pub-beam')).opacity);out.b2.push(+getComputedStyle(document.querySelector('.pub-light.l2 .pub-beam')).opacity);
+    out.bulb.push(...[...document.querySelectorAll('.pub-lamp i')].map(i=>+getComputedStyle(i).opacity));
+    if(performance.now()-t0<9500)setTimeout(tick,60);else res(out);})();}));
+  assert.ok(Math.min(...samples.b1)<0.35&&Math.max(...samples.b1)>0.5,'the left beam dips and recovers (min '+Math.min(...samples.b1).toFixed(2)+', max '+Math.max(...samples.b1).toFixed(2)+')');
+  assert.ok(Math.min(...samples.b2)<0.35&&Math.max(...samples.b2)>0.5,'the right beam dips and recovers too');
+  assert.ok(Math.min(...samples.bulb)<0.5&&Math.max(...samples.bulb)===1,'some bulbs blink (min '+Math.min(...samples.bulb).toFixed(2)+')');
+  assert.ok(new Set(samples.b1.map(v=>v.toFixed(2))).size>10,'the light moves smoothly, it is not a fixed picture');
+  // the lamp sits at the tip of its beam
+  const [lb,bb]=await Promise.all([lp.locator('.pub-light.l1 .pub-lamp').boundingBox(),lp.locator('.pub-light.l1').boundingBox()]);
+  assert.ok(lb.y<=bb.y+60,'the lamp is at the top of the beam');
+  await lctx.close();
+
   // ---- phones: nothing sticks out sideways, the cloud does not sit on the other labels ----
   const mctx=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true});const m=await mctx.newPage();watch(m);
   await m.goto(BASE+'/');await m.locator('#offer').waitFor({state:'visible'});await m.waitForTimeout(1800);
@@ -82,6 +102,8 @@ try{
   assert.equal(await r.locator('.tr.trOut').evaluate(e=>getComputedStyle(e).display),'none','no moving light on the lines');
   assert.equal(await r.locator('#scC').evaluate(e=>getComputedStyle(e).opacity),'0');
   assert.equal(await r.locator('#offer').isVisible(),true,'the message still shows');
+  assert.equal(await r.locator('.pub-light.l1 .pub-beam').evaluate(e=>getComputedStyle(e).animationName),'none','the lights do not blink for them');
+  assert.equal(await r.locator('.pub-lamp i').first().evaluate(e=>getComputedStyle(e).animationName),'none');
 
   // ---- the Owner switches the cloud off: it is gone ----
   await o.locator('input[name=offer_enabled]').uncheck();await o.getByRole('button',{name:'Save cloud message'}).click();await o.getByText('The cloud message is off.').waitFor();
