@@ -43,7 +43,7 @@
     <p><span class="pill {{ $c['verdict'] === 'match' ? 'ok' : ($c['verdict'] === 'tolerance' ? 'warn' : 'bad') }}">{{ ucfirst($c['verdict']) }}</span>
       counted ৳{{ number_format($c['counted_cash']) }} · expected ৳{{ number_format($c['expected_cash']) }} ·
       @if ($c['difference'] === 0) no difference @else {{ $c['difference'] < 0 ? 'Short' : 'Over' }} ৳{{ number_format(abs($c['difference'])) }} @endif
-      <span class="muted">· {{ $c['by'] }} · {{ \Illuminate\Support\Carbon::parse($c['performed_at'])->format('H:i') }}</span></p>
+      <span class="muted">· {{ $c['by'] }} · {{ \App\Support\Fmt::time($c['performed_at']) }}</span></p>
   @empty <p class="muted">No cash check saved for this date yet.</p> @endforelse
 </div>
 

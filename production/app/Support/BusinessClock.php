@@ -52,17 +52,19 @@ final class BusinessClock
         return $this->slotStart($date, $slot)->addMinutes(self::SLOT_MINUTES);
     }
 
-    /** "HH:MM" labels; the end of slot 16 is shown as 24:00. */
+    /**
+     * The words shown for a slot: 12-hour clock ("7:30 pm", "12:00 am"). start24 / end24 keep the plain "HH:MM" for code
+     * (the end of slot 16 is "24:00": midnight at the end of that date).
+     */
     public function slotLabels(int $slot): array
     {
         $this->assertSlot($slot);
         $start = ($slot - 1) * self::SLOT_MINUTES;
         $end = $start + self::SLOT_MINUTES;
+        $s24 = sprintf('%02d:%02d', intdiv($start, 60), $start % 60);
+        $e24 = sprintf('%02d:%02d', intdiv($end, 60), $end % 60);
 
-        return [
-            'start' => sprintf('%02d:%02d', intdiv($start, 60), $start % 60),
-            'end' => sprintf('%02d:%02d', intdiv($end, 60), $end % 60),
-        ];
+        return ['start' => Fmt::hm($s24), 'end' => Fmt::hm($e24), 'start24' => $s24, 'end24' => $e24];
     }
 
     /** Which slot (1..16) an instant falls in, by Dhaka local time. */

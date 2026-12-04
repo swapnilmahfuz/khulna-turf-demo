@@ -13,14 +13,14 @@
     @if ($b->refunded_total)<tr><td>Refunded</td><td>−৳{{ number_format($b->refunded_total) }}</td></tr>@endif
     <tr><td>Due</td><td><b>৳{{ number_format($b->due) }}</b></td></tr>
   </table>
-  @if ($b->entry_authorized_at)<p class="muted">Entry authorized {{ $b->entry_authorized_at->format('Y-m-d H:i') }}.</p>@endif
+  @if ($b->entry_authorized_at)<p class="muted">Entry authorized {{ \App\Support\Fmt::dateTime($b->entry_authorized_at) }}.</p>@endif
   @if ($void)<p class="flash bad">Voided: {{ $void->reason }}. @if($refund) Refund ৳{{ number_format($refund->amount) }} ({{ $refund->method }}). @else No refund; the paid money was kept. @endif</p>@endif
   <p><a class="btn small" href="{{ route('bookings.receipt', $b->code) }}">Receipt</a></p>
 </div>
 
 <div class="card"><h2>Payments</h2>
   <table class="prices"><thead><tr><th>When</th><th>Amount</th><th>Method</th><th>Reference</th></tr></thead><tbody>
-  @foreach ($payments as $p)<tr><td>{{ \Illuminate\Support\Carbon::parse($p->received_at)->format('Y-m-d H:i') }}</td><td>৳{{ number_format($p->amount) }}</td><td>{{ $p->method }}</td><td>{{ $p->reference }}</td></tr>@endforeach
+  @foreach ($payments as $p)<tr><td>{{ \App\Support\Fmt::dateTime($p->received_at) }}</td><td>৳{{ number_format($p->amount) }}</td><td>{{ $p->method }}</td><td>{{ $p->reference }}</td></tr>@endforeach
   </tbody></table>
 </div>
 

@@ -32,7 +32,7 @@ class PublicSlots
         }
 
         return array_map(fn (array $s) => [
-            'slot_no' => $s['slot_no'], 'start' => $s['start'], 'end' => $s['end'], 'price' => $s['price'], 'hot' => $s['hot'],
+            'slot_no' => $s['slot_no'], 'start' => $s['start'], 'end' => $s['end'], 'start24' => $s['start24'], 'end24' => $s['end24'], 'price' => $s['price'], 'hot' => $s['hot'],
             'status' => $s['ended'] ? 'Ended' : match ($s['status']) {
                 'booked', 'hold' => 'Booked', 'blocked' => 'Unavailable', default => 'Available',
             },

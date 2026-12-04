@@ -70,7 +70,7 @@ class ExpenseService
                     throw BookingException::pinInvalid();
                 }
             } catch (PinLockedException $e) {
-                throw BookingException::pinLocked($e->until->format('H:i'));
+                throw BookingException::pinLocked($e->until->format('g:i a'));
             } catch (PinNotSetException) {
                 throw BookingException::pinNotSet();
             }

@@ -19,7 +19,7 @@
     @foreach ($stories as $st)
     <div class="sadm">
       <img src="{{ $st['url'] }}" alt="Story" width="120" height="160">
-      <small class="muted">until {{ \Illuminate\Support\Carbon::parse($st['expires_at'])->format('j M H:i') }}</small>
+      <small class="muted">until {{ \App\Support\Fmt::shortDateTime($st['expires_at']) }}</small>
       <details class="nedit"><summary class="btn small grey">Change picture</summary>
         <form method="post" action="{{ route('admin.feed.story.update', $st['id']) }}" enctype="multipart/form-data">@csrf
           <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="New picture for this story" data-preview="#sp-{{ $st['id'] }}" data-fit="contain">

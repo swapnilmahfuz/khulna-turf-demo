@@ -12,7 +12,7 @@
   @if ($saved['outdated'])<div class="flash bad" role="alert">Figures changed after this report was generated. Press “Generate daily report” to update it.</div>@endif
   <div class="card wide">
     <h2>Report of {{ $r['date'] }}</h2>
-    <p class="muted">Generated {{ $saved['times_generated'] }} time(s). Last: {{ $saved['generated_by'] }}, {{ \Illuminate\Support\Carbon::parse($saved['generated_at'])->format('Y-m-d H:i') }}.</p>
+    <p class="muted">Generated {{ $saved['times_generated'] }} time(s). Last: {{ $saved['generated_by'] }}, {{ \App\Support\Fmt::dateTime($saved['generated_at']) }}.</p>
     <div class="tablewrap"><table class="prices">
       <tr><td><b>Today’s collection</b> (money received − refunds)</td><td><b>৳{{ number_format($r['collection']) }}</b></td></tr>
       <tr><td>Booking sales value ({{ $r['booking_count'] }} bookings)</td><td>৳{{ number_format($r['booking_sales']) }}</td></tr>
@@ -31,7 +31,7 @@
       <tr><td>− Cash expenses / − Cash refunds</td><td>৳{{ number_format($r['cash']['expenses']) }} / ৳{{ number_format($r['cash']['refunds']) }}</td></tr>
       <tr><td>− Taken out / + Added</td><td>৳{{ number_format($r['cash']['removed']) }} / ৳{{ number_format($r['cash']['added']) }}</td></tr>
       <tr><td><b>Expected cash</b></td><td><b>৳{{ number_format($r['cash']['expected']) }}</b></td></tr>
-      @if ($r['check'])<tr><td>Last cash check ({{ $r['check']['by'] }}, {{ \Illuminate\Support\Carbon::parse($r['check']['at'])->format('H:i') }})</td><td>counted ৳{{ number_format($r['check']['counted']) }} · {{ ucfirst($r['check']['verdict']) }}@if($r['check']['difference'] !== 0), {{ $r['check']['direction'] }} ৳{{ number_format(abs($r['check']['difference'])) }}@endif</td></tr>
+      @if ($r['check'])<tr><td>Last cash check ({{ $r['check']['by'] }}, {{ \App\Support\Fmt::time($r['check']['at']) }})</td><td>counted ৳{{ number_format($r['check']['counted']) }} · {{ ucfirst($r['check']['verdict']) }}@if($r['check']['difference'] !== 0), {{ $r['check']['direction'] }} ৳{{ number_format(abs($r['check']['difference'])) }}@endif</td></tr>
       @else<tr><td colspan="2" class="muted">No cash check saved for this date.</td></tr>@endif
     </table></div>
     <h2>Not in the drawer (digital)</h2>

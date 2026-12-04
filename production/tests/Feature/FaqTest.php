@@ -101,6 +101,7 @@ class FaqTest extends TestCase
         $this->assertStringContainsString('never take more than the amount due', $a['collect']);
         $this->assertStringContainsString('12:00 am to 12:00 am', $a['day']);
         $this->assertStringContainsString('16 slots of 90 minutes', $a['day']);
+        $this->assertStringNotContainsString('24:00', $a['day'], 'the people here read am and pm');
         $this->assertStringContainsString('only sees the code, date, slot and status', $a['qr']);
         $this->assertStringContainsString('Only the Owner can mark it paid', $a['refunddue']);
         $this->assertStringContainsString('new bookings only', $a['prices']);

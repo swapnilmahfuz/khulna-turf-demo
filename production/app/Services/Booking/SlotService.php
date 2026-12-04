@@ -27,7 +27,7 @@ class SlotService
         $out = [];
         for ($n = 1; $n <= 16; $n++) {
             $label = $this->clock->slotLabels($n);
-            $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'next_day' => false,
+            $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'start24' => $label['start24'], 'end24' => $label['end24'], 'next_day' => false,
                 'price' => $this->prices->forDate($turf->id, $date, $n), 'hot' => $hot[$n] ?? false, 'status' => 'available', 'hold' => null, 'booking' => null,
                 'ended' => $this->clock->isEnded($date, $n, $now)];
             $o = $occ->get($n);

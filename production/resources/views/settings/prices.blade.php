@@ -7,7 +7,7 @@
 <p class="muted">Whole taka. A new price applies to new bookings only; bookings already made keep their price. Every change is kept in the history. The price of a date is: an exception for that date, otherwise the price of that weekday.</p>
 
 @if ($unlockedUntil)
-<div class="card wide unlocked-note"><b>Prices are open</b> until {{ \Illuminate\Support\Carbon::parse($unlockedUntil)->format('H:i') }}. They lock again when you save.
+<div class="card wide unlocked-note"><b>Prices are open</b> until {{ \App\Support\Fmt::time($unlockedUntil) }}. They lock again when you save.
   <form method="post" action="{{ route('prices.lock') }}" style="display:inline">@csrf <button class="btn small grey">Lock now</button></form></div>
 @else
 <form class="card wide locked-note" method="post" action="{{ route('prices.unlock') }}" autocomplete="off">@csrf

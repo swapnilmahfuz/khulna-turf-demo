@@ -83,7 +83,7 @@ final class Faq
                 "A slot whose time has ended cannot be booked. Staff can book up to $ahead days ahead (the Owner sets this number). For a later date, ask the Owner.",
                 'far future past date limit days ahead তারিখ'],
             ['booking.view', 'day', 'Bookings', 'When does the day start and end?',
-                'A day is the normal calendar day, 12:00 am to 12:00 am (Dhaka time). It has 16 slots of 90 minutes each, from 00:00 to 24:00.',
+                'A day is the normal calendar day, 12:00 am to 12:00 am (Dhaka time). It has 16 slots of 90 minutes each: the first is 12:00 am to 1:30 am and the last is 10:30 pm to 12:00 am.',
                 'day time slots 16 midnight দিন সময়'],
             ['staffside', 'online', 'Bookings', 'A customer booked online. What do I do?',
                 "It appears in the bookings with an Online tag. The customer paid an advance on their phone (at least ৳$minOnline). When they come, collect the rest from the booking page as usual. Money that must be paid back is listed under Online payments.",

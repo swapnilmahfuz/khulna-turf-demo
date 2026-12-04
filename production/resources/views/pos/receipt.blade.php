@@ -12,9 +12,9 @@
     $when = \Illuminate\Support\Carbon::parse($sale->sold_at);
     $card = [
         'title' => 'Shop receipt', 'status' => 'Paid', 'voided' => false, 'code' => $sale->code, 'name' => null, 'mobile' => null,
-        'date' => $when->format('D j M Y'), 'time' => $when->format('H:i'), 'slot' => null,
+        'date' => $when->format('D j M Y'), 'time' => \App\Support\Fmt::time($when), 'slot' => null,
         'rows' => $rows, 'qr' => null, 'watch' => null, 'footer' => $footer, 'phone' => null, 'printed' => null,
-        'text' => 'Khulna Turf shop receipt '.$sale->code.' · '.$when->format('D j M Y H:i').' · Total '.$n($sale->total),
+        'text' => 'Khulna Turf shop receipt '.$sale->code.' · '.$when->format('D j M Y, g:i a').' · Total '.$n($sale->total),
     ];
 @endphp
 @include('partials.receipt-actions', ['back' => route('pos'), 'backLabel' => '← Shop'])
