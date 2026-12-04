@@ -20,6 +20,9 @@ class Settings
         'online_hold_minutes' => 5,           // R37: how long a slot is held while the customer is at the payment page
         'offer_enabled' => false,             // R44: the cloud message on the public Slots page (the Owner can switch it off)
         'offer_text' => '',                   // R44: up to 20 characters, plain text
+        'turf_address' => '',                 // R47: shown at the bottom of every public page
+        'map_link' => '',                     // R47: the Google Maps link the "Open in Google Maps" button goes to
+        'footage_phone' => '',                // R47: the WhatsApp helpline for match footage (Live page)
     ];
 
     /** The cloud message shown on the public site: the text, or null when it is off or empty. */
@@ -37,12 +40,64 @@ class Settings
         return $t === '' ? null : $t;
     }
 
+    /** Only Google Maps links (https). Anything else is refused so a typo cannot send visitors somewhere strange. */
+    public static function validMapLink(string $link): bool
+    {
+        $p = parse_url($link);
+        if ($p === false || ($p['scheme'] ?? '') !== 'https' || empty($p['host']) || mb_strlen($link) > 300 || isset($p['user'])) {
+            return false;
+        }
+        $host = strtolower($p['host']);
+        foreach (['google.com', 'google.com.bd', 'goo.gl', 'g.co', 'app.goo.gl'] as $ok) {
+            if ($host === $ok || str_ends_with($host, '.'.$ok)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** A mobile number as WhatsApp wants it: digits with the country code (Bangladesh 01XXXXXXXXX -> 8801XXXXXXXXX). Null if it cannot be one. */
+    public static function whatsappNumber(string $phone): ?string
+    {
+        $d = (string) preg_replace('/\D+/', '', $phone);
+        if (str_starts_with($d, '00')) {
+            $d = substr($d, 2);
+        }
+        if (strlen($d) === 11 && str_starts_with($d, '01')) {
+            $d = '88'.$d;
+        } elseif (strlen($d) === 10 && str_starts_with($d, '1')) {
+            $d = '880'.$d;
+        }
+
+        return strlen($d) >= 10 && strlen($d) <= 15 ? $d : null;
+    }
+
+    /** What the public site shows about the place and the footage helpline (empty parts are null). */
+    public function publicInfo(): array
+    {
+        $map = trim((string) $this->get('map_link'));
+        $phone = trim((string) $this->get('footage_phone'));
+
+        return [
+            'address' => trim((string) $this->get('turf_address')),
+            'map' => $map !== '' && self::validMapLink($map) ? $map : null,
+            'footage' => $phone !== '' && self::whatsappNumber($phone) !== null ? ['shown' => $phone, 'wa' => self::whatsappNumber($phone)] : null,
+        ];
+    }
+
     /** One line of plain text, no control characters, single spaces, at most 20 characters. */
     public static function cleanOffer(string $text): string
     {
+        return self::cleanLine($text, self::OFFER_MAX);
+    }
+
+    /** One line of plain text, no control characters, single spaces, cut at $max characters. */
+    public static function cleanLine(string $text, int $max): string
+    {
         $t = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/[\x00-\x1F\x7F]/u', ' ', $text)));
 
-        return mb_substr($t, 0, self::OFFER_MAX);
+        return mb_substr($t, 0, $max);
     }
 
     public function get(string $key, mixed $default = null, ?int $turfId = null): mixed

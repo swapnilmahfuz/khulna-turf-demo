@@ -80,7 +80,7 @@ class PublicController extends Controller
         $state = $live->publicState();
         $free = array_slice(array_values(array_filter($public->forDate(app(BusinessClock::class)->today()), fn ($s) => $s['status'] === 'Available')), 0, 3);
 
-        return view('public.live', ['state' => $state, 'live' => $state['live'], 'free' => $free, 'contact' => $this->contact($settings)]);
+        return view('public.live', ['state' => $state, 'live' => $state['live'], 'free' => $free, 'contact' => $this->contact($settings), 'footage' => $settings->publicInfo()['footage']]);
     }
 
     public function apiSlots(Request $request, PublicSlots $public, BusinessClock $clock): JsonResponse

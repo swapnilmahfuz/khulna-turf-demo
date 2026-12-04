@@ -305,3 +305,19 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 @keyframes flare{from{opacity:.35;transform:scale(.8)}to{opacity:.95;transform:scale(1.15)}}
 @keyframes pitchGlow{0%,100%{opacity:.8}35%{opacity:1}58%{opacity:.85}60%{opacity:.45}61.5%{opacity:.95}63%{opacity:.6}64%{opacity:.9}}
 @media (max-width:700px){.pub-light{width:200px;height:360px}.pub-light.l1{left:calc(24% - 100px)}.pub-light.l2{left:calc(76% - 100px)}.pub-lamp{width:50px;margin-left:-25px;padding:6px;gap:4px}.pub-lamp b{width:110px;height:110px;margin:-55px 0 0 -55px}.pub-lamp b::before{width:76px;margin-left:-38px}.pub-lamp b::after{height:76px;margin-top:-38px}}
+
+/* ================= address + map at the bottom, and the footage helpline on the Live page ================= */
+.pub-find{max-width:1440px;margin:36px auto 0;padding:0 40px;box-sizing:border-box}
+.pub-find-in{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;padding:20px 24px;border-radius:22px;background:linear-gradient(135deg,#0E2218,#0B1C13);border:1.5px solid #1F4A31}
+.pub-find .pin,.pub-footage .wa-ic{flex:none;width:56px;height:56px;border-radius:16px;background:#C8FF2E;display:flex;align-items:center;justify-content:center}
+.pub-find-in>div{flex:1 1 260px;min-width:0}
+.pub-find small,.pub-footage small{display:block;font-size:12px;letter-spacing:.2em;color:#A9BDB0}
+.pub-find b{display:block;margin-top:4px;font-size:26px;line-height:1.15;overflow-wrap:anywhere}
+.pub-footage{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;margin-top:26px;padding:22px 26px;border-radius:22px;background:linear-gradient(135deg,#0E2A1B,#0B1C13);border:1.5px solid #25D366}
+.pub-footage .wa-ic{background:#25D366}
+.pub-footage>div{flex:1 1 280px;min-width:0}
+.pub-footage h3{margin:0;font-size:30px;line-height:1.05}
+.pub-footage p{margin:6px 0 8px;color:#C9D9CE;font-size:16px;line-height:1.5}
+.pub-footage small{letter-spacing:.06em;font-size:14px;color:#C9D9CE}.pub-footage small b{color:#fff;font-size:15px;letter-spacing:.04em}
+.pub-btn.wa{background:#25D366;color:#07140E}.pub-btn.wa:hover{background:#3ee07c}
+@media (max-width:700px){.pub-find{padding:0 16px;margin-top:28px}.pub-find-in{padding:16px}.pub-find b{font-size:21px}.pub-find .pub-btn,.pub-footage .pub-btn{width:100%}.pub-footage{padding:18px 16px}.pub-footage h3{font-size:25px}}

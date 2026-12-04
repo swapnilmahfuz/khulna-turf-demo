@@ -21,7 +21,7 @@ class SettingsController extends Controller
             'staffDays' => $settings->get('staff_advance_days'),
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
-            'phone' => $settings->get('contact_phone'), 'offerOn' => (bool) $settings->get('offer_enabled'), 'offerText' => (string) $settings->get('offer_text'),
+            'phone' => $settings->get('contact_phone'), 'turfAddress' => (string) $settings->get('turf_address'), 'mapLink' => (string) $settings->get('map_link'), 'footagePhone' => (string) $settings->get('footage_phone'), 'offerOn' => (bool) $settings->get('offer_enabled'), 'offerText' => (string) $settings->get('offer_text'),
             'onlineOn' => (bool) $settings->get('online_booking_enabled'), 'minAdvance' => $settings->get('online_min_advance'), 'onlineHold' => $settings->get('online_hold_minutes'),
         ]);
     }
@@ -60,6 +60,32 @@ class SettingsController extends Controller
         $settings->set('offer_enabled', $on, $request->user());
 
         return back()->with('status', $on ? 'The cloud message is on the public site.' : 'The cloud message is off.');
+    }
+
+    /** R47: the address and the Google Maps link (bottom of every public page) and the WhatsApp footage helpline (Live page). */
+    public function updatePublic(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'turf_address' => ['nullable', 'string', 'max:200'], 'map_link' => ['nullable', 'string', 'max:300'], 'footage_phone' => ['nullable', 'string', 'max:20'],
+        ]);
+        $address = Settings::cleanLine((string) ($data['turf_address'] ?? ''), 200);
+        $map = trim((string) ($data['map_link'] ?? ''));
+        $phone = trim((string) ($data['footage_phone'] ?? ''));
+        $errors = [];
+        if ($map !== '' && ! Settings::validMapLink($map)) {
+            $errors['map_link'] = 'Paste the link from Google Maps (open the place, press Share, Copy link). It must start with https:// and be a Google Maps address.';
+        }
+        if ($phone !== '' && Settings::whatsappNumber($phone) === null) {
+            $errors['footage_phone'] = 'Write a mobile number like 01610641540.';
+        }
+        if ($errors !== []) {
+            return back()->withInput()->withErrors($errors);
+        }
+        $settings->set('turf_address', $address, $request->user());
+        $settings->set('map_link', $map, $request->user());
+        $settings->set('footage_phone', $phone, $request->user());
+
+        return back()->with('status', 'The public site details were saved.');
     }
 
     public function updatePin(Request $request, VoidPin $pin): RedirectResponse
