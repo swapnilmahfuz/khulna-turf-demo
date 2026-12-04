@@ -30,7 +30,24 @@ class AuthController extends Controller
         $user->forceFill(['last_login_at' => now()])->save();
         $audit->record('auth.login', $user, null, null, $user);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect($this->landing($request));
+    }
+
+    /**
+     * Where a fresh login goes: back to the page that asked for it, but never to an old chosen day
+     * (a new login always starts from today), and never to another site.
+     */
+    private function landing(Request $request): string
+    {
+        $to = (string) $request->session()->pull('url.intended', '');
+        $p = $to === '' ? false : parse_url($to);
+        if ($p === false || (isset($p['host']) && $p['host'] !== $request->getHost()) || ! isset($p['path'])) {
+            return route('dashboard');
+        }
+        parse_str($p['query'] ?? '', $query);
+        unset($query['date']);
+
+        return $p['path'].($query ? '?'.http_build_query($query) : '');
     }
 
     public function logout(Request $request): RedirectResponse

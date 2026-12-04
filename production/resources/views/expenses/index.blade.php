@@ -16,7 +16,7 @@
   <button class="btn">Save expense</button>
 </form>
 <div class="card wide">
-  <form method="get" class="datebar" data-autosubmit><label for="date">Show date</label><input id="date" type="date" name="date" value="{{ $date }}" max="{{ $today }}"><noscript><button class="btn small">Show</button></noscript></form>
+  <form method="get" class="datebar" data-autosubmit><label for="date">Show date</label><input id="date" type="date" autocomplete="off" name="date" value="{{ $date }}" max="{{ $today }}"><noscript><button class="btn small">Show</button></noscript></form>
   @php($total = $expenses->whereNull('voided_at')->sum('amount'))
   <p><b>Total ৳{{ number_format($total) }}</b> on {{ $date }}</p>
   @if ($expenses->isEmpty())<p class="muted">No expenses on this date.</p>@else

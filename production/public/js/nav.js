@@ -23,6 +23,14 @@
     if (e.key === 'Escape') document.querySelectorAll('details.info[open]').forEach(function (d) { d.removeAttribute('open'); });
   });
 
+  // The chosen day is only for this view: take ?date= out of the address once the page is shown,
+  // so a refresh (or reopening the tab) starts from today again.
+  if (document.querySelector('form[data-autosubmit]') && /[?&]date=/.test(location.search)) {
+    var url = new URL(location.href);
+    url.searchParams.delete('date');
+    try { history.replaceState(history.state, '', url.pathname + url.search + url.hash); } catch (e) { /* the address stays as it is */ }
+  }
+
   // A single date picker shows its day as soon as a date is chosen (no Show button to forget).
   // A short wait avoids jumping while a date is still being typed (year 0002, 0020 ...).
   document.querySelectorAll('form[data-autosubmit] input[type="date"]').forEach(function (input) {

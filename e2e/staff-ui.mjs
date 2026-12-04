@@ -27,8 +27,13 @@ try{
     await p.goto(BASE+'/calendar');
     assert.equal(await p.getByRole('button',{name:'Show',exact:true}).count(),0,'no Show button on the booking calendar');
     const day=new Date(Date.now()+5*864e5).toISOString().slice(0,10);
-    await Promise.all([p.waitForURL(new RegExp('date='+day)),p.fill('#date',day)]);
+    await p.fill('#date',day);await p.waitForFunction(d=>document.querySelector('#grid')?.dataset.date===d,day);
     assert.equal(await p.locator('#grid').getAttribute('data-date'),day,'the calendar shows the chosen day');
+    assert.equal(new URL(p.url()).search,'','the chosen day is not left in the address');
+    await p.reload();
+    const today=await p.locator('#date').getAttribute('min');
+    assert.equal(await p.locator('#grid').getAttribute('data-date'),today,'a refresh starts from today again');
+    assert.equal(await p.locator('#date').inputValue(),today,'and the date box says today too (no stale value)');
     await p.goto(BASE+'/dashboard');
     // the small "i" buttons open a box that stays on the screen, one at a time
     const infos=await p.locator('.stats .info summary').all();assert.equal(infos.length,4,'four i buttons on the dashboard');

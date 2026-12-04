@@ -39,6 +39,29 @@ class AuthTest extends TestCase
         $this->get('/dashboard')->assertOk()->assertSee('Welcome');
     }
 
+    public function test_a_new_login_goes_back_to_the_asked_page_but_always_starts_from_today(): void
+    {
+        $this->staff(['login' => '01712345678', 'password' => 'correct-horse-9']);
+        $this->get('/calendar?date=2026-12-30')->assertRedirect('/login');
+        $this->post('/login', ['login' => '01712345678', 'password' => 'correct-horse-9'])->assertRedirect('/calendar');
+        auth()->logout();
+        $this->flushSession();
+
+        $this->get('/bookings?q=017&from=2026-12-01')->assertRedirect('/login');
+        $this->post('/login', ['login' => '01712345678', 'password' => 'correct-horse-9'])->assertRedirect('/bookings?from=2026-12-01&q=017');
+        auth()->logout();
+        $this->flushSession();
+
+        $this->post('/login', ['login' => '01712345678', 'password' => 'correct-horse-9'])->assertRedirect('/dashboard');
+    }
+
+    public function test_a_login_never_sends_the_user_to_another_site(): void
+    {
+        $this->staff(['login' => '01712345678', 'password' => 'correct-horse-9']);
+        $this->withSession(['url.intended' => 'https://evil.example/steal?date=1'])
+            ->post('/login', ['login' => '01712345678', 'password' => 'correct-horse-9'])->assertRedirect('/dashboard');
+    }
+
     public function test_the_owner_from_the_seeder_can_log_in(): void
     {
         $this->post('/login', ['login' => '01700000000', 'password' => 'owner-test-password'])->assertRedirect('/dashboard');

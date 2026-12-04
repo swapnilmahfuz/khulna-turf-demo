@@ -5,7 +5,7 @@
 <div class="card wide">
   <form method="get" action="{{ route('calendar') }}" class="datebar" data-autosubmit>
     <label for="date">Match date</label>
-    <input id="date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" @if($max) max="{{ $max }}" @endif>
+    <input id="date" type="date" autocomplete="off" name="date" value="{{ $date }}" min="{{ $today }}" @if($max) max="{{ $max }}" @endif>
     <noscript><button class="btn small">Show</button></noscript>
   </form>
 
