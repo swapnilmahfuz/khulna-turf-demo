@@ -23,7 +23,9 @@ Index (turf_id, day_type, slot_no, effective_from).
 
 ## 3. Holds and bookings
 
-**slot_occupancies** — PK(`turf_id`, `slot_date`, `slot_no`), `kind` ENUM(hold, booking, block), `slot_hold_id` NULL, `booking_id` NULL, `maintenance_slot_id` NULL, `expires_at` NULL (holds only).
+**slot_occupancies** — PK(`turf_id`, `slot_date`, `slot_no`), `kind` ENUM(hold, booking, block, reserved), `slot_hold_id` NULL, `booking_id` NULL, `maintenance_slot_id` NULL, `expires_at` NULL (holds only).
+
+**slot_reservations** (R48) — `id`, `turf_id`, `slot_date`, `slot_no`, `customer_name`, `customer_mobile`, `note` NULL, `status` ENUM(active, released, converted, expired), `request_key` UNIQUE, `reserved_by`, `reserved_at`, `released_by` NULL, `released_at` NULL, `booking_id` NULL. While `active`, its slot has a `slot_occupancies` row of kind `reserved` (no expiry time).
 ➜ The single source of truth for "is this slot taken". See 04-TRD §4.
 
 **slot_holds** — `turf_id`, `slot_date`, `slot_no`, `user_id` UNIQUE, `expires_at`, `token` CHAR(36).

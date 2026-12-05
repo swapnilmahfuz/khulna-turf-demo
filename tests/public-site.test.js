@@ -17,7 +17,7 @@ test('public slots show only time, status and price; held = Booked, maintenance 
   assert.equal(st[6],'Available');assert.equal(st[7],'Available');    // 09:00–10:30 is still running → can still be booked
   assert.equal(st[14],'Booked');assert.equal(st[13],'Booked');assert.equal(st[11],'Unavailable');
   assert.equal(st[15],'Available');assert.equal(st[12],'Available');  // voided booking frees its slot; an expired hold does not count
-  assert.equal(r[14].price,price(TODAY,14));assert.equal(r[0].start,'00:00');
+  assert.equal(r[14].price,price(TODAY,14));assert.equal(r[0].start,'12:00 am');
 });
 test('public slots never contain names, mobiles, codes or payment amounts',()=>{
   const r=publicSlots(base(),TODAY,NOW),j=JSON.stringify(r);

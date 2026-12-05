@@ -16,6 +16,9 @@
   <label for="name">Customer name</label>
   <input id="name" name="name" maxlength="100" value="{{ old('name') }}" required>
 
+  <label for="note">Note for a reservation (optional)</label>
+  <input id="note" name="note" maxlength="200" value="{{ old('note') }}" placeholder="e.g. regular customer, will pay at the turf">
+
   @can('booking.discount')
   <div class="row2">
     <div><label for="discount_type">Discount</label>
@@ -34,6 +37,8 @@
   <div class="summary" id="summary" aria-live="polite">Total ৳<b id="s-total">{{ number_format($price) }}</b> · Paid ৳<b id="s-paid">0</b> · Due ৳<b id="s-due">{{ number_format($price) }}</b></div>
 
   <button class="btn" id="confirm">Confirm booking</button>
+  <button class="btn violet" id="reserve" formaction="{{ route('reservations.store') }}" formnovalidate title="Keep this slot for the customer without any payment. No SMS is sent.">Hold for customer (no payment)</button>
+  <p class="muted" id="reserve-help">"Hold for customer" keeps the slot reserved for this name and number. No payment, no SMS. You can release it any time, or finalise it later from Find booking → Held slots.</p>
   <button class="btn grey" type="button" id="cancel">Cancel and release the slot</button>
 </form>
 @endsection

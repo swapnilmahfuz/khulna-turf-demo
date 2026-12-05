@@ -12,20 +12,20 @@
   <div class="daycount" id="daycount" aria-label="Slots for this date">
     <div class="dc booked"><b id="n-booked">{{ $summary['booked'] }}</b><span>Slots booked</span></div>
     <div class="dc free"><b id="n-available">{{ $summary['available'] }}</b><span>Slots available</span></div>
-    <p class="muted" id="count-line">{{ $date }}: {{ $summary['booked'] }} booked · {{ $summary['available'] }} available @if($summary['hold']) · {{ $summary['hold'] }} on hold @endif @if($summary['blocked']) · {{ $summary['blocked'] }} blocked @endif @if($summary['ended']) · {{ $summary['ended'] }} ended (hidden) @endif (of {{ $summary['total'] }} slots)</p>
+    <p class="muted" id="count-line">{{ $date }}: {{ $summary['booked'] }} booked · {{ $summary['available'] }} available @if($summary['hold']) · {{ $summary['hold'] }} on hold @endif @if($summary['reserved']) · {{ $summary['reserved'] }} reserved @endif @if($summary['blocked']) · {{ $summary['blocked'] }} blocked @endif @if($summary['ended']) · {{ $summary['ended'] }} ended (hidden) @endif (of {{ $summary['total'] }} slots)</p>
   </div>
 
-  <div class="legend"><span class="chip available">Available</span><span class="chip hold">On Hold</span><span class="chip booked">Booked</span><span class="chip blocked">Blocked</span></div>
+  <div class="legend"><span class="chip available">Available</span><span class="chip hold">On Hold</span><span class="chip reserved">Reserved</span><span class="chip booked">Booked</span><span class="chip blocked">Blocked</span></div>
 
   <div id="grid" class="slot-grid"
        data-date="{{ $date }}" data-slots-url="{{ route('api.slots') }}" data-hold-url="{{ route('api.holds') }}" data-create-url="{{ route('bookings.create') }}"
-       data-booking-url="{{ url('/bookings') }}" data-can-book="{{ $canBook ? '1' : '0' }}">
+       data-booking-url="{{ url('/bookings') }}" data-held-url="{{ route('bookings.index', ['tab' => 'held']) }}" data-can-book="{{ $canBook ? '1' : '0' }}">
     @foreach ($slots as $s)
       @php($cls = $s['status'])
       <button type="button" class="slot {{ $cls }}" data-slot="{{ $s['slot_no'] }}" data-status="{{ $s['status'] }}" @if($s['status']==='ended') hidden @endif @if($s['booking']) data-code="{{ $s['booking']['code'] }}" @endif>
         <span>{{ str_pad($s['slot_no'], 2, '0', STR_PAD_LEFT) }} <b>{{ ucfirst($s['status'] === 'hold' ? 'On Hold' : $s['status']) }}</b></span>
         <strong>{{ $s['range'] }}</strong>
-        <small>৳{{ number_format($s['price']) }}</small>
+        <small>৳{{ number_format($s['price']) }}@if($s['reservation']) · {{ $s['reservation']['name'] }}@endif</small>
         @if($s['hot'])<em class="hot">HOT</em>@endif
       </button>
     @endforeach

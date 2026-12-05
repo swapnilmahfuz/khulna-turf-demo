@@ -5,7 +5,9 @@ import {slots,price,totals,checkout,confirmBooking} from '../domain.js';
 const NOW=Date.parse('2026-12-01T00:00:00+06:00');
 const hold={date:'2026-12-01',slot:0,until:NOW+300000};
 const input={name:'Team A',mobile:'01712345678',discount:200,advance:500,method:'Cash',role:'Staff'};
-test('16 ninety minute slots cover the whole day, 00:00 to 24:00',()=>{assert.equal(slots.length,16);assert.equal(slots[0].start,'00:00');assert.equal(slots[0].end,'01:30');assert.equal(slots[4].start,'06:00');assert.equal(slots[15].start,'22:30');assert.equal(slots[15].end,'24:00');});
+test('16 ninety minute slots cover the whole day, 00:00 to 24:00',()=>{assert.equal(slots.length,16);assert.equal(slots[0].start24,'00:00');assert.equal(slots[0].end24,'01:30');assert.equal(slots[4].start24,'06:00');assert.equal(slots[15].start24,'22:30');assert.equal(slots[15].end24,'24:00');
+  // people read the 12-hour clock (R46)
+  assert.equal(slots[0].start,'12:00 am');assert.equal(slots[0].end,'1:30 am');assert.equal(slots[4].start,'6:00 am');assert.equal(slots[8].start,'12:00 pm');assert.equal(slots[13].start,'7:30 pm');assert.equal(slots[15].start,'10:30 pm');assert.equal(slots[15].end,'12:00 am');});
 test('weekday, weekend and evening prices',()=>{assert.equal(price('2026-11-22',0),1800);assert.equal(price('2026-11-21',0),2200);assert.equal(price('2026-11-21',12),2600);assert.equal(price('2026-11-21',11),2200);assert.equal(price('2026-11-22',15),2200);assert.equal(price('2026-11-22',3),1800);assert.equal(price('2026-11-27',0),2200);/* Friday 00:00 is a weekend slot (R20) */});
 test('discount and advance boundaries',()=>{assert.deepEqual(totals(1800,200,500),{total:1600,due:1100});assert.throws(()=>totals(1800,2000,0));assert.throws(()=>totals(1800,0,2000));assert.throws(()=>totals(1800,-1,0));});
 test('checkout rejects stock overflow and empty carts',()=>{const p=[{id:1,price:50,stock:2}];assert.equal(checkout(p,[{id:1,qty:2}]),100);assert.throws(()=>checkout(p,[{id:1,qty:3}]));assert.throws(()=>checkout(p,[]));});
@@ -55,8 +57,8 @@ test('migration: old slots 0–11 keep their date and move to indices 4–15; ol
 test('migration keeps real clock times: old 06:00 slot is still 06:00; old after-midnight slot is still the same moment',()=>{
   // old slot 12 under date 2026-12-01 = 00:00 on 2 Dec. After migration: date 2026-12-02, slot index 0 = 00:00 on 2 Dec.
   const st={bookings:[{date:'2026-12-01',slot:12}],holds:[],blocked:[]};migrateState(st);
-  assert.equal(slots[st.bookings[0].slot].start,'00:00');assert.equal(st.bookings[0].date,'2026-12-02');
-  const st2={bookings:[{date:'2026-12-01',slot:0}],holds:[],blocked:[]};migrateState(st2);assert.equal(slots[st2.bookings[0].slot].start,'06:00');
+  assert.equal(slots[st.bookings[0].slot].start24,'00:00');assert.equal(st.bookings[0].date,'2026-12-02');
+  const st2={bookings:[{date:'2026-12-01',slot:0}],holds:[],blocked:[]};migrateState(st2);assert.equal(slots[st2.bookings[0].slot].start24,'06:00');
 });
 test('migration runs once: a migrated state is left alone; empty/new state just gets the version',()=>{
   const st={v:2,bookings:[{date:'2026-12-01',slot:5}],holds:[],blocked:[]};assert.equal(migrateState(st),false);assert.equal(st.bookings[0].slot,5);

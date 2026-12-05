@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Booking\SlotService;
 use App\Services\Feed\FeedImages;
 use App\Services\Feed\FeedService;
 use App\Services\Online\OnlineBookingService;
@@ -80,14 +81,14 @@ class PublicController extends Controller
         $state = $live->publicState();
         $free = array_slice(array_values(array_filter($public->forDate(app(BusinessClock::class)->today()), fn ($s) => $s['status'] === 'Available')), 0, 3);
 
-        return view('public.live', ['state' => $state, 'live' => $state['live'], 'free' => $free, 'contact' => $this->contact($settings)]);
+        return view('public.live', ['state' => $state, 'live' => $state['live'], 'free' => $free, 'contact' => $this->contact($settings), 'footage' => $settings->publicInfo()['footage']]);
     }
 
     public function apiSlots(Request $request, PublicSlots $public, BusinessClock $clock): JsonResponse
     {
         $date = (string) $request->query('date', $clock->today());
 
-        return response()->json(\App\Services\Booking\SlotService::machineTimes($public->forDate($date)))->header('Cache-Control', 'public, max-age=5');
+        return response()->json(SlotService::machineTimes($public->forDate($date)))->header('Cache-Control', 'public, max-age=5');
     }
 
     public function apiLive(LiveService $live): JsonResponse

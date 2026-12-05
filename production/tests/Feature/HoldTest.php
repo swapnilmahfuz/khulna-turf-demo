@@ -156,7 +156,7 @@ class HoldTest extends TestCase
         $this->assertSame(300, $mine[14]['hold']['expires_in']);
         $this->assertSame(2600, $mine[14]['price'], 'Saturday 19:30 is a weekend evening slot');
         $this->assertSame('available', $mine[0]['status']);
-        $this->assertSame(['booked' => 1, 'available' => 14, 'hold' => 1, 'blocked' => 0, 'ended' => 0, 'total' => 16], $slots->summary($mine->all()));
+        $this->assertSame(['booked' => 1, 'available' => 14, 'hold' => 1, 'blocked' => 0, 'reserved' => 0, 'ended' => 0, 'total' => 16], $slots->summary($mine->all()));
     }
 
     public function test_ended_slots_are_marked_ended_unless_they_are_booked(): void
@@ -169,6 +169,6 @@ class HoldTest extends TestCase
         $this->assertSame('ended', $slots[0]['status']);
         $this->assertSame('booked', $slots[4]['status'], 'a booked slot keeps showing its booking');
         $this->assertSame('available', $slots[6]['status'], 'slot 7 (09:00-10:30) has not started');
-        $this->assertSame(['booked' => 1, 'available' => 11, 'hold' => 0, 'blocked' => 0, 'ended' => 4, 'total' => 16], app(SlotService::class)->summary($slots->all()));
+        $this->assertSame(['booked' => 1, 'available' => 11, 'hold' => 0, 'blocked' => 0, 'reserved' => 0, 'ended' => 4, 'total' => 16], app(SlotService::class)->summary($slots->all()));
     }
 }

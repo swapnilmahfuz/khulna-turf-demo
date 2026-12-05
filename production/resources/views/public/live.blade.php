@@ -8,5 +8,13 @@
 </div>
 <div class="pub-side"><h3 class="disp">Want a game of your own?</h3><p>{{ $free ? 'These slots are still free today.' : 'No free slots left today. Check tomorrow.' }}</p>
   @foreach ($free as $f)<a class="pub-free" href="{{ url('/') }}"><div><b class="disp">{{ $f['start'] }} – {{ $f['end'] }}</b><small>Today</small></div><span>৳{{ number_format($f['price']) }}</span></a>@endforeach
-  <a class="pub-btn" href="{{ url('/') }}">See all slots</a></div></div></section>
+  <a class="pub-btn" href="{{ url('/') }}">See all slots</a></div></div>
+@if (! empty($footage))
+<div class="pub-footage" id="footage">
+  <span class="wa-ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#07140E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 18.8L4 20z"/><path d="M9.2 8.8c.2 2.4 2.6 4.8 5.2 5.5l1.2-1.3-1.7-1-.9.6a4 4 0 0 1-1.9-1.9l.6-.9-1-1.7-1.5 1.7z" fill="#07140E" stroke="none"/></svg></span>
+  <div><h3 class="disp">Need your match footage?</h3><p>Message our footage helpline on WhatsApp. Tell us your name, the date and your slot.</p><small>Helpline: <b>{{ $footage['shown'] }}</b></small></div>
+  <a class="pub-btn wa" href="https://wa.me/{{ $footage['wa'] }}?text={{ rawurlencode('Hello Khulna Turf, I need the footage of my match. My name: ... Date: ... Slot time: ...') }}" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+</div>
+@endif
+</section>
 @endsection

@@ -27,7 +27,7 @@
       btn.dataset.status = s.status;
       if (s.booking) btn.dataset.code = s.booking.code; else delete btn.dataset.code;
       btn.querySelector('b').textContent = label(s);
-      btn.querySelector('small').textContent = '৳' + s.price.toLocaleString('en-US');
+      btn.querySelector('small').textContent = '৳' + s.price.toLocaleString('en-US') + (s.reservation ? ' · ' + s.reservation.name : '');
       btn.hidden = s.status === 'ended' && !showEnded;
     });
     var c = data.summary;
@@ -35,6 +35,7 @@
     document.getElementById('n-available').textContent = c.available;
     var parts = [date + ': ' + c.booked + ' booked · ' + c.available + ' available'];
     if (c.hold) parts.push(c.hold + ' on hold');
+    if (c.reserved) parts.push(c.reserved + ' reserved');
     if (c.blocked) parts.push(c.blocked + ' blocked');
     if (c.ended) parts.push(c.ended + ' ended (hidden)');
     document.getElementById('count-line').textContent = parts.join(' · ') + ' (of ' + c.total + ' slots)';
@@ -53,6 +54,7 @@
     var st = btn.dataset.status;
     say('');
     if (st === 'booked' && btn.dataset.code) { location.href = grid.dataset.bookingUrl + '/' + btn.dataset.code; return; }
+    if (st === 'reserved') { location.href = grid.dataset.heldUrl; return; }
     if (st === 'hold') {
       var s = last && last.slots.filter(function (x) { return String(x.slot_no) === btn.dataset.slot; })[0];
       if (s && s.hold && s.hold.mine) { location.href = grid.dataset.createUrl; return; }

@@ -8,6 +8,7 @@ use App\Services\Online\FakeGateway;
 use App\Services\Online\PaymentGateway;
 use App\Services\Online\SslCommerzGateway;
 use App\Services\PermissionService;
+use App\Services\Settings;
 use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGateway;
 use App\Services\Streaming\StreamProvider;
@@ -18,6 +19,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -57,6 +59,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('device', fn (Request $request) => Limit::perMinute(60)->by(sha1((string) $request->bearerToken()).'|'.$request->ip()));
 
         RateLimiter::for('pay', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
+        // the address and the map button at the bottom of every public page (R47)
+        View::composer('public.layout', function ($view) {
+            try {
+                $view->with('place', app(Settings::class)->publicInfo());
+            } catch (\Throwable) {
+                $view->with('place', ['address' => '', 'map' => null, 'footage' => null]);   // e.g. before the first install: never break a public page
+            }
+        });
 
         // login: 5 tries per minute per login name + address (docs/04 §6)
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(mb_strtolower((string) $request->input('login')).'|'.$request->ip()));

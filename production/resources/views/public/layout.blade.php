@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>@yield('title', 'Khulna Turf')</title>
-<meta name="description" content="Khulna Turf: floodlit 5-a-side pitch, open 24 hours. See free slots, the feed and live matches.">
+<meta name="description" content="Khulna Turf: floodlit 7-a-side pitch, open 24 hours. See free slots, the feed and live matches.">
 <link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
 <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/public.css') }}">
 </head>
@@ -21,6 +21,13 @@
     </nav>
   </div>
   <div class="public-main" role="main">@yield('content')</div>
+  @if (! empty($place['address']) || ! empty($place['map']))
+  <section class="pub-find" aria-label="Find the turf"><div class="pub-find-in">
+    <span class="pin" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#07140E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg></span>
+    <div><small>FIND THE TURF</small>@if (! empty($place['address']))<b class="disp">{{ $place['address'] }}</b>@endif</div>
+    @if (! empty($place['map']))<a class="pub-btn" href="{{ $place['map'] }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>@endif
+  </div></section>
+  @endif
   <div class="public-foot" role="contentinfo">KHULNA TURF · KHULNA, BANGLADESH
     <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace' : 'Staff login' }}</a>
   </div>

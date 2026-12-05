@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', headless: true, args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+await p.goto('http://127.0.0.1:8000/login'); await p.fill('#login', 'e2eowner'); await p.fill('#password', 'E2e-Pass-12345'); await p.click('button.btn'); await p.waitForURL('**/dashboard');
+await p.goto('http://127.0.0.1:8000/help');
+assert.ok(await p.getByText('How do I make a booking?').first().isVisible());
+await p.click('[data-lang-set=bn]');
+assert.ok(await p.getByText('কীভাবে বুকিং করব?').first().isVisible());
+assert.ok(!(await p.getByText('How do I make a booking?').first().isVisible()));
+await p.fill('#help-q', 'ফেরত'); assert.ok(await p.getByText('রিফান্ড কীভাবে কাজ করে?').first().isVisible());
+await p.reload(); assert.ok(await p.getByText('কীভাবে বুকিং করব?').first().isVisible(), 'remembered');
+assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+console.log('help toggle OK'); await b.close();

@@ -14,6 +14,23 @@
   <button class="btn">Save PIN</button>
 </form>
 
+<form class="card" method="post" action="{{ route('settings.public') }}">
+  @csrf
+  <h2>Public site: address, map and footage helpline</h2>
+  <p class="muted">The address and a map button show at the bottom of every public page. The footage helpline shows on the Live page and opens WhatsApp. Leave a box empty to hide that part.</p>
+  <label for="turf_address">Address of the turf</label>
+  <input id="turf_address" name="turf_address" maxlength="200" value="{{ old('turf_address', $turfAddress) }}" placeholder="Road, area, Khulna" autocomplete="off">
+  @error('turf_address')<p class="err" role="alert">{{ $message }}</p>@enderror
+  <label for="map_link">Google Maps link</label>
+  <input id="map_link" name="map_link" type="url" maxlength="300" value="{{ old('map_link', $mapLink) }}" placeholder="https://maps.app.goo.gl/..." autocomplete="off" inputmode="url">
+  <p class="muted small">Open the place in Google Maps, press Share, then Copy link, and paste it here.</p>
+  @error('map_link')<p class="err" role="alert">{{ $message }}</p>@enderror
+  <label for="footage_phone">Footage helpline (WhatsApp number)</label>
+  <input id="footage_phone" name="footage_phone" maxlength="20" value="{{ old('footage_phone', $footagePhone) }}" placeholder="01XXXXXXXXX" autocomplete="off" inputmode="tel">
+  @error('footage_phone')<p class="err" role="alert">{{ $message }}</p>@enderror
+  <button class="btn">Save</button>
+</form>
+
 <form class="card" method="post" action="{{ route('settings.offer') }}">
   @csrf
   <h2>Cloud message on the public site</h2>

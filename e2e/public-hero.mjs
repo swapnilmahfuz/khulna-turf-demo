@@ -112,6 +112,27 @@ try{
   assert.equal(await r.locator('.pub-light.l1 .pub-beam').evaluate(e=>getComputedStyle(e).animationName),'none','the lights do not blink for them');
   assert.equal(await r.locator('.pub-lamp i').first().evaluate(e=>getComputedStyle(e).animationName),'none');
 
+  // ---- the day chips say the month and year, the date box has its own row, every card has its date, a refresh starts from today ----
+  {
+    const dctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const d=await dctx.newPage();watch(d);
+    await d.goto(BASE+'/');await d.waitForTimeout(400);
+    assert.match(await d.locator('.pub-chip.on .my').innerText(),/^[A-Za-z]{3} \d{4}$/,'the chip says the month and year (like Dec 2026)');
+    assert.match(await d.locator('.pub-chip.on b').innerText(),/^\d{1,2}(st|nd|rd|th)$/i,'and the day with 5th / 6th');
+    const chips=await d.locator('.pub-days').boundingBox(),row=await d.locator('.pub-pickrow').boundingBox();
+    assert.ok(row.y>=chips.y+chips.height-2,'the date box is its own row below the chips');assert.ok(row.x>=0&&row.x+row.width<=390);
+    assert.equal(await d.locator('.pub-days input').count(),0,'nothing hides at the end of the sliding chips');
+    const todayText=await d.locator('.pub-h2').innerText();
+    const later=new Date(Date.now()+6*864e5).toISOString().slice(0,10);
+    await d.fill('#pub-date',later);await d.waitForFunction(t=>document.querySelector('.pub-h2').innerText!==t,todayText);
+    await d.waitForTimeout(400);
+    assert.notEqual(await d.locator('.pub-h2').innerText(),todayText,'the picked day shows');
+    const cardDate=(await d.locator('.ps .d').first().innerText()).trim();assert.ok(cardDate.length>6,'each slot card carries its date: '+cardDate);
+    assert.equal(new URL(d.url()).search,'','the picked day is taken out of the address');
+    await d.reload();await d.waitForTimeout(400);
+    assert.equal(await d.locator('.pub-h2').innerText(),todayText,'a refresh starts from today again');
+    await dctx.close();
+  }
+
   // ---- the Owner switches the cloud off: it is gone ----
   await o.locator('input[name=offer_enabled]').uncheck();await o.getByRole('button',{name:'Save cloud message'}).click();await o.getByText('The cloud message is off.').waitFor();
   await r.reload();assert.equal(await r.locator('#offer').count(),0,'switched off: no cloud');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\Assets;
 use App\Support\StaffNav;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Fixtures;
@@ -118,8 +119,8 @@ class StaffNavTest extends TestCase
                 $this->assertMatchesRegularExpression('#\.(?:css|js)\?v=[0-9a-f]{10}"#', $link, "$page: $link has no fingerprint");
             }
         }
-        $a = \App\Support\Assets::url('css/app.css');
-        $this->assertSame($a, \App\Support\Assets::url('css/app.css'));
+        $a = Assets::url('css/app.css');
+        $this->assertSame($a, Assets::url('css/app.css'));
         $this->assertStringEndsWith('?v='.substr(md5_file(public_path('css/app.css')), 0, 10), $a, 'the fingerprint is the file\'s own content');
     }
 

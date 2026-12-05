@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\Concerns\Fixtures;
 use Tests\TestCase;
 

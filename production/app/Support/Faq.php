@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
  */
 final class Faq
 {
-    /** @return array<int, array{id:string,topic:string,q:string,a:string,k:string}> */
+    /** @return array<int, array{id:string,topic:string,q:string,a:string,k:string,topic_bn:string,q_bn:string,a_bn:string}> */
     public static function for(User $user): array
     {
         $can = static fn (?string $need): bool => match (true) {
@@ -23,9 +23,11 @@ final class Faq
             default => Gate::forUser($user)->allows($need),
         };
         $out = [];
+        $bn = FaqBangla::all();
         foreach (self::all() as [$need, $id, $topic, $q, $a, $k]) {
             if ($can($need)) {
-                $out[] = ['id' => $id, 'topic' => $topic, 'q' => $q, 'a' => $a, 'k' => $k];
+                $out[] = ['id' => $id, 'topic' => $topic, 'q' => $q, 'a' => $a, 'k' => $k,
+                    'topic_bn' => FaqBangla::TOPICS[$topic] ?? $topic, 'q_bn' => $bn[$id]['q'] ?? $q, 'a_bn' => $bn[$id]['a'] ?? $a];
             }
         }
 
@@ -55,6 +57,9 @@ final class Faq
             ['booking.create', 'payfirst', 'Bookings', 'Why does it ask for a first payment?',
                 'Every booking needs a first payment of more than ৳0, and never more than the total. The rest is collected later from the booking page.',
                 'advance deposit first payment অগ্রিম টাকা'],
+            ['booking.create', 'reserve', 'Bookings', 'How do I keep a slot for a regular customer without payment?',
+                'On the booking page type the customer name and mobile, then press Hold for customer. The slot turns purple (Reserved): no payment, no SMS. Open Find booking, then Held slots, to release it or to Finalise and pay (today\'s price, discount allowed, first payment above ৳0). Staff and Owner can both release. It becomes Expired by itself when the slot time is over.',
+                'reserve hold keep loyal regular customer without payment রিজার্ভ ধরে রাখা'],
             ['booking.discount', 'discount', 'Bookings', 'How do I give a discount?',
                 'In the booking form choose the discount type and type its value. The total after the discount must stay above ৳0. The receipt shows the price, the discount and the total.',
                 'discount offer less price ছাড় কম'],
@@ -133,7 +138,7 @@ final class Faq
                 'Open Maintenance and block the whole day with a reason. Every free slot of that day is locked. Slots already booked or held are never touched: they are listed so you can sort them out. Press Release on a slot to open it again.',
                 'maintenance block close repair rain রক্ষণাবেক্ষণ বন্ধ'],
             ['news.manage', 'feed', 'Feed', 'How do I post on the Feed?',
-                "Stories are one picture and disappear after $hours hours. News posts are deleted after $days days unless you tick Keep. Feature a post to keep it at the top; the rest follow, newest first. Best picture shape is wide 16:9 (for example 1280 × 720), other shapes also work. You can edit, hide or delete any post.",
+                "Stories are one picture and disappear after $hours hours. News posts are deleted after $days days unless you tick Keep. Feature a post to keep it at the top; the rest follow, newest first. Best picture shape is wide 16:9 (for example 1280 × 720), other shapes also work. You can edit, hide or delete any post. Featuring does not keep a post: tick Keep separately if it must stay.",
                 'feed news story post feature keep নিউজ স্টোরি'],
             ['settings.manage', 'cloud', 'Admin', 'How do I show a special offer on the public site?',
                 "Open Settings and use Cloud message. Write up to $cloud characters, tick Show the cloud, and Save. It pops up on the public Slots page. Untick it to switch it off any time.",
@@ -145,7 +150,7 @@ final class Faq
                 'When an online payment cannot become a booking (for example the slot was taken, or a booking was voided with a refund), the money is listed there. Pay it back from the payment gateway panel, then write the reference in the list and mark it paid. Only the Owner can mark it paid.',
                 'online refund due pay back gateway অনলাইন ফেরত'],
             ['staff.manage', 'staffadd', 'Admin', 'How do I add a staff member?',
-                "Open Staff and add the person with a name, a login (mobile or email), a role (Staff or Shop operator) and a password of 8 or more characters. Under each person you can tick extra things they are allowed to do. A person sees only the menus they are allowed to use.",
+                'Open Staff and add the person with a name, a login (mobile or email), a role (Staff or Shop operator) and a password of 8 or more characters. Under each person you can tick extra things they are allowed to do. A person sees only the menus they are allowed to use.',
                 'staff add user permission employee স্টাফ যোগ'],
             ['owner', 'health', 'Admin', 'What does the Health page tell me?',
                 'It checks that the system is working. Green OK is good. A yellow WARN is worth fixing but nothing is broken (for example, online payment is switched off). A red FAIL is a real problem: tell the person who looks after the system.',

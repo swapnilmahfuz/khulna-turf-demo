@@ -93,6 +93,7 @@ class MaintenanceService
                     continue;
                 }
 
+                // a reserved slot is left alone like an active hold (0): somebody must release it first, it is never silently overridden
                 return $occ->kind === 'booking' ? (int) $occ->booking_id : 0;       // booked, actively held or already blocked: leave it alone
             }
         }

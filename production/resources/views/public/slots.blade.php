@@ -8,15 +8,16 @@
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
   $bookUrl = fn ($x) => ($onlineOpen ?? false) && $x['status'] === 'Available' ? url('/book/'.$date.'/'.$x['slot_no']) : null;
-  $card = function ($x, $i) use ($bookUrl) {
+  $dshort = \Carbon\CarbonImmutable::parse($date)->format('D, j M Y');
+  $card = function ($x, $i) use ($bookUrl, $dshort) {
       $c = strtolower($x['status']); $prime = ! empty($x['hot']) && $c !== 'ended';
-      $html = '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
+      $html = '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div><div class="d">'.e($dshort).'</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
       return ($u = $bookUrl($x)) ? '<a class="ps-link" href="'.e($u).'" aria-label="Book slot '.e($x['start']).'">'.$html.'</a>' : $html;
   };
   $dt = \Carbon\CarbonImmutable::parse($date);
   $tickerParts = [$nextFree ? 'NEXT FREE SLOT TODAY '.$nextFree['start'].' – '.$nextFree['end'] : 'NO FREE SLOTS LEFT TODAY · TRY TOMORROW', count($todayFree).' OF 16 SLOTS FREE TODAY', $latest ? 'LATEST: '.mb_strtoupper($latest['title']) : 'FLOODLIT PITCH · OPEN 24 HOURS', 'CALL OR VISIT THE TURF TO BOOK'];
 @endphp
-<section class="pub-hero"><div class="pub-hero-text"><div class="pub-eyebrow"><i></i>FLOODLIT · 5-A-SIDE · KHULNA</div><h1 class="pub-h1"><span>Book the</span><span class="lime">night.</span></h1><p class="pub-lead">Sixteen 90-minute slots. One perfect pitch. See what is free, then call us and lock your kick-off.</p>
+<section class="pub-hero"><div class="pub-hero-text"><div class="pub-eyebrow"><i></i>FLOODLIT · 7-A-SIDE · KHULNA</div><h1 class="pub-h1"><span>Book the</span><span class="lime">night.</span></h1><p class="pub-lead">Sixteen 90-minute slots. One perfect pitch. See what is free, then call us and lock your kick-off.</p>
 <div class="pub-stats"><div><b class="disp"><em data-count="{{ count($todayFree) }}">{{ count($todayFree) }}</em> / 16</b><small>slots free today</small></div><div><b class="disp">From ৳{{ number_format($fromPrice) }}</b><small>per 90 minutes</small></div><div><b class="disp">60 days</b><small>look ahead</small></div></div></div>
 <div class="pub-stage{{ ! empty($offer) ? ' has-cloud' : '' }}"><div class="pub-light l1" aria-hidden="true"><div class="pub-beam"></div><div class="pub-lamp"><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="pub-light l2" aria-hidden="true"><div class="pub-beam"></div><div class="pub-lamp"><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div></div>@include('public._pitch')
 @include('public._cloud', ['offer' => $offer ?? null])
@@ -32,10 +33,11 @@
     @foreach ($days as $d)@php
       $di = \Carbon\CarbonImmutable::parse($d); $wk = in_array((int) $di->format('N'), [5, 6], true);
     @endphp
-      <a class="pub-chip {{ $d === $date ? 'on' : '' }} {{ $wk ? 'wk' : '' }}" href="{{ url('/') }}?date={{ $d }}" @if($d === $date) aria-current="date" @endif><small>{{ $d === $today ? 'Today' : $di->format('D') }}</small><b class="disp">{{ $di->format('j') }}</b><small>{{ $wk ? 'Weekend' : 'Weekday' }}</small></a>
+      <a class="pub-chip {{ $d === $date ? 'on' : '' }} {{ $wk ? 'wk' : '' }}" href="{{ url('/') }}?date={{ $d }}" @if($d === $date) aria-current="date" @endif aria-label="{{ $di->format('l, j F Y') }}"><small>{{ $d === $today ? 'Today' : $di->format('D') }}</small><b class="disp">{{ $di->format('j') }}<sup>{{ $di->format('S') }}</sup></b><small class="my">{{ $di->format('M Y') }}</small><small class="wd">{{ $wk ? 'Weekend' : 'Weekday' }}</small></a>
     @endforeach
-    <form method="get" action="{{ url('/') }}" class="pub-chip more"><label for="pub-date"><small>More dates</small></label><input id="pub-date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" max="{{ $max }}"><noscript><button>Go</button></noscript></form>
+
   </div>
+  <form method="get" action="{{ url('/') }}" class="pub-pickrow"><label for="pub-date">Pick another date</label><input id="pub-date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" max="{{ $max }}" autocomplete="off"><noscript><button>Go</button></noscript></form>
   @if ($ended)
   <details class="pub-ended"><summary><span><b>Earlier today</b> · {{ count($ended) }} slot{{ count($ended) === 1 ? '' : 's' }} ended (12:00 am – {{ end($ended)['end'] }})</span><em>SHOW</em></summary><div class="pub-grid">@foreach ($ended as $x){!! $card($x, 0) !!}@endforeach</div></details>
   @endif

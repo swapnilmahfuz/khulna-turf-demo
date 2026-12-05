@@ -16,10 +16,11 @@ use App\Http\Controllers\NewsAdminController;
 use App\Http\Controllers\OnlineAdminController;
 use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PosController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ScoreboardController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SlotApiController;
@@ -96,6 +97,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::post('/settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general');
         Route::post('/settings/offer', [SettingsController::class, 'updateOffer'])->name('settings.offer');
+        Route::post('/settings/public', [SettingsController::class, 'updatePublic'])->name('settings.public');
     });
     Route::post('/settings/pin', [SettingsController::class, 'updatePin'])->middleware('can:pin.set')->name('settings.pin');
 
@@ -121,6 +123,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/api/customers/lookup', [SlotApiController::class, 'lookup'])->name('api.customers.lookup');
         Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create');
         Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+        // Reserved slots (R48): staff side only
+        Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::get('/reservations/{id}/book', [ReservationController::class, 'book'])->whereNumber('id')->name('reservations.book');
+        Route::post('/reservations/{id}/book', [ReservationController::class, 'finalise'])->whereNumber('id')->name('reservations.finalise');
+        Route::post('/reservations/{id}/release', [ReservationController::class, 'release'])->whereNumber('id')->name('reservations.release');
     });
     Route::get('/bookings/{code}', [BookingController::class, 'show'])->middleware('can:booking.view')->name('bookings.show');
     Route::post('/bookings/{code}/payments', [BookingController::class, 'pay'])->middleware('can:booking.collect')->name('bookings.pay');
