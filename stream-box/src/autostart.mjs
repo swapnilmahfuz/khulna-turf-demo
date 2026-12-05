@@ -6,7 +6,7 @@ import path from 'node:path';
  * that opens START.bat in a small window. The Owner can turn it on or off from the panel.
  * No admin rights are needed. On other systems it reports {supported:false}.
  */
-export function createAutostart({startupDir=process.env.APPDATA?path.join(process.env.APPDATA,'Microsoft','Windows','Start Menu','Programs','Startup'):null,batFile,platform=process.platform}={}){
+export function createAutostart({startupDir=process.env.APPDATA?path.join(process.env.APPDATA,'Microsoft','Windows','Start Menu','Programs','Startup'):null,batFile,hidden=false,platform=process.platform}={}){
   const file=startupDir?path.join(startupDir,'KhulnaTurfStream.vbs'):null;
   const supported=platform==='win32'&&!!file;
   return {
@@ -15,7 +15,7 @@ export function createAutostart({startupDir=process.env.APPDATA?path.join(proces
     enable(){
       if(!supported)throw new Error('Auto-start works on Windows only.');
       const bat=String(batFile).replace(/"/g,'""');
-      const vbs=`' Khulna Turf Stream - starts the stream program when this PC starts. Delete this file to turn it off.\r\nSet sh = CreateObject("WScript.Shell")\r\nsh.Run "cmd /c """"${bat}"" auto""", 7, False\r\n`;
+      const vbs=`' Khulna Turf Stream - starts the stream program when this PC starts. Delete this file to turn it off.\r\nSet sh = CreateObject("WScript.Shell")\r\nsh.Run "cmd /c """"${bat}"" auto""", ${hidden?0:7}, False\r\n`;
       fs.mkdirSync(startupDir,{recursive:true});
       fs.writeFileSync(file,vbs);
     },

@@ -15,7 +15,15 @@ Camera ──(cable/Wi-Fi, same network)──► Turf PC (this program + ffmpeg
 
 > **Camera first:** open `CAMERA-SETUP.html` (double-click, Bangla) and set up the camera in the EZVIZ app (turn RTSP on, 1080p, tracking off).
 
-## Windows: the easy way (everything is explained on screen, in Bangla)
+## Windows: install it like a normal program (recommended)
+1. Download **KhulnaTurfStreamBox-Setup-<version>.exe** (GitHub -> Actions -> *Stream Box installer* -> latest run -> Artifacts, or from the Owner).
+2. Double-click it and press *Next* / *Install*. It installs for your Windows user only (no administrator password) and **includes Node.js and ffmpeg: nothing is downloaded**.
+   Windows may say *"Windows protected your PC"* because the installer is not code-signed yet: press **More info -> Run anyway**.
+3. Open **Khulna Turf Stream Box** from the Start menu or the Desktop icon. It opens in its own window (no black window). Follow the steps in the left menu: Computer, Camera, Stream key, Test, then **Start live** on the Dashboard.
+4. Closing the window does **not** stop the live: it keeps running in the background. Use **Stop** on the Dashboard, or Help -> Close everything.
+5. Update: run the newer Setup.exe over the old one. Your settings (camera, key) stay. Remove: Windows Settings -> Apps -> Khulna Turf Stream Box.
+
+## Windows: the zip way (no installer; everything is explained on screen, in Bangla)
 1. Copy the whole `stream-box` folder to the PC, for example to `C:\KhulnaTurf\stream-box`.
 2. **Double-click `START.bat`.**
    - First time only: it downloads two free programs (Node.js about 30 MB, ffmpeg about 200 MB; a few minutes; internet needed). Each download is checked against a fingerprint (SHA-256) before it is used.
