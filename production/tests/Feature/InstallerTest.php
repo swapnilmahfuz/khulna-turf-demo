@@ -167,6 +167,64 @@ class InstallerTest extends TestCase
         $this->assertStringContainsString('Updated.', $this->page(['do' => 'update', 'install_key' => 'secretkey1234567890secretkey1234567890']));
     }
 
+    public function test_an_uploaded_release_zip_is_put_over_the_app_without_touching_env_storage_or_the_key(): void
+    {
+        $this->page($this->form());
+        $env = file_get_contents($this->dir.'/.env');
+        file_put_contents($this->dir.'/storage/app/mydata.txt', 'customer photos live here');
+        $zipPath = $this->dir.'/khulna-turf-v9.9.9.zip';
+        $z = new \ZipArchive;
+        $z->open($zipPath, \ZipArchive::CREATE);
+        $r = 'khulna-turf/';
+        $z->addFromString($r.'artisan', file_get_contents($this->dir.'/artisan'));
+        $z->addFromString($r.'vendor/autoload.php', file_get_contents(base_path('vendor/autoload.php')));   // same content: vendor is a link to this checkout
+        $z->addFromString($r.'public/index.php', file_get_contents($this->dir.'/public/index.php'));
+        $z->addFromString($r.'VERSION', "9.9.9\n");
+        $z->addFromString($r.'resources/new-in-zip.txt', 'hello');
+        $z->addFromString($r.'.env', 'APP_KEY=stolen');
+        $z->addFromString($r.'INSTALL-KEY.txt', 'a-different-key-that-must-not-replace-the-old-one');
+        $z->addFromString($r.'storage/app/mydata.txt', 'OVERWRITTEN');
+        $z->addFromString($r.'../evil.txt', 'x');
+        $z->addFromString('other-folder/evil2.txt', 'x');
+        $z->addFromString($r.'public/install.php', file_get_contents($this->dir.'/public/install.php')."\n// updated\n");
+        $z->close();
+        $key = 'secretkey1234567890secretkey1234567890';
+
+        // a wrong key does nothing
+        $this->assertStringNotContainsString('New files are in', $this->page(['do' => 'update', 'install_key' => 'nope']));
+        $this->assertFileExists($zipPath);
+        $this->assertStringContainsString('Found an uploaded update', $this->page());
+
+        $html = $this->page(['do' => 'update', 'install_key' => $key]);
+        $this->assertStringContainsString('New files are in', $html);
+        $this->assertStringContainsString('Version 9.9.9', $html);
+        $this->assertStringContainsString('once more', $html);
+        $this->assertSame('hello', file_get_contents($this->dir.'/resources/new-in-zip.txt'));
+        $this->assertSame($env, file_get_contents($this->dir.'/.env'), '.env is never replaced');
+        $this->assertSame($key, trim(file_get_contents($this->dir.'/INSTALL-KEY.txt')), 'the install key is kept');
+        $this->assertSame('customer photos live here', file_get_contents($this->dir.'/storage/app/mydata.txt'), 'storage is never touched');
+        $this->assertFileDoesNotExist(dirname($this->dir).'/evil.txt');
+        $this->assertFileDoesNotExist($this->dir.'/other-folder/evil2.txt');
+        $this->assertStringContainsString('// updated', file_get_contents($this->dir.'/public/install.php'), 'the installer page itself is updated last');
+        $this->assertFileDoesNotExist($zipPath, 'the zip is deleted after use');
+
+        // second press: no zip left, so it runs the database step with the new code
+        $this->assertStringContainsString('Updated.', $this->page(['do' => 'update', 'install_key' => $key]));
+    }
+
+    public function test_something_that_is_not_a_release_zip_is_refused(): void
+    {
+        $this->page($this->form());
+        $zipPath = $this->dir.'/khulna-turf-v1.zip';
+        $z = new \ZipArchive;
+        $z->open($zipPath, \ZipArchive::CREATE);
+        $z->addFromString('hello.txt', 'not a release');
+        $z->close();
+        $html = $this->page(['do' => 'update', 'install_key' => 'secretkey1234567890secretkey1234567890']);
+        $this->assertStringContainsString('not a Khulna Turf release zip', $html);
+        $this->assertFileDoesNotExist($this->dir.'/hello.txt');
+    }
+
     public function test_a_wrong_database_leaves_nothing_behind_and_can_be_retried(): void
     {
         $bad = $this->page($this->form(['db_pass' => 'definitely-wrong', 'db_user' => 'nobody_here']));

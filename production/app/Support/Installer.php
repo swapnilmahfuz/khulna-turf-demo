@@ -197,6 +197,89 @@ class Installer
         return ['ok' => true, 'errors' => []];
     }
 
+    /** Release zips (khulna-turf-v*.zip) lying in the app folder, its public folder, the folder above it or the web root. Newest first. */
+    public function updateZips(?string $docRoot = null): array
+    {
+        $dirs = array_unique(array_filter([$this->base, $this->base.'/public', dirname($this->base), $docRoot]));
+        $found = [];
+        foreach ($dirs as $d) {
+            foreach (glob(rtrim($d, '/\\').'/khulna-turf-v*.zip') ?: [] as $f) {
+                if (is_file($f)) {
+                    $found[$f] = (int) filemtime($f);
+                }
+            }
+        }
+        arsort($found);
+
+        return array_keys($found);
+    }
+
+    /**
+     * Put the files of an uploaded release zip over the app, WITHOUT touching .env, INSTALL-KEY.txt or storage (your data).
+     * Safe by design: only this installer's key holder can reach it; every name inside is checked; nothing outside the app folder is written.
+     *
+     * @return array{ok:bool,message:string,version?:string}
+     */
+    public function applyZip(string $zipPath): array
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            return ['ok' => false, 'message' => 'The server cannot open zip files (PHP zip extension).'];
+        }
+        $zip = new \ZipArchive;
+        if ($zip->open($zipPath) !== true) {
+            return ['ok' => false, 'message' => 'The zip file cannot be opened. Upload it again.'];
+        }
+        @set_time_limit(300);
+        $root = 'khulna-turf/';
+        foreach (['artisan', 'vendor/autoload.php', 'public/index.php', 'VERSION'] as $must) {
+            if ($zip->locateName($root.$must) === false) {
+                $zip->close();
+
+                return ['ok' => false, 'message' => 'This is not a Khulna Turf release zip (missing '.$must.').'];
+            }
+        }
+        $skip = fn (string $rel): bool => $rel === '.env' || $rel === 'INSTALL-KEY.txt' || str_starts_with($rel, 'storage/') || $rel === 'storage' || str_starts_with($rel, 'bootstrap/cache/');
+        $last = null;
+        $count = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if (! str_starts_with($name, $root) || str_contains($name, '..') || str_contains($name, '\\') || str_contains($name, "\0")) {
+                continue;
+            }
+            $rel = substr($name, strlen($root));
+            if ($rel === '' || $skip($rel)) {
+                continue;
+            }
+            $target = $this->base.'/'.$rel;
+            if (str_ends_with($rel, '/')) {
+                is_dir($target) || @mkdir($target, 0755, true);
+
+                continue;
+            }
+            if ($rel === 'public/install.php') {
+                $last = $i;      // this very page is replaced at the end
+
+                continue;
+            }
+            is_dir(dirname($target)) || @mkdir(dirname($target), 0755, true);
+            $data = $zip->getFromIndex($i);
+            if ($data === false || file_put_contents($target, $data) === false) {
+                $zip->close();
+
+                return ['ok' => false, 'message' => 'Could not write '.$rel.'. Check the folder permissions and press Update again.'];
+            }
+            $count++;
+        }
+        if ($last !== null) {
+            file_put_contents($this->base.'/public/install.php', $zip->getFromIndex($last));
+        }
+        $version = trim((string) $zip->getFromName($root.'VERSION'));
+        $zip->close();
+        @unlink($zipPath);   // the zip must not stay in a web folder
+
+        return ['ok' => true, 'message' => "New files are in ({$count} files).", 'version' => $version];
+    }
+
     /** Update after a new zip was uploaded: run the new migrations and rebuild the caches. Needs the install key. */
     public function update(): array
     {
