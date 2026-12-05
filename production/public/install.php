@@ -44,8 +44,16 @@ if ($keyOk && ! $in->isInstalled() && ($post['do'] ?? '') === 'install') {
     $done = $r['ok'];
 }
 if ($keyOk && $in->isInstalled() && ($post['do'] ?? '') === 'update') {
-    $updated = $in->update();
+    $zips = $in->updateZips($_SERVER['DOCUMENT_ROOT'] ?? null);
+    if ($zips !== []) {
+        // step 1: put the uploaded zip's files over the app. The NEW code must then be started by a fresh request, so the database step is a second press.
+        $r = $in->applyZip($zips[0]);
+        $updated = ['ok' => $r['ok'], 'message' => $r['message'], 'files' => $r['ok'], 'version' => $r['version'] ?? null];
+    } else {
+        $updated = $in->update();
+    }
 }
+$waitingZips = $in->isInstalled() ? $in->updateZips($_SERVER['DOCUMENT_ROOT'] ?? null) : [];
 $installed = $in->isInstalled();
 $reqs = $in->requirements();
 $val = fn ($k, $d = '') => $h($post[$k] ?? $d);
@@ -70,7 +78,9 @@ button{margin-top:18px;min-height:50px;padding:0 28px;border:0;border-radius:999
   <p class="muted">This page is now locked. It can only be used again for updates, and only with the install key.</p></div>
 <?php } elseif ($installed) { ?>
   <div class="card"><h2>Already installed</h2><p>Nothing to install. If you uploaded a new version of the software, press Update.</p>
-  <?php if ($updated !== null) { ?><p class="<?= $updated['ok'] ? 'ok' : 'bad' ?>"><b><?= $h($updated['ok'] ? 'Updated. The new version is ready.' : 'Update stopped: '.$updated['message']) ?></b></p><?php } ?>
+  <?php if ($updated !== null && ! empty($updated['files'])) { ?><p class="ok"><b><?= $h($updated['message']) ?><?= $updated['version'] ? ' Version '.$h($updated['version']).'.' : '' ?></b><br>Now press Update <b>once more</b> to finish (the database step).</p>
+  <?php } elseif ($updated !== null) { ?><p class="<?= $updated['ok'] ? 'ok' : 'bad' ?>"><b><?= $h($updated['ok'] ? 'Updated. The new version is ready.' : 'Update stopped: '.$updated['message']) ?></b></p><?php } ?>
+  <?php if ($waitingZips !== []) { ?><p class="muted">Found an uploaded update: <code><?= $h(basename($waitingZips[0])) ?></code>. Press Update and its files are put in place.</p><?php } ?>
   <form method="post"><input type="hidden" name="do" value="update"><label for="k">Install key</label><input id="k" name="install_key" autocomplete="off" required>
   <?php if (isset($errors['install_key'])) { ?><p class="err"><?= $h($errors['install_key']) ?></p><?php } ?><button type="submit">Update</button></form></div>
 <?php } else { ?>
