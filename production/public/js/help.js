@@ -4,10 +4,10 @@
   function words(q) {
     return q.toLowerCase().split(/[^a-z0-9ঀ-৿]+/).filter(function (w) { return w && !STOP[w]; });
   }
-  function hay(item) { return (item.q + ' ' + item.k + ' ' + item.topic + ' ' + item.a).toLowerCase(); }
+  function hay(item) { return (item.q + ' ' + item.k + ' ' + item.topic + ' ' + item.a + ' ' + (item.q_bn || '') + ' ' + (item.a_bn || '')).toLowerCase(); }
   // every word must be found (the start of a word is enough while typing); questions score above answers
   function score(item, ws) {
-    var q = item.q.toLowerCase(), k = item.k.toLowerCase(), all = hay(item), s = 0;
+    var q = (item.q + ' ' + (item.q_bn || '')).toLowerCase(), k = item.k.toLowerCase(), all = hay(item), s = 0;
     for (var i = 0; i < ws.length; i++) {
       var w = ws[i];
       if (all.indexOf(w) === -1) return 0;
@@ -15,6 +15,9 @@
     }
     return s;
   }
+  function getLang() { try { return localStorage.getItem('helpLang') === 'bn' ? 'bn' : 'en'; } catch (e) { return 'en'; } }
+  function setLang(l) { try { localStorage.setItem('helpLang', l); } catch (e) {} }
+  function pick(it, f) { return getLang() === 'bn' && it[f + '_bn'] ? it[f + '_bn'] : it[f]; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
   // ---------- the box in the phone menu ----------
@@ -30,10 +33,10 @@
         res.appendChild(el('p', 'muted', 'No question matches. Try one simple word (void, receipt, cash...), or ask the Owner.'));
       }
       list.slice(0, 6).forEach(function (it) {
-        var d = el('details', 'faqi'), s = el('summary', null, it.q);
+        var d = el('details', 'faqi'), s = el('summary', null, pick(it, 'q'));
         d.appendChild(s);
-        d.appendChild(el('p', null, it.a));
-        d.appendChild(el('span', 'faqtopic', it.topic));
+        d.appendChild(el('p', null, pick(it, 'a')));
+        d.appendChild(el('span', 'faqtopic', pick(it, 'topic')));
         res.appendChild(d);
       });
       var a = el('a', 'faqall', 'All questions →'); a.href = box.getAttribute('data-page'); res.appendChild(a);
@@ -58,6 +61,17 @@
     }
     box.addEventListener('input', run);
     box.addEventListener('search', run);   // the little "x" some browsers show
+  }
+
+  // ---------- English / বাংলা button on the Help page ----------
+  var root = document.getElementById('helproot');
+  if (root) {
+    var applyLang = function (l) {
+      root.setAttribute('data-lang', l);
+      document.querySelectorAll('[data-lang-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang-set') === l)); });
+    };
+    applyLang(getLang());
+    document.querySelectorAll('[data-lang-set]').forEach(function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-lang-set')); applyLang(b.getAttribute('data-lang-set')); }); });
   }
 
   // ---------- the Help page ----------

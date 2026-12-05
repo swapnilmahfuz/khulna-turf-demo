@@ -1,6 +1,7 @@
 import {assertCanBook,calendarDate,addDays,isEnded,maxStaffDate} from './clock.js';
 // 16 slots of 90 minutes covering the regular day: slot index 0 = 00:00–01:30 … index 15 = 22:30–24:00 (R20).
-export const slots=Array.from({length:16},(_,i)=>{const n=i*90;const time=m=>m===1440?'24:00':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;return {id:i,start:time(n),end:time(n+90)};});
+export const fmt12=m=>{const h=Math.floor(m/60)%24,mm=String(m%60).padStart(2,'0');return `${h%12===0?12:h%12}:${mm} ${h<12?'am':'pm'}`;}; // 12-hour clock for people (R46): 0 = 12:00 am, 1440 = 12:00 am
+export const slots=Array.from({length:16},(_,i)=>{const n=i*90;const time=m=>m===1440?'24:00':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;return {id:i,start:fmt12(n),end:fmt12(n+90),start24:time(n),end24:time(n+90)};});
 // Weekday = Sun–Thu, weekend = Fri–Sat (by the booking's calendar date). Evening premium = 18:00–24:00 (indices 12–15).
 export const basePrice=(date,id)=>{const day=new Date(date+'T12:00:00').getDay();return (day===5||day===6?2200:1800)+(id>=12&&id<=15?400:0);};
 // The Owner's price table, date exceptions and lock (extras.js) plug in here; without it the starting prices apply.

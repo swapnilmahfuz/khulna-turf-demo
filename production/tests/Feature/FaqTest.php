@@ -50,6 +50,22 @@ class FaqTest extends TestCase
         }
     }
 
+    public function test_every_question_has_a_bangla_version_and_the_page_has_the_language_button(): void
+    {
+        $bn = \App\Support\FaqBangla::all();
+        $ids = array_column(Faq::all(), 1);
+        $this->assertSame([], array_diff($ids, array_keys($bn)), 'a Bangla question for every English one');
+        $this->assertSame([], array_diff(array_keys($bn), $ids), 'no Bangla text without an English question');
+        foreach (Faq::all() as [, $id, $topic]) {
+            $this->assertArrayHasKey($topic, \App\Support\FaqBangla::TOPICS, "$id: topic has a Bangla name");
+            $this->assertMatchesRegularExpression('/[ঀ-৿]/u', $bn[$id]['q'].$bn[$id]['a'], $id);
+            $this->assertMatchesRegularExpression('/[?।]$/u', $bn[$id]['a'] === '' ? '?' : $bn[$id]['q'].'?', $id);
+        }
+        $this->actingAs($this->owner())->get('/help')->assertOk()->assertSee('data-lang-set="bn"', false)->assertSee('data-lang-set="en"', false)
+            ->assertSee($bn['void']['q'])->assertSee(Faq::all()[7][3]);
+        $this->actingAs($this->owner())->get('/help/faq.json')->assertJsonPath('items.0.q_bn', $bn['book']['q']);
+    }
+
     public function test_the_owner_sees_everything_staff_less_and_the_shop_operator_only_the_shop(): void
     {
         $owner = $this->ids(Faq::for($this->owner()));

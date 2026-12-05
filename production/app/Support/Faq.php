@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
  */
 final class Faq
 {
-    /** @return array<int, array{id:string,topic:string,q:string,a:string,k:string}> */
+    /** @return array<int, array{id:string,topic:string,q:string,a:string,k:string,topic_bn:string,q_bn:string,a_bn:string}> */
     public static function for(User $user): array
     {
         $can = static fn (?string $need): bool => match (true) {
@@ -23,9 +23,11 @@ final class Faq
             default => Gate::forUser($user)->allows($need),
         };
         $out = [];
+        $bn = FaqBangla::all();
         foreach (self::all() as [$need, $id, $topic, $q, $a, $k]) {
             if ($can($need)) {
-                $out[] = ['id' => $id, 'topic' => $topic, 'q' => $q, 'a' => $a, 'k' => $k];
+                $out[] = ['id' => $id, 'topic' => $topic, 'q' => $q, 'a' => $a, 'k' => $k,
+                    'topic_bn' => FaqBangla::TOPICS[$topic] ?? $topic, 'q_bn' => $bn[$id]['q'] ?? $q, 'a_bn' => $bn[$id]['a'] ?? $a];
             }
         }
 
@@ -136,7 +138,7 @@ final class Faq
                 'Open Maintenance and block the whole day with a reason. Every free slot of that day is locked. Slots already booked or held are never touched: they are listed so you can sort them out. Press Release on a slot to open it again.',
                 'maintenance block close repair rain রক্ষণাবেক্ষণ বন্ধ'],
             ['news.manage', 'feed', 'Feed', 'How do I post on the Feed?',
-                "Stories are one picture and disappear after $hours hours. News posts are deleted after $days days unless you tick Keep. Feature a post to keep it at the top; the rest follow, newest first. Best picture shape is wide 16:9 (for example 1280 × 720), other shapes also work. You can edit, hide or delete any post.",
+                "Stories are one picture and disappear after $hours hours. News posts are deleted after $days days unless you tick Keep. Feature a post to keep it at the top; the rest follow, newest first. Best picture shape is wide 16:9 (for example 1280 × 720), other shapes also work. You can edit, hide or delete any post. Featuring does not keep a post: tick Keep separately if it must stay.",
                 'feed news story post feature keep নিউজ স্টোরি'],
             ['settings.manage', 'cloud', 'Admin', 'How do I show a special offer on the public site?',
                 "Open Settings and use Cloud message. Write up to $cloud characters, tick Show the cloud, and Save. It pops up on the public Slots page. Untick it to switch it off any time.",

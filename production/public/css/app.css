@@ -278,3 +278,6 @@ textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:1
 .price-src{font-size:11px;color:#C0152B}
 
 .btn.violet{background:#6b3fa0}.pill.violet{background:#efe6fa;color:#4f2a82}.tabs2{display:flex;gap:8px;margin:0 0 12px}.tabs2 a{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line,#c9d4c6);text-decoration:none;font-weight:600;color:inherit}.tabs2 a.on{background:#153f32;color:#fff;border-color:#153f32}
+
+.helphead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.helphead h1{margin:0}.langsw{display:flex;gap:6px}.langsw .btn{margin-top:0;min-height:40px;padding:6px 16px}.langsw .btn[aria-pressed=true]{background:#153f32;color:#fff}
+#helproot[data-lang=en] .l-bn,#helproot[data-lang=bn] .l-en,#helproot[data-lang=en] .bnonly{display:none}

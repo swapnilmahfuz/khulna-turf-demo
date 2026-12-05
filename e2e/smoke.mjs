@@ -178,7 +178,7 @@ await cc.getByRole('button',{name:'Print report'}).click();assert.equal(await cc
 await cc.getByRole('button',{name:'← Back to daily cash'}).click();assert.equal(await cc.locator('.dialog').count(),0);assert.equal(await cc.locator('#cash-date').count(),1);
 const ccs=await cc.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));assert.equal(ccs.cashChecks.length,2);assert.equal(ccs.cashMoves.length,2);assert.deepEqual(ccs.cashMoves.map(m=>[m.by,m.type,m.amount]),[['Owner','removed',200],['Staff','added',50]]);assert.deepEqual(ccs.cashChecks.map(c=>[c.by,c.counted,c.expected,c.verdict]),[['Owner',520,520,'Match'],['Staff',370,370,'Match']]);
 // The report can be generated many times a day; the LAST one is kept for that date and can be reopened
-assert.equal(await cc.locator('#view-report').isVisible(),true);assert.match(await cc.locator('#report-info').innerText(),/Last report for this day: generated \d\d:\d\d by Staff/);assert.doesNotMatch(await cc.locator('#report-info').innerText(),/changed/);
+assert.equal(await cc.locator('#view-report').isVisible(),true);assert.match(await cc.locator('#report-info').innerText(),/Last report for this day: generated \d{1,2}:\d\d (am|pm) by Staff/);assert.doesNotMatch(await cc.locator('#report-info').innerText(),/changed/);
 await cc.locator('#move-form [name=type]').selectOption('added');await cc.locator('#move-form [name=amount]').fill('10');await cc.locator('#move-form [name=reason]').fill('Tip');await cc.locator('#move-form').getByRole('button',{name:'Add adjustment'}).click();await cc.getByText('Adjustment added').waitFor();
 assert.match(await cc.locator('#report-info').innerText(),/Figures have changed since/);
 await cc.locator('#view-report').click();await cc.locator('#report-meta').waitFor();                                     // opens the SAVED report, not a new one
@@ -240,14 +240,14 @@ assert.equal(await late.locator('#booking-date').inputValue(),'2026-12-02');asse
 for(let i=0;i<=1;i++)assert.equal(await late.locator(`[data-slot="${i}"]`).count(),0,'ended slot index '+i+' is hidden');assert.equal(await late.locator('[data-slot]').count(),14);assert.match(await late.locator('.ended-note').innerText(),/2 ended slots are hidden/);assert.equal(await late.locator('.legend').getByText('Ended',{exact:true}).count(),0);
 // the button shows the ended slots of the selected date (and hides them again); picking another date resets it
 await late.getByRole('button',{name:'Show ended slots (2)'}).click();
-assert.equal(await late.locator('[data-slot]').count(),16);for(let i=0;i<=1;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Ended/);assert.match(await late.locator('[data-slot="0"]').innerText(),/00:00 – 01:30/);
+assert.equal(await late.locator('[data-slot]').count(),16);for(let i=0;i<=1;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Ended/);assert.match(await late.locator('[data-slot="0"]').innerText(),/12:00 am – 1:30 am/);
 assert.equal(await late.locator('.legend').getByText('Ended',{exact:true}).count(),1);
 await late.getByRole('button',{name:'Hide ended slots'}).click();assert.equal(await late.locator('[data-slot]').count(),14);
 await late.getByRole('button',{name:'Show ended slots (2)'}).click();await late.locator('#booking-date').fill('2026-12-03');await late.locator('#booking-date').dispatchEvent('change');
 assert.equal(await late.locator('[data-slot]').count(),16);assert.equal(await late.getByRole('button',{name:/ended slots/}).count(),0,'no ended slots on a future date, so no button');
 await late.locator('#booking-date').fill('2026-12-02');await late.locator('#booking-date').dispatchEvent('change');assert.equal(await late.locator('[data-slot]').count(),14,'the choice was reset');
 for(let i=2;i<=15;i++)assert.match(await late.locator(`[data-slot="${i}"]`).innerText(),/Available/,'slot index '+i);
-assert.match(await late.locator('[data-slot="2"]').innerText(),/03:00 – 04:30/);assert.match(await late.locator('[data-slot="4"]').innerText(),/06:00 – 07:30/);assert.match(await late.locator('[data-slot="15"]').innerText(),/22:30 – 24:00/);
+assert.match(await late.locator('[data-slot="2"]').innerText(),/3:00 am – 4:30 am/);assert.match(await late.locator('[data-slot="4"]').innerText(),/6:00 am – 7:30 am/);assert.match(await late.locator('[data-slot="15"]').innerText(),/10:30 pm – 12:00 am/);
 assert.equal(await late.evaluate(()=>(JSON.parse(localStorage.getItem('khulna-turf-v2'))?.holds||[]).length),0); // no hold was created for the hidden ended slots
 await late.locator('[data-slot="2"]').click();await late.locator('[name=name]').waitFor();await late.getByRole('button',{name:'Close dialog'}).click();
 await late.locator('nav [data-tab="Overview"]').click();await late.getByText('2 Dec 2026').first().waitFor();
@@ -275,8 +275,8 @@ const mg=await newPage(START);
 await mg.addInitScript(()=>{if(!localStorage.getItem('khulna-turf-v2'))localStorage.setItem('khulna-turf-v2',JSON.stringify({bookings:[{id:'OLD1',name:'Old Six',mobile:'01712345678',date:'2026-12-01',slot:0,base:1800,discount:0,total:1800,due:1300,advance:500,method:'Cash',created:'2026-11-30T10:00:00Z',payments:[{amount:500,method:'Cash'}],sms:{count:1}},{id:'OLD2',name:'Old Midnight',mobile:'01712345679',date:'2026-12-01',slot:12,base:1800,discount:0,total:1800,due:1300,advance:500,method:'Cash',created:'2026-11-30T10:00:00Z',payments:[{amount:500,method:'Cash'}],sms:{count:1}}],holds:[],blocked:['2026-12-01:5'],sales:[],expenses:[],reconciliations:[],stream:'',live:false,products:[]}));});
 await mg.goto(BASE);const md=await mg.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')));
 assert.equal(md.v,2);assert.deepEqual(md.bookings.map(b=>[b.id,b.date,b.slot]),[['OLD1','2026-12-01',4],['OLD2','2026-12-02',0]]);assert.deepEqual(md.blocked,['2026-12-01:9']);
-await mg.locator('nav [data-tab="Bookings"]').click();assert.match(await mg.locator('[data-slot="4"]').innerText(),/Booked/);assert.match(await mg.locator('[data-slot="4"]').innerText(),/06:00 – 07:30/);assert.match(await mg.locator('[data-slot="9"]').innerText(),/Blocked/);
-await mg.locator('#booking-date').fill('2026-12-02');await mg.locator('#booking-date').dispatchEvent('change');assert.match(await mg.locator('[data-slot="0"]').innerText(),/Booked/);assert.match(await mg.locator('[data-slot="0"]').innerText(),/00:00 – 01:30/);
+await mg.locator('nav [data-tab="Bookings"]').click();assert.match(await mg.locator('[data-slot="4"]').innerText(),/Booked/);assert.match(await mg.locator('[data-slot="4"]').innerText(),/6:00 am – 7:30 am/);assert.match(await mg.locator('[data-slot="9"]').innerText(),/Blocked/);
+await mg.locator('#booking-date').fill('2026-12-02');await mg.locator('#booking-date').dispatchEvent('change');assert.match(await mg.locator('[data-slot="0"]').innerText(),/Booked/);assert.match(await mg.locator('[data-slot="0"]').innerText(),/12:00 am – 1:30 am/);
 await mg.reload();assert.equal((await mg.evaluate(()=>JSON.parse(localStorage.getItem('khulna-turf-v2')))).bookings[1].slot,0); // not migrated twice
 
 // ───── Public site: slots (status + price only), news, live (only when the Owner allows it) ─────
@@ -286,7 +286,7 @@ const openStaff=async()=>{await pb.goto(BASE+'#');await pb.reload();};
 await openPublic();
 assert.equal(await pb.locator('aside').count(),0);assert.equal(await pb.locator('nav [data-tab]').count(),0); // no workspace shell, no staff navigation
 assert.equal(await pb.locator('[data-pub-slot]').count(),16);assert.equal(await pb.locator('#pub-date').inputValue(),'2026-12-01');assert.equal(await pb.locator('#pub-date').getAttribute('min'),'2026-12-01');assert.equal(await pb.locator('#pub-date').getAttribute('max'),'2027-01-30');
-assert.match(await pb.locator('[data-pub-slot="0"]').innerText(),/available[\s\S]*00:00[\s\S]*to 01:30[\s\S]*৳1,800/i);assert.match(await pb.locator('[data-pub-slot="12"]').innerText(),/18:00[\s\S]*to 19:30[\s\S]*৳2,200/); // evening premium
+assert.match(await pb.locator('[data-pub-slot="0"]').innerText(),/available[\s\S]*12:00 am[\s\S]*to 1:30 am[\s\S]*৳1,800/i);assert.match(await pb.locator('[data-pub-slot="12"]').innerText(),/6:00 pm[\s\S]*to 7:30 pm[\s\S]*৳2,200/); // evening premium
 assert.deepEqual((await pb.locator('.public-nav a').allInnerTexts()).map(t=>t.trim().toLowerCase()),['slots','feed','store','live']);
 await pb.locator('.public-nav a',{hasText:'Feed'}).click();await pb.getByText('No news yet').waitFor();
 await pb.locator('.public-nav a',{hasText:'Live'}).click();await pb.getByText('Not live right now').waitFor();assert.equal(await pb.locator('iframe').count(),0);
