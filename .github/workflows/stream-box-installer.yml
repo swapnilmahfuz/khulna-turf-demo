@@ -29,8 +29,8 @@ jobs:
       - name: Check the bundled programs run
         shell: pwsh
         run: |
-          stream-box/tools/node/node.exe --version
-          stream-box/tools/ffmpeg/bin/ffmpeg.exe -version | Select-Object -First 1
+          & ./stream-box/tools/node/node.exe --version
+          & ./stream-box/tools/ffmpeg/bin/ffmpeg.exe -version | Select-Object -First 1
       - name: Inno Setup
         shell: pwsh
         run: |
