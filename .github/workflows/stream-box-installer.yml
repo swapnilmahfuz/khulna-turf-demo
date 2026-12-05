@@ -1,0 +1,74 @@
+name: Stream Box installer
+
+# Builds KhulnaTurfStreamBox-Setup-<version>.exe (Windows). Run it by hand: Actions -> Stream Box installer -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, for example 1.1.0'
+        required: true
+        default: '1.1.0'
+  push:
+    paths:
+      - 'stream-box/installer/**'
+      - '.github/workflows/stream-box-installer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.event.inputs.version || '1.1.0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Node.js and ffmpeg (fingerprints are checked by the script)
+        shell: pwsh
+        env:
+          KT_BUNDLE: '1'
+        run: pwsh -NoProfile -File stream-box/tools/get-tools.ps1
+      - name: Check the bundled programs run
+        shell: pwsh
+        run: |
+          & ./stream-box/tools/node/node.exe --version
+          & ./stream-box/tools/ffmpeg/bin/ffmpeg.exe -version | Select-Object -First 1
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & $env:ISCC "/DAppVersion=$env:VERSION" stream-box/installer/StreamBox.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+          Get-ChildItem stream-box/installer/Output
+      - name: Try it - silent install, start, open the panel, uninstall
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem stream-box/installer/Output/*.exe | Select-Object -First 1).FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'sbtest'
+          Start-Process $exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait
+          foreach ($f in 'tools\node\node.exe','tools\ffmpeg\bin\ffmpeg.exe','bin\khulna-stream.mjs','panel\index.html','run.cmd','KhulnaTurfStreamBox.vbs','icon.ico') {
+            if (-not (Test-Path (Join-Path $dir $f))) { throw "Missing after install: $f" }
+          }
+          $p = Start-Process (Join-Path $dir 'tools\node\node.exe') -ArgumentList 'bin\khulna-stream.mjs','--no-open','--port','4477' -WorkingDirectory $dir -PassThru -WindowStyle Hidden
+          $ok = $false
+          foreach ($i in 1..20) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:4477/; if ($r.Content -match 'Khulna') { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw 'The installed Stream Box did not answer on its panel port.' }
+          $un = Join-Path $dir 'unins000.exe'
+          Start-Process $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path (Join-Path $dir 'bin')) { throw 'Uninstall left the program files behind.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KhulnaTurfStreamBox-Setup-${{ env.VERSION }}
+          path: stream-box/installer/Output/*.exe
+          if-no-files-found: error

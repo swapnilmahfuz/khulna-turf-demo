@@ -39,11 +39,32 @@ function explainBox(x){
   return `<div class="card bad"><div class="check">${ICON.bad}<div><h2>${B(esc(x.bn),x.en)}</h2>${(x.steps||[]).map((s,i)=>`<div class="num"><b>${i+1}</b><div>${B(esc(s.bn),s.en)}</div></div>`).join('')}</div></div></div>`;
 }
 
-function header(){
+function statusPill(){
   const st=S?.stream;let cls='',txt=B('বন্ধ','Off');
   if(st?.live){cls='live';txt=B('লাইভ চলছে','Live');}
   else if(st?.desired){cls=st.problem?'bad':'wait';txt=st.problem?B('সমস্যা','Problem'):B('চালু হচ্ছে…','Starting…');}
-  return `<div class="top"><img src="logo.svg" alt=""><div class="t">খুলনা টার্ফ<small>STREAM BOX</small></div><div class="sp"></div><span class="pill ${cls}"><i></i><span>${txt}</span></span></div>`;
+  return `<span class="pill ${cls}"><i></i><span>${txt}</span></span>`;
+}
+function header(){return '';}   // the title bar and the side menu are drawn by shell()
+const TITLES={home:['ড্যাশবোর্ড','Dashboard'],help:['সাহায্য','Help'],1:['কম্পিউটার','Computer'],2:['ক্যামেরা','Camera'],3:['YouTube','Stream key'],4:['পরীক্ষা','Test']};
+function shell(content){
+  const st=S?.stream;
+  const key=screen==='home'?'home':screen==='help'?'help':step;
+  const done={1:S?.ffmpeg?.ok,2:S?.camera?.set,3:S?.key?.set,4:S?.ready&&ui.tested};
+  const item=(k,icon,t,attrs)=>`<button class="nav ${key===k?'on':''}" ${attrs}><span class="ni">${icon}</span><span class="nt">${B(t[0],t[1])}</span>${typeof k==='number'&&done[k]?'<span class="nd" aria-label="done">✓</span>':''}</button>`;
+  const quick=!S?'':!S.ready?'':st?.desired?`<button class="btn red small" data-act="stop">■ <span>${B('বন্ধ করো','Stop')}</span></button>`:`<button class="btn green small" data-act="start">▶ <span>${B('লাইভ চালু','Start live')}</span></button>`;
+  return `<div class="shell">
+  <aside class="side"><div class="brand"><img src="logo.svg" alt=""><div><b>খুলনা টার্ফ</b><small>STREAM BOX</small></div></div>
+    <nav>
+      ${item('home','▦',TITLES.home,'data-go="home"')}
+      <div class="grp">${B('সেটআপ','Setup')}</div>
+      ${item(1,'①',TITLES[1],'data-step="1"')}${item(2,'②',TITLES[2],'data-step="2"')}${item(3,'③',TITLES[3],'data-step="3"')}${item(4,'④',TITLES[4],'data-step="4"')}
+      <div class="grp">${B('আরও','More')}</div>
+      ${item('help','?',TITLES.help,'data-go="help"')}
+    </nav>
+    <div class="sfoot">${S?`Stream Box ${esc(S.version)}`:''}</div></aside>
+  <main><div class="topbar"><div class="pt">${B(TITLES[key][0],TITLES[key][1])}</div><div class="sp"></div>${S?statusPill():''}${quick}</div>
+  <div class="content">${content}</div></main></div>`;
 }
 
 /* ---- screens ---- */
@@ -54,19 +75,25 @@ function home(){
   else if(st?.desired&&!st.problem){disc='wait';discTxt=B('চালু হচ্ছে… একটু অপেক্ষা করো','Starting… please wait');}
   else if(st?.desired&&st.problem){disc='bad';discTxt=B('আবার চেষ্টা করছে…','Trying again…');}
   let main='';
-  if(!ready)main=`<button class="btn" data-go="wizard">${ICON.play}<span>${B('প্রথমে সেটআপ করো — এখানে চাপো','First, set up — press here')}</span></button>`;
+  if(!ready)main=`<button class="btn" data-step="1">${ICON.play}<span>${B('প্রথমে সেটআপ করো — এখানে চাপো','First, set up — press here')}</span></button>`;
   else if(st?.desired)main=`<button class="btn red" data-act="stop">${ICON.stop}<span>${B('লাইভ বন্ধ করো','STOP live')}</span></button>`;
   else main=`<button class="btn green" data-act="start">${ICON.play}<span>${B('লাইভ চালু করো','START live')}</span></button>`;
   const slowNote=st?.live&&st.reduced?`<div class="card warn"><div class="check">${ICON.wait}<div>${B('ইন্টারনেট এখন ধীর, তাই ছবির মান একটু কমানো হয়েছে। লাইভ চলছে — কিছু করতে হবে না। ইন্টারনেট ভালো হলে নিজেই ঠিক হয়ে যাবে।','Internet is slow right now, so the picture quality was lowered a little. Live keeps going. It improves by itself.')}</div></div></div>`:'';
   const tip=st?.live?`<div class="card warn"><h2>${B('⚠ আর একটা কাজ বাকি!','One more thing!')}</h2><div>${B('ক্যামেরার ছবি এখন YouTube-এ পৌঁছাচ্ছে। কিন্তু সবাই দেখবে না, যতক্ষণ YouTube Studio খুলে “Go live / লাইভ যাও” বোতাম না চাপো।','The picture reaches YouTube. People can watch only after you press “Go live” in YouTube Studio.')}</div></div>`:'';
   const auto=S.autostart.supported?`<div class="card"><div class="tog"><div style="flex:1">${B('কম্পিউটার চালু হলে নিজে থেকে লাইভ শুরু','Start live by itself when the PC starts')}</div><button class="btn small ${S.autostart.on?'green':'grey'}" data-act="auto">${S.autostart.on?B('চালু ✔','ON'):B('বন্ধ','OFF')}</button></div></div>`:'';
-  return `${header()}
-  <div class="card big"><div class="disc ${disc}">${ICON.big[disc==='live'?'live':disc==='wait'?'wait':disc==='bad'?'bad':'off']}</div><h1>${discTxt}</h1>${sub}</div>
-  ${st?.problem?explainBox(st.problem):''}${main}${slowNote}${tip}
-  <div class="row" style="margin-top:14px">
-    <button class="btn grey small" data-go="wizard">${B('⚙ সেটিং','Settings')}</button>
+  const tile=(l,v,sub)=>`<div class="tile"><small>${l}</small><b>${v}</b>${sub?`<em>${sub}</em>`:''}</div>`;
+  const tiles=`<div class="tiles">
+    ${tile(B('অবস্থা','Status'),st?.live?B('লাইভ','Live'):st?.desired?B('চালু হচ্ছে','Starting'):B('বন্ধ','Off'),st?.live?`${B('চলছে','running')} ${fmtDur(st.uptimeS)}`:'')}
+    ${tile(B('ছবির মান','Picture'),esc(st?.picture||'—'),st?.reduced?B('ধীর ইন্টারনেট, মান কমানো','Lowered: slow internet'):'')}
+    ${tile(B('ক্যামেরা','Camera'),S.camera.set?esc(S.camera.host||'OK'):B('বসানো হয়নি','Not set'),S.camera.set?B('ঠিক করা আছে','Configured'):'')}
+    ${tile(B('YouTube কী','YouTube key'),S.key.set?'…'+esc(S.key.tail):B('বসানো হয়নি','Not set'),S.key.set?B('ঠিক করা আছে','Saved'):'')}
+  </div>`;
+  return `
+  <div class="card status ${disc}"><div class="disc ${disc}">${ICON.big[disc==='live'?'live':disc==='wait'?'wait':disc==='bad'?'bad':'off']}</div>
+    <div class="sx"><h1>${discTxt}</h1>${sub}</div><div class="sa">${main}</div></div>
+  ${st?.problem?explainBox(st.problem):''}${tiles}${slowNote}${tip}
+  <div class="row act">
     ${ready?`<button class="btn grey small" data-act="peek">${B('📷 ক্যামেরার ছবি দেখো','See camera picture')}</button>`:''}
-    <button class="btn grey small" data-go="help">${B('❓ সাহায্য','Help')}</button>
   </div>
   ${ui.peek?`<div class="card" id="peekbox">${ui.peek==='loading'?'<div class="spin"></div>':ui.peek==='fail'?`<div class="check">${ICON.bad}<div>${B('ছবি আনা গেল না','Could not get the picture')}</div></div>`:`<img class="shot" alt="camera" src="${ui.peek}">`}</div>`:''}
   ${auto}`;
@@ -124,18 +151,17 @@ function wizard(){
     ${t&&t!=='busy'&&ui.testShot?`<img class="shot" alt="camera" src="${ui.testShot}">`:''}
     <button class="btn" data-act="test">${B('🧪 পরীক্ষা করো','Run the test')}</button>${nav(3,0)}`;
   }
-  return `${header()}<div class="row" style="margin-bottom:6px"><button class="btn grey small" data-go="home">${B('◀ হোম','Home')}</button></div>${stepsBar()}${body}`;
+  return `${body}`;
 }
 
 function helpScreen(){
-  return `${header()}<div class="row"><button class="btn grey small" data-go="home">${B('◀ হোম','Home')}</button></div>
-  <h1>${B('সাহায্য','Help')}</h1>
+  return `
   <div class="card"><h2>${B('লাইভ চলছে, কিন্তু YouTube-এ কিছু দেখা যাচ্ছে না?','Live is ON but YouTube shows nothing?')}</h2><div>${B('YouTube Studio → Go live-এ গিয়ে “Go live / লাইভ যাও” বোতাম চাপো।','Open YouTube Studio → Go live and press the “Go live” button.')}</div></div>
   <div class="card"><h2>${B('কালো জানালা বন্ধ করলে কী হবে?','What if the black window is closed?')}</h2><div>${B('লাইভ থেমে যাবে। START.bat-এ আবার ডাবল-ক্লিক করো।','Live stops. Double-click START.bat again.')}</div></div>
   <div class="card"><h2>${B('ক্যামেরা বা ইন্টারনেটের সমস্যা?','Camera or internet problem?')}</h2><div>${B('লাইভ নিজে থেকে আবার চেষ্টা করে। ক্যামেরা/রাউটারের লাইট দেখো, দরকারে প্লাগ খুলে আবার লাগাও।','It retries by itself. Check the camera/router lights; replug if needed.')}</div></div>
   <div class="card"><button class="btn grey small" data-act="log">${B('📄 লগ দেখো (মালিককে দেখাতে)','Show the log (for the Owner)')}</button>${ui.log!==undefined?`<pre>${esc(ui.log)}</pre>`:''}</div>
   <div class="card"><h2>${B('সম্পূর্ণ বন্ধ করো','Close everything')}</h2><div class="help">${B('এটা চাপলে লাইভও বন্ধ হবে।','This also stops the live.')}</div><button class="btn red small" data-act="quit" style="margin-top:10px">${B('প্রোগ্রাম বন্ধ করো','Close the program')}</button></div>
-  <div class="help" style="text-align:center">Stream Box ${esc(S.version)}</div>`;
+  `;
 }
 
 function offlineScreen(){
@@ -147,7 +173,7 @@ let lastHtml='';
 function draw(force){
   let html;
   if(offline||!S)html=offlineScreen();
-  else html=screen==='home'?home():screen==='help'?helpScreen():wizard();
+  else html=shell(screen==='home'?home():screen==='help'?helpScreen():wizard());
   const active=document.activeElement;
   const typing=active&&(active.tagName==='INPUT');
   if(!force&&(html===lastHtml||typing))return;
