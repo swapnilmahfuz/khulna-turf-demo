@@ -278,7 +278,7 @@ class StreamingTest extends TestCase
         $v = app(WatchViewer::class);
         $s = $v->status($ca);
         $this->assertSame('waiting', $s['state']);
-        $this->assertSame('Your session starts at 19:30 on 5 Dec.', $s['message']);
+        $this->assertSame('Your session starts at 7:30 pm on 5 Dec.', $s['message']);
         $this->nowIs('2026-12-05 19:25:00');
         $this->assertSame('starting', $v->status($ca)['state'], 'inside the 10 minute window, video not on yet');
         $this->nowIs('2026-12-05 19:30:00');

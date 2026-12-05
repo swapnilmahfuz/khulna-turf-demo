@@ -22,7 +22,7 @@
   @if ($expenses->isEmpty())<p class="muted">No expenses on this date.</p>@else
   <div class="tablewrap"><table class="prices"><thead><tr><th>Time</th><th>Category</th><th>What for</th><th>Amount</th><th>Method</th><th></th></tr></thead><tbody>
   @foreach ($expenses as $e)
-    <tr @if($e->voided_at) class="muted" @endif><td>{{ \Illuminate\Support\Carbon::parse($e->spent_at)->format('H:i') }}</td><td>{{ $e->category }}</td><td>{{ $e->description }}</td><td>৳{{ number_format($e->amount) }}</td><td>{{ $e->method }}</td>
+    <tr @if($e->voided_at) class="muted" @endif><td>{{ \App\Support\Fmt::time($e->spent_at) }}</td><td>{{ $e->category }}</td><td>{{ $e->description }}</td><td>৳{{ number_format($e->amount) }}</td><td>{{ $e->method }}</td>
       <td>@if ($e->voided_at) voided @else @can('expense.void')<form method="post" action="{{ route('expenses.void', $e->id) }}" class="inline">@csrf<input class="note" name="reason" placeholder="Reason" maxlength="255" required>
         @if (\App\Support\Capabilities::needsPin(auth()->user()->role, 'expense.void'))<input class="narrow" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Void PIN" autocomplete="off">@endif<button class="link">Void</button></form>@endcan @endif</td></tr>
   @endforeach

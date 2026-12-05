@@ -51,6 +51,12 @@ aside.side{position:sticky;top:0;height:100vh;background:#fff;border-right:1px s
 .auth{min-height:100vh;display:grid;place-items:center;padding:16px}.login{width:100%;max-width:380px}
 .prices{width:100%;border-collapse:collapse}.prices th,.prices td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}.prices input{max-width:140px}
 
+/* the device clock is wrong */
+.clockwarn{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 32px;background:#fff3d6;color:#5f4300;border-bottom:1px solid #f0d58a;font-size:14.5px;line-height:1.45}
+.clockwarn[hidden]{display:none}.clockwarn b{color:#4a3300}
+.clockx{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid #d9b95a;background:#fffaf0;color:#5f4300;font:700 18px/1 system-ui,sans-serif;cursor:pointer;padding:0}
+@media (max-width:860px){.clockwarn{padding:10px 14px}}
+
 /* help */
 .helpbar{margin:0 0 14px;max-width:760px}.helpbar input{font-size:16px;min-height:50px;border-radius:14px}.helpbar p{margin:6px 2px 0}
 .helptopic h2{margin-bottom:8px}

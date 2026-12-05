@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#174e3b">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+@auth<meta name="server-now" content="{{ (int) round(microtime(true) * 1000) }}">@endauth
 <title>@yield('title', 'Khulna Turf')</title>
 <link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
 <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/app.css') }}">
@@ -45,6 +46,7 @@
         <a class="userchip" href="{{ route('profile') }}" aria-label="Your profile and photo">@include('partials.avatar', ['user' => $me])<span>{{ $me->name }}<small>{{ $roleName }}</small></span></a>
       </div>
     </header>
+    <div class="clockwarn" id="clockwarn" role="alert" hidden><div><b>The clock of this phone / PC looks wrong.</b> <span id="clockwarn-text"></span></div><button type="button" class="clockx" id="clockwarn-x" aria-label="Hide this warning">×</button></div>
     <main class="main">
       @if (session('status'))<div class="flash ok" role="status">{{ session('status') }}</div>@endif
       @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif

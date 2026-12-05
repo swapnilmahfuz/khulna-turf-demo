@@ -85,7 +85,7 @@ class BookingHttpTest extends TestCase
         $s = $this->staff();
         $this->setPin();
         $this->actingAs($s)->postJson('/api/holds', ['date' => '2026-12-05', 'slot_no' => 14])->assertCreated();
-        $page = $this->actingAs($s)->get('/bookings/create')->assertOk()->assertSee('New booking')->assertSee('2026-12-05')->assertSee('19:30');
+        $page = $this->actingAs($s)->get('/bookings/create')->assertOk()->assertSee('New booking')->assertSee('2026-12-05')->assertSee('7:30 pm');
         preg_match('/name="request_key" value="([0-9a-f-]{36})"/', $page->getContent(), $m);
         preg_match('/name="hold_id" value="(\d+)"/', $page->getContent(), $h);
         $form = ['hold_id' => $h[1], 'request_key' => $m[1], 'mobile' => '01711111111', 'name' => 'Rahim', 'discount_type' => 'none', 'discount_value' => '0', 'payment_amount' => '500', 'method' => 'cash'];
@@ -121,7 +121,7 @@ class BookingHttpTest extends TestCase
         $s = $this->staff();
         $b = $this->bookSlot($s, '2026-12-05', 14, 500, ['name' => 'Rahim Uddin']);
         $r = $this->actingAs($s)->get("/bookings/{$b->code}/receipt")->assertOk();
-        $r->assertSee('Rahim Uddin')->assertSee('01711111111')->assertSee($b->code)->assertSee('19:30 – 21:00')->assertSee('2,600')->assertSee('2,100')->assertSee('Printed 1×');
+        $r->assertSee('Rahim Uddin')->assertSee('01711111111')->assertSee($b->code)->assertSee('7:30 pm – 9:00 pm')->assertSee('2,600')->assertSee('2,100')->assertSee('Printed 1×');
         $this->assertMatchesRegularExpression('#<img id="rc-qr" src="data:image/svg\+xml;base64,[A-Za-z0-9+/=]{200,}"#', $r->getContent());
         $this->assertStringNotContainsString('Watch live', $r->getContent(), 'no login before full payment');
     }

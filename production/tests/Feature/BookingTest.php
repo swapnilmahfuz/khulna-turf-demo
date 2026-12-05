@@ -73,7 +73,7 @@ class BookingTest extends TestCase
         $sms = DB::table('sms_outbox')->first();
         $this->assertSame("booking.confirmed:{$b->id}", $sms->event_key);
         $this->assertSame('sent', $sms->status, 'it is sent right after the commit');
-        $this->assertSame("Khulna Turf: {$b->code} confirmed. 5 Dec 19:30-21:00. Paid Tk 500. Due Tk 2,100. Thank you.", LogSmsGateway::$sent[0]['text']);
+        $this->assertSame("Khulna Turf: {$b->code} confirmed. 5 Dec 7:30 pm-9:00 pm. Paid Tk 500. Due Tk 2,100. Thank you.", LogSmsGateway::$sent[0]['text']);
     }
 
     public function test_the_price_is_taken_from_the_current_settings_when_confirming(): void

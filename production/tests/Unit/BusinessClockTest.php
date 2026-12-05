@@ -46,10 +46,14 @@ class BusinessClockTest extends TestCase
 
     public function test_slot_labels_first_and_last_and_all_sixteen(): void
     {
-        $this->assertSame(['start' => '00:00', 'end' => '01:30'], $this->clock->slotLabels(1));
-        $this->assertSame(['start' => '22:30', 'end' => '24:00'], $this->clock->slotLabels(16));
-        $this->assertSame(['start' => '06:00', 'end' => '07:30'], $this->clock->slotLabels(5), '06:00 is just another slot start');
-        $this->assertSame(['start' => '18:00', 'end' => '19:30'], $this->clock->slotLabels(13));
+        // shown in the 12-hour clock (am / pm); start24 and end24 keep the plain HH:MM for code (the end of slot 16 is 24:00)
+        $this->assertSame(['start' => '12:00 am', 'end' => '1:30 am', 'range' => '12:00 – 1:30 am', 'start24' => '00:00', 'end24' => '01:30'], $this->clock->slotLabels(1));
+        $this->assertSame(['start' => '10:30 pm', 'end' => '12:00 am', 'range' => '10:30 pm – 12:00 am', 'start24' => '22:30', 'end24' => '24:00'], $this->clock->slotLabels(16));
+        $this->assertSame(['start' => '6:00 am', 'end' => '7:30 am', 'range' => '6:00 – 7:30 am', 'start24' => '06:00', 'end24' => '07:30'], $this->clock->slotLabels(5), '6:00 am is just another slot start');
+        $this->assertSame(['start' => '6:00 pm', 'end' => '7:30 pm', 'range' => '6:00 – 7:30 pm', 'start24' => '18:00', 'end24' => '19:30'], $this->clock->slotLabels(13));
+        $this->assertSame('10:30 am – 12:00 pm', $this->clock->slotLabels(8)['range'], 'across noon both words are kept');
+        $this->assertSame('12:00 – 1:30 pm', $this->clock->slotLabels(9)['range']);
+        $this->assertSame(['12:00 pm', '12:00 am', '12:30 pm', '1:00 am', '11:59 pm'], array_map(fn ($t) => \App\Support\Fmt::hm($t), ['12:00', '00:00', '12:30', '01:00', '23:59']), 'noon is pm, midnight is am');
     }
 
     #[DataProvider('slotAtProvider')]

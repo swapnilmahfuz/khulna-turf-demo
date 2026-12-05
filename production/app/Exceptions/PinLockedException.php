@@ -9,6 +9,6 @@ class PinLockedException extends RuntimeException
 {
     public function __construct(public readonly CarbonInterface $until)
     {
-        parent::__construct('Too many wrong PIN tries. Try again after '.$until->format('H:i').'.');
+        parent::__construct('Too many wrong PIN tries. Try again after '.$until->format('g:i a').'.');
     }
 }

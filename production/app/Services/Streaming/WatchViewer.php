@@ -60,14 +60,14 @@ class WatchViewer
         $start = $this->clock->slotStart($date, (int) $b->slot_no);
         $end = $this->clock->slotEnd($date, (int) $b->slot_no);
         if ($nowStr < $c->valid_from) {
-            return ['state' => 'waiting', 'message' => 'Your session starts at '.$start->format('H:i').' on '.$start->format('j M').'.', 'starts_at' => $start->format('H:i')];
+            return ['state' => 'waiting', 'message' => 'Your session starts at '.$start->format('g:i a').' on '.$start->format('j M').'.', 'starts_at' => $start->format('g:i a')];
         }
         if ($nowStr >= $end->format('Y-m-d H:i:s') || $nowStr > $c->valid_until) {
             return ['state' => 'ended', 'message' => 'Your session has ended. Thank you for playing at Khulna Turf.'];
         }
         $live = DB::table('stream_broadcasts')->where('type', 'booking')->where('booking_id', $b->id)->where('state', 'live')->where('closes_at', '>', $nowStr)->whereNotNull('youtube_broadcast_id')->orderByDesc('id')->first();
         if ($live === null) {
-            return ['state' => 'starting', 'message' => $nowStr < $start->format('Y-m-d H:i:s') ? 'Your session starts at '.$start->format('H:i').'. The video opens then.' : 'Getting the video ready. This page will update by itself.'];
+            return ['state' => 'starting', 'message' => $nowStr < $start->format('Y-m-d H:i:s') ? 'Your session starts at '.$start->format('g:i a').'. The video opens then.' : 'Getting the video ready. This page will update by itself.'];
         }
 
         return ['state' => 'live', 'message' => 'You are watching live.', 'embed' => self::embed($live->youtube_broadcast_id)];

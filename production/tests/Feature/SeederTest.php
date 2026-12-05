@@ -42,8 +42,8 @@ class SeederTest extends TestCase
         $clock = app(BusinessClock::class);
         foreach (DB::table('slot_definitions')->get() as $s) {
             $l = $clock->slotLabels($s->slot_no);
-            $this->assertSame($l['start'].':00', $s->start_time);
-            $this->assertSame($l['end'].':00', $s->end_time);
+            $this->assertSame($l['start24'].':00', $s->start_time);
+            $this->assertSame($l['end24'].':00', $s->end_time);
         }
     }
 

@@ -71,7 +71,7 @@ class SmsTest extends TestCase
         $this->assertTrue(mb_strlen($confirmed) === strlen($confirmed), 'plain ASCII (a Unicode SMS costs double)');
         $fully = $t->fullyPaid($b, ['watch_id' => 'KT482913', 'password' => '551902']);
         $this->assertLessThanOrEqual(160, strlen($fully), $fully);
-        $this->assertSame("Khulna Turf {$b->code} fully paid. Watch live 5 Dec 19:30-21:00 at kturf.bd/watch ID KT482913 Pass 551902", $fully);
+        $this->assertSame("Khulna Turf {$b->code} fully paid. Watch live 5 Dec 7:30 pm-9:00 pm at kturf.bd/watch ID KT482913 Pass 551902", $fully);
         $this->assertStringNotContainsString('Rahim', $confirmed.$fully, 'no customer name in an SMS');
     }
 

@@ -9,7 +9,7 @@
     <hr>
     <p><b>{{ $b->customer_name_snapshot }}</b> · {{ $b->customer_mobile_snapshot }}</p>
     <p>Total ৳{{ number_format($b->total) }} · Paid ৳{{ number_format($b->paid_total) }} · Due ৳{{ number_format($b->due) }}</p>
-    @if ($b->entry_authorized_at)<p class="muted">Entry authorized {{ $b->entry_authorized_at->format('H:i') }}.</p>@endif
+    @if ($b->entry_authorized_at)<p class="muted">Entry authorized {{ \App\Support\Fmt::time($b->entry_authorized_at) }}.</p>@endif
     <p><a class="btn small" href="{{ route('bookings.show', $b->code) }}">Open booking</a></p>
     @if ($canEnter && ! $b->isVoided())
       @if ($b->due > 0)<p class="flash bad">Collect ৳{{ number_format($b->due) }} first.</p>

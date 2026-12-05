@@ -27,7 +27,7 @@ class SlotService
         $out = [];
         for ($n = 1; $n <= 16; $n++) {
             $label = $this->clock->slotLabels($n);
-            $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'next_day' => false,
+            $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'range' => $label['range'], 'start24' => $label['start24'], 'end24' => $label['end24'], 'next_day' => false,
                 'price' => $this->prices->forDate($turf->id, $date, $n), 'hot' => $hot[$n] ?? false, 'status' => 'available', 'hold' => null, 'booking' => null,
                 'ended' => $this->clock->isEnded($date, $n, $now)];
             $o = $occ->get($n);
@@ -53,6 +53,24 @@ class SlotService
         }
 
         return $out;
+    }
+
+    /**
+     * For the JSON APIs: start and end stay plain "HH:MM" (24-hour) for programs, exactly as documented in docs/07.
+     * Screens show the 12-hour words ("7:30 pm") instead; see App\Support\Fmt.
+     *
+     * @param  array<int,array<string,mixed>>  $rows
+     * @return array<int,array<string,mixed>>
+     */
+    public static function machineTimes(array $rows): array
+    {
+        return array_map(function (array $r) {
+            $r['start'] = $r['start24'] ?? $r['start'];
+            $r['end'] = $r['end24'] ?? $r['end'];
+            unset($r['start24'], $r['end24'], $r['range']);
+
+            return $r;
+        }, $rows);
     }
 
     /** @return array{booked:int,available:int,hold:int,blocked:int,ended:int,total:int} */

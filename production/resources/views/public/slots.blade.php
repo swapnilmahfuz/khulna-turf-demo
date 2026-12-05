@@ -4,7 +4,7 @@
 @if (session('public_notice'))<p class="pub-notice" role="alert">{{ session('public_notice') }}</p>@endif
 @php
   $icons = ['moon' => '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', 'sunrise' => '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8"/>', 'sun' => '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>', 'bolt' => '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'];
-  $groups = [['Night', '00:00 – 06:00', 'moon', 1], ['Morning', '06:00 – 12:00', 'sunrise', 5], ['Afternoon', '12:00 – 18:00', 'sun', 9], ['Evening · prime time', '18:00 – 24:00 · floodlights on', 'bolt', 13]];
+  $groups = [['Night', '12:00 am – 6:00 am', 'moon', 1], ['Morning', '6:00 am – 12:00 pm', 'sunrise', 5], ['Afternoon', '12:00 pm – 6:00 pm', 'sun', 9], ['Evening · prime time', '6:00 pm – 12:00 am · floodlights on', 'bolt', 13]];
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
   $bookUrl = fn ($x) => ($onlineOpen ?? false) && $x['status'] === 'Available' ? url('/book/'.$date.'/'.$x['slot_no']) : null;
@@ -21,7 +21,7 @@
 <div class="pub-stage{{ ! empty($offer) ? ' has-cloud' : '' }}"><div class="pub-light l1" aria-hidden="true"><div class="pub-beam"></div><div class="pub-lamp"><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="pub-light l2" aria-hidden="true"><div class="pub-beam"></div><div class="pub-lamp"><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div></div>@include('public._pitch')
 @include('public._cloud', ['offer' => $offer ?? null])
 <div class="pub-next"><span class="bolt"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#07140E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons['bolt'] !!}</svg></span><div><small>NEXT FREE SLOT</small><b class="disp">{{ $nextFree ? $nextFree['start'].' – '.$nextFree['end'] : 'Tomorrow' }}</b></div></div>
-<div class="pub-prime"><span class="bolt"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#07140E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons['moon'] !!}</svg></span><div><small>PRIME TIME</small><b class="disp">18:00 – 24:00</b></div></div></div></section>
+<div class="pub-prime"><span class="bolt"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#07140E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons['moon'] !!}</svg></span><div><small>PRIME TIME</small><b class="disp">6:00 pm – 12:00 am</b></div></div></div></section>
 
 <div class="pub-ticker" aria-label="Highlights"><div class="track">@foreach ([1, 2] as $_)@foreach ($tickerParts as $part)<span>{{ $part }}</span><i>⚽</i>@endforeach @endforeach</div></div>
 
@@ -37,7 +37,7 @@
     <form method="get" action="{{ url('/') }}" class="pub-chip more"><label for="pub-date"><small>More dates</small></label><input id="pub-date" type="date" name="date" value="{{ $date }}" min="{{ $today }}" max="{{ $max }}"><noscript><button>Go</button></noscript></form>
   </div>
   @if ($ended)
-  <details class="pub-ended"><summary><span><b>Earlier today</b> · {{ count($ended) }} slot{{ count($ended) === 1 ? '' : 's' }} ended (00:00 – {{ end($ended)['end'] }})</span><em>SHOW</em></summary><div class="pub-grid">@foreach ($ended as $x){!! $card($x, 0) !!}@endforeach</div></details>
+  <details class="pub-ended"><summary><span><b>Earlier today</b> · {{ count($ended) }} slot{{ count($ended) === 1 ? '' : 's' }} ended (12:00 am – {{ end($ended)['end'] }})</span><em>SHOW</em></summary><div class="pub-grid">@foreach ($ended as $x){!! $card($x, 0) !!}@endforeach</div></details>
   @endif
   @php($k = 0)
   @foreach ($groups as [$name, $range, $ic, $from])
