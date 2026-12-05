@@ -113,6 +113,12 @@ class PriceService
         return $out;
     }
 
+    /** The lowest REGULAR price on the weekly price table (no special-date offers). The public "From" box shows this (R50). */
+    public function regularLowest(int $turfId): int
+    {
+        return min(array_map('min', $this->matrix($turfId)));
+    }
+
     // ---------------- lock (R37): prices are locked; the Owner's password opens them for 15 minutes or one save ----------------
 
     public function isUnlockedFor(User $user): bool

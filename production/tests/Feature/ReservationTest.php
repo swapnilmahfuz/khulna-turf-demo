@@ -11,6 +11,7 @@ use App\Services\Booking\HoldService;
 use App\Services\Booking\ReservationService;
 use App\Services\Booking\SlotService;
 use App\Services\Ops\MaintenanceService;
+use App\Services\PriceService;
 use App\Services\Sms\LogSmsGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -105,6 +106,8 @@ class ReservationTest extends TestCase
         $this->assertStringNotContainsString('regular', $res->getContent());
         $page = $this->get('/slots?date=2026-12-05')->assertOk()->getContent();
         $this->assertStringContainsString('Reserved', $page);
+        $this->assertStringContainsString('class="ps reserved', $page, 'the card has its own purple style class');
+        $this->assertStringContainsString('pill reserved', $page, 'the legend explains it');
         $this->assertStringNotContainsString('Karim', $page);
         $this->assertStringNotContainsString('01811111111', $page);
     }
@@ -213,5 +216,20 @@ class ReservationTest extends TestCase
         $this->assertSame(15, $out['blocked']);
         $this->assertSame(1, count($out['conflicts']), 'the reserved slot is listed as a conflict, never silently blocked');
         $this->assertSame('reserved', DB::table('slot_occupancies')->where('slot_no', 14)->value('kind'));
+    }
+
+    public function test_the_from_box_shows_the_regular_lowest_price_never_a_special_date_offer(): void
+    {
+        $turf = $this->turf();
+        $prices = app(PriceService::class);
+        $lowest = $prices->regularLowest($turf->id);
+        $this->assertSame($lowest, min(array_map('min', $prices->matrix($turf->id))));
+        // a special cheap offer on one date must not change the public "From" price
+        $o = $this->owner();
+        $prices->unlock($o, 'owner-test-password');
+        $prices->setExceptions($o, $turf->id, '2026-12-05', [1], 100, 'offer');
+        $html = $this->get('/slots?date=2026-12-05')->assertOk()->getContent();
+        $this->assertStringContainsString('৳'.number_format($lowest), $html);
+        $this->assertStringNotContainsString('FROM ৳100<', strtoupper(preg_replace('/\s+/', ' ', $html)));
     }
 }
