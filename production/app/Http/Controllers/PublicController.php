@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Booking\SlotService;
 use App\Services\Feed\FeedImages;
 use App\Services\Feed\FeedService;
 use App\Services\Online\OnlineBookingService;
@@ -87,7 +88,7 @@ class PublicController extends Controller
     {
         $date = (string) $request->query('date', $clock->today());
 
-        return response()->json(\App\Services\Booking\SlotService::machineTimes($public->forDate($date)))->header('Cache-Control', 'public, max-age=5');
+        return response()->json(SlotService::machineTimes($public->forDate($date)))->header('Cache-Control', 'public, max-age=5');
     }
 
     public function apiLive(LiveService $live): JsonResponse

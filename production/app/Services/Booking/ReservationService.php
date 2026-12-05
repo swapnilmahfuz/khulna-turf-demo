@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Audit;
 use App\Services\PermissionService;
 use App\Support\BusinessClock;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -116,15 +117,15 @@ class ReservationService
         return $n;
     }
 
-    /** @return \Illuminate\Support\Collection<int,object> active reservations from today on, with who reserved them */
-    public function active(): \Illuminate\Support\Collection
+    /** @return Collection<int,object> active reservations from today on, with who reserved them */
+    public function active(): Collection
     {
         return DB::table('slot_reservations as r')->join('users as u', 'u.id', '=', 'r.reserved_by')->where('r.status', 'active')
             ->orderBy('r.slot_date')->orderBy('r.slot_no')->get(['r.*', 'u.name as reserved_by_name']);
     }
 
     /** The last few reservations that are over (released, used or expired), so the Owner can see what happened. */
-    public function recentClosed(int $limit = 15): \Illuminate\Support\Collection
+    public function recentClosed(int $limit = 15): Collection
     {
         return DB::table('slot_reservations as r')->join('users as u', 'u.id', '=', 'r.reserved_by')->leftJoin('users as x', 'x.id', '=', 'r.released_by')
             ->leftJoin('bookings as b', 'b.id', '=', 'r.booking_id')->where('r.status', '!=', 'active')->orderByDesc('r.updated_at')->orderByDesc('r.id')->limit($limit)

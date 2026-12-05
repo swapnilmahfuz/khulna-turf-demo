@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Services\Feed\FeedImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -142,7 +142,7 @@ class ProfileTest extends TestCase
         file_put_contents($stray, 'x');
         touch($stray, time() - 3 * 86400);
         $known = DB::table('users')->whereNotNull('avatar_path')->pluck('avatar_path')->all();
-        $this->assertSame(1, app(\App\Services\Feed\FeedImages::class)->sweepOrphans($known));
+        $this->assertSame(1, app(FeedImages::class)->sweepOrphans($known));
         $this->assertFileExists($this->root.'/'.$path);
         $this->assertFileDoesNotExist($stray);
     }

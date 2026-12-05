@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Support\BusinessClock;
+use App\Support\Fmt;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -53,7 +54,7 @@ class BusinessClockTest extends TestCase
         $this->assertSame(['start' => '6:00 pm', 'end' => '7:30 pm', 'range' => '6:00 – 7:30 pm', 'start24' => '18:00', 'end24' => '19:30'], $this->clock->slotLabels(13));
         $this->assertSame('10:30 am – 12:00 pm', $this->clock->slotLabels(8)['range'], 'across noon both words are kept');
         $this->assertSame('12:00 – 1:30 pm', $this->clock->slotLabels(9)['range']);
-        $this->assertSame(['12:00 pm', '12:00 am', '12:30 pm', '1:00 am', '11:59 pm'], array_map(fn ($t) => \App\Support\Fmt::hm($t), ['12:00', '00:00', '12:30', '01:00', '23:59']), 'noon is pm, midnight is am');
+        $this->assertSame(['12:00 pm', '12:00 am', '12:30 pm', '1:00 am', '11:59 pm'], array_map(fn ($t) => Fmt::hm($t), ['12:00', '00:00', '12:30', '01:00', '23:59']), 'noon is pm, midnight is am');
     }
 
     #[DataProvider('slotAtProvider')]

@@ -150,7 +150,7 @@ final class Faq
                 'When an online payment cannot become a booking (for example the slot was taken, or a booking was voided with a refund), the money is listed there. Pay it back from the payment gateway panel, then write the reference in the list and mark it paid. Only the Owner can mark it paid.',
                 'online refund due pay back gateway অনলাইন ফেরত'],
             ['staff.manage', 'staffadd', 'Admin', 'How do I add a staff member?',
-                "Open Staff and add the person with a name, a login (mobile or email), a role (Staff or Shop operator) and a password of 8 or more characters. Under each person you can tick extra things they are allowed to do. A person sees only the menus they are allowed to use.",
+                'Open Staff and add the person with a name, a login (mobile or email), a role (Staff or Shop operator) and a password of 8 or more characters. Under each person you can tick extra things they are allowed to do. A person sees only the menus they are allowed to use.',
                 'staff add user permission employee স্টাফ যোগ'],
             ['owner', 'health', 'Admin', 'What does the Health page tell me?',
                 'It checks that the system is working. Green OK is good. A yellow WARN is worth fixing but nothing is broken (for example, online payment is switched off). A red FAIL is a real problem: tell the person who looks after the system.',

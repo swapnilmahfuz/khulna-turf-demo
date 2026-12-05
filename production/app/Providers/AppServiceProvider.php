@@ -9,7 +9,6 @@ use App\Services\Online\PaymentGateway;
 use App\Services\Online\SslCommerzGateway;
 use App\Services\PermissionService;
 use App\Services\Settings;
-use Illuminate\Support\Facades\View;
 use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGateway;
 use App\Services\Streaming\StreamProvider;
@@ -20,6 +19,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider

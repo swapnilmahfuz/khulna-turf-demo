@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\HoldService;
 use App\Services\Booking\ReservationService;
+use App\Services\Booking\SlotService;
+use App\Services\Ops\MaintenanceService;
 use App\Services\Sms\LogSmsGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -87,7 +89,7 @@ class ReservationTest extends TestCase
     {
         $this->reserve($this->staff());
         $this->assertSame('SLOT_TAKEN', $this->code(fn () => app(HoldService::class)->create($this->owner(), '2026-12-05', 14)));
-        $row = collect(app(\App\Services\Booking\SlotService::class)->forDate('2026-12-05'))->firstWhere('slot_no', 14);
+        $row = collect(app(SlotService::class)->forDate('2026-12-05'))->firstWhere('slot_no', 14);
         $this->assertSame('reserved', $row['status']);
         $this->assertSame('Karim', $row['reservation']['name']);
     }
@@ -207,7 +209,7 @@ class ReservationTest extends TestCase
     public function test_maintenance_never_overrides_a_reserved_slot(): void
     {
         $this->reserve($this->staff(), 14, '2026-12-05');
-        $out = app(\App\Services\Ops\MaintenanceService::class)->blockDay($this->owner(), '2026-12-05', 'rain');
+        $out = app(MaintenanceService::class)->blockDay($this->owner(), '2026-12-05', 'rain');
         $this->assertSame(15, $out['blocked']);
         $this->assertSame(1, count($out['conflicts']), 'the reserved slot is listed as a conflict, never silently blocked');
         $this->assertSame('reserved', DB::table('slot_occupancies')->where('slot_no', 14)->value('kind'));

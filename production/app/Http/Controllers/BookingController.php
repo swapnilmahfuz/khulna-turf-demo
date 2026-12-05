@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\SlotHold;
 use App\Services\Booking\BookingService;
+use App\Services\Booking\ReservationService;
 use App\Services\PermissionService;
 use App\Services\PriceService;
 use App\Services\Settings;
@@ -56,7 +57,7 @@ class BookingController extends Controller
             $query->where('source', $data['source']);
         }
 
-        $res = app(\App\Services\Booking\ReservationService::class);
+        $res = app(ReservationService::class);
         $held = $res->active();
 
         return view('bookings.index', [
