@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Turf;
 use App\Services\Booking\SlotService;
 use App\Services\Feed\FeedImages;
 use App\Services\Feed\FeedService;
 use App\Services\Online\OnlineBookingService;
+use App\Services\PriceService;
 use App\Services\Public\LiveService;
 use App\Services\Public\NewsService;
 use App\Services\Public\PublicSlots;
@@ -49,7 +51,7 @@ class PublicController extends Controller
 
         return view('public.slots', [
             'date' => $date, 'today' => $today, 'max' => $max, 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
-            'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => min(array_column($todayList, 'price')), 'latest' => $latest,
+            'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => app(PriceService::class)->regularLowest(Turf::main()->id), 'latest' => $latest,
             'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
             'onlineOpen' => app(OnlineBookingService::class)->availability()['open'], 'offer' => $settings->offer(),
         ]);

@@ -28,7 +28,7 @@
 
 <section class="pub-section">
   <div class="pub-datehead"><div><h2 class="disp pub-h2">{{ $dt->format('l, j F Y') }}</h2><p class="pub-sub">{{ $free }} of 16 slots available on this day · pick a day, you can look up to 60 days ahead.</p></div>
-    <div class="pub-legendrow">@foreach (['Available', 'Booked', 'Unavailable', 'Ended'] as $x)<b class="pill {{ strtolower($x) }}">{{ $x }}</b>@endforeach</div></div>
+    <div class="pub-legendrow">@foreach (['Available', 'Booked', 'Reserved', 'Unavailable', 'Ended'] as $x)<b class="pill {{ strtolower($x) }}">{{ $x }}</b>@endforeach</div></div>
   <div class="pub-days">
     @foreach ($days as $d)@php
       $di = \Carbon\CarbonImmutable::parse($d); $wk = in_array((int) $di->format('N'), [5, 6], true);
