@@ -28,8 +28,10 @@ function Get-Verified($url, $file, $expected) {
 
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
+    # KT_BUNDLE=1 (the installer build) always puts its own copies in tools\, even if the PC already has Node or ffmpeg
+    $bundle = ($env:KT_BUNDLE -eq '1')
     $haveNode = (Test-Path (Join-Path $tools 'node\node.exe'))
-    if (-not $haveNode) {
+    if (-not $haveNode -and -not $bundle) {
         $nodeOnPath = Get-Command node -ErrorAction SilentlyContinue
         if ($nodeOnPath) { $haveNode = $true }
     }
@@ -45,7 +47,7 @@ try {
     }
 
     $haveFf = (Test-Path (Join-Path $tools 'ffmpeg\bin\ffmpeg.exe'))
-    if (-not $haveFf) { if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { $haveFf = $true } }
+    if (-not $haveFf -and -not $bundle) { if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { $haveFf = $true } }
     if (-not $haveFf) {
         Say 'Step 2 of 2: downloading ffmpeg (about 200 MB - this can take a few minutes, please wait)...'
         # Save the fingerprint list to a file and read it as text (GitHub sends it as raw bytes, so .Content is not text on Windows PowerShell 5)

@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download Node.js and ffmpeg (fingerprints are checked by the script)
         shell: pwsh
+        env:
+          KT_BUNDLE: '1'
         run: pwsh -NoProfile -File stream-box/tools/get-tools.ps1
       - name: Check the bundled programs run
         shell: pwsh
