@@ -23,7 +23,7 @@ h1 .en,h2 .en{display:block;margin:2px 0 0;font-size:13px}
 .ni{width:22px;text-align:center;color:var(--lime);font-weight:700}.nt{flex:1;line-height:1.25}.nd{color:var(--green);font-weight:700}
 .sfoot{padding:8px 10px;color:var(--soft);font-size:11px}
 main{min-width:0;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
 .pt{font-size:18px;font-weight:700}.sp{flex:1}
 .content{padding:20px 24px 48px;max-width:960px;width:100%}
 /* status pill */
@@ -72,3 +72,5 @@ pre{white-space:pre-wrap;word-break:break-all;background:#070D0A;border:1px soli
 .tog{display:flex;align-items:center;gap:14px}.tog .btn{min-width:110px}
 @media (prefers-reduced-motion:reduce){.disc.live{animation:none}.spin{animation:none!important}}
 @media (max-width:800px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:8px}.side nav{flex-direction:row;flex-wrap:wrap}.grp,.sfoot,.nt .en{display:none}.content{padding:14px}}
+
+@media (max-width:600px){.topbar{padding:10px 14px}.topbar .en{display:none}}
