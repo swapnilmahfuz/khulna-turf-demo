@@ -13,6 +13,7 @@ use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LiveAdminController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsAdminController;
+use App\Http\Controllers\OfferBannerController;
 use App\Http\Controllers\OnlineAdminController;
 use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PosController;
@@ -98,6 +99,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general');
         Route::post('/settings/offer', [SettingsController::class, 'updateOffer'])->name('settings.offer');
         Route::post('/settings/public', [SettingsController::class, 'updatePublic'])->name('settings.public');
+        Route::post('/settings/register', [SettingsController::class, 'updateRegister'])->name('settings.register');
+        Route::post('/settings/register/send', [SettingsController::class, 'sendRegister'])->name('settings.register.send');
     });
     Route::post('/settings/pin', [SettingsController::class, 'updatePin'])->middleware('can:pin.set')->name('settings.pin');
 
@@ -181,6 +184,11 @@ Route::middleware('auth')->group(function () {
     });
 
     // operations (Phase 6)
+    Route::middleware('can:news.manage')->prefix('admin/offers')->group(function () {
+        Route::post('/', [OfferBannerController::class, 'store'])->name('admin.offers.store');
+        Route::post('/{id}', [OfferBannerController::class, 'update'])->whereNumber('id')->name('admin.offers.update');
+        Route::post('/{id}/delete', [OfferBannerController::class, 'destroy'])->whereNumber('id')->name('admin.offers.delete');
+    });
     Route::middleware('can:news.manage')->prefix('admin/feed')->group(function () {
         Route::post('/stories', [NewsAdminController::class, 'storyStore'])->name('admin.feed.story.store');
         Route::post('/stories/{id}', [NewsAdminController::class, 'storyUpdate'])->whereNumber('id')->name('admin.feed.story.update');

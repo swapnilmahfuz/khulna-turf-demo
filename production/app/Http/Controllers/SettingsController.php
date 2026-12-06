@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BookingException;
 use App\Services\PriceService;
+use App\Services\Reports\RegisterEmail;
 use App\Services\Settings;
 use App\Services\VoidPin;
 use App\Support\BusinessClock;
@@ -18,7 +19,8 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
-            'staffDays' => $settings->get('staff_advance_days'),
+            'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(RegisterEmail::class)->recipient(), 'ready' => app(RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
+            'staffDays' => $settings->get('staff_advance_days'), 'publicDays' => $settings->get('public_slots_days'),
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
             'phone' => $settings->get('contact_phone'), 'turfAddress' => (string) $settings->get('turf_address'), 'mapLink' => (string) $settings->get('map_link'), 'footagePhone' => (string) $settings->get('footage_phone'), 'offerOn' => (bool) $settings->get('offer_enabled'), 'offerText' => (string) $settings->get('offer_text'),
@@ -30,13 +32,14 @@ class SettingsController extends Controller
     {
         $data = $request->validate([
             'staff_advance_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'public_slots_days' => ['required', 'integer', 'min:1', 'max:365'],
             'hold_minutes' => ['required', 'integer', 'min:1', 'max:30'],
             'receipt_footer' => ['nullable', 'string', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:20'],
             'online_booking_enabled' => ['nullable', 'boolean'], 'online_min_advance' => ['required', 'integer', 'min:1', 'max:1000000'], 'online_hold_minutes' => ['required', 'integer', 'min:2', 'max:15'],
         ]);
         $settings->set('online_booking_enabled', $request->boolean('online_booking_enabled'), $request->user());
-        foreach (['staff_advance_days', 'hold_minutes', 'online_min_advance', 'online_hold_minutes'] as $k) {
+        foreach (['staff_advance_days', 'public_slots_days', 'hold_minutes', 'online_min_advance', 'online_hold_minutes'] as $k) {
             $settings->set($k, (int) $data[$k], $request->user());
         }
         foreach (['receipt_footer', 'contact_phone'] as $k) {
@@ -44,6 +47,25 @@ class SettingsController extends Controller
         }
 
         return back()->with('status', 'Settings saved.');
+    }
+
+    /** The daily Excel register by email (R55): where it goes, on or off. */
+    public function updateRegister(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate(['register_email' => ['nullable', 'email:rfc', 'max:120']], ['register_email.email' => 'Type a real email address, for example name@gmail.com.']);
+        $settings->set('register_email', mb_strtolower(trim((string) ($data['register_email'] ?? ''))), $request->user());
+        $settings->set('register_enabled', $request->boolean('register_enabled'), $request->user());
+
+        return back()->with('status', 'Register email settings saved.');
+    }
+
+    /** Send the register right now (a test, or a copy for today). */
+    public function sendRegister(Request $request, RegisterEmail $mail): RedirectResponse
+    {
+        $ok = $mail->send($request->user());
+
+        return $ok ? back()->with('status', 'The register was sent to '.$mail->recipient().'. Check the inbox (and Spam) in a minute.')
+            : back()->withErrors(['register' => 'It could not be sent: '.app(Settings::class)->get('register_last_error')]);
     }
 
     /** The cloud message on the public Slots page (R44): up to 20 characters, and the Owner can switch it off. */

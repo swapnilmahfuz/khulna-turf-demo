@@ -132,10 +132,11 @@ class StaffNavTest extends TestCase
         $this->assertStringNotContainsString('<small>', $cards[1], 'no grey description lines on the figure cards');
         $this->assertSame(1, preg_match('#<div class="quick">(.*?)</div>\s*@?#s', $html, $tiles));
         $this->assertStringNotContainsString('<small>', $tiles[1], 'the shortcut tiles are just a name');
-        $this->assertStringContainsString('Money received today', $html, 'the detail is still there, inside the i button');
+        $this->assertStringContainsString('Matches that are played today', $html, 'the detail is still there, inside the i button');
+        $this->assertStringContainsString('Money received today', $this->actingAs($this->owner())->get('/dashboard?tab=money')->getContent());
         $this->assertStringNotContainsString('keep your club moving', $html, 'no filler line in the hero');
         $this->assertStringNotContainsString('Count and close the day', $html, 'the shortcut tiles are just a name');
-        $this->assertStringContainsString('aria-label="About Payments due"', $html, 'the button has a name for screen readers');
+        $this->assertStringContainsString('aria-label="About Slots still free today"', $html, 'the button has a name for screen readers');
     }
 
     public function test_a_single_date_picker_shows_its_day_by_itself_and_has_no_show_button(): void

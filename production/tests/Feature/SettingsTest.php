@@ -37,7 +37,7 @@ class SettingsTest extends TestCase
 
     public function test_the_owner_saves_the_general_settings_and_bad_values_are_refused(): void
     {
-        $this->actingAs($this->owner())->post('/settings/general', ['staff_advance_days' => 45, 'hold_minutes' => 6, 'receipt_footer' => 'Thanks!', 'contact_phone' => '01711000000', 'online_min_advance' => 500, 'online_hold_minutes' => 5])->assertSessionHas('status');
+        $this->actingAs($this->owner())->post('/settings/general', ['public_slots_days' => 60, 'staff_advance_days' => 45, 'hold_minutes' => 6, 'receipt_footer' => 'Thanks!', 'contact_phone' => '01711000000', 'online_min_advance' => 500, 'online_hold_minutes' => 5])->assertSessionHas('status');
         $s = app(Settings::class);
         $this->assertSame(45, $s->get('staff_advance_days'));
         $this->assertSame(6, $s->get('hold_minutes'));

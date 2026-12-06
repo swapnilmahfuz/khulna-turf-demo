@@ -26,7 +26,7 @@ class FeedImages
     /** @return string the path relative to the upload folder, e.g. feed/2026/12/ab12....jpg ($square: cut to a square, for profile pictures) */
     public function store(UploadedFile $file, string $folder = 'feed', bool $square = false): string
     {
-        if (! in_array($folder, ['feed', 'store', 'avatars'], true)) {
+        if (! in_array($folder, ['feed', 'store', 'avatars', 'offers'], true)) {
             throw new \InvalidArgumentException('Unknown picture folder.');
         }
         if (! $file->isValid()) {
@@ -108,7 +108,7 @@ class FeedImages
     /** Delete a picture file. A file that is already gone counts as deleted. False only when it is there but cannot be removed. */
     public function delete(?string $path): bool
     {
-        if ($path === null || $path === '' || ! preg_match('#^(feed|store|avatars)/\d{4}/\d{2}/[0-9a-f]{32}\.(jpg|png|webp)$#', $path)) {
+        if ($path === null || $path === '' || ! preg_match('#^(feed|store|avatars|offers)/\d{4}/\d{2}/[0-9a-f]{32}\.(jpg|png|webp)$#', $path)) {
             return true;
         }
         $abs = $this->root().'/'.$path;
@@ -121,7 +121,7 @@ class FeedImages
     {
         $known = array_flip($known);
         $n = 0;
-        foreach (['feed', 'store', 'avatars'] as $folder) {
+        foreach (['feed', 'store', 'avatars', 'offers'] as $folder) {
             $base = $this->root().'/'.$folder;
             if (! is_dir($base)) {
                 continue;

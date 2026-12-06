@@ -39,7 +39,7 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Public live page (when enabled) | ✅ | ✅ | ✅ | ✅ |
 | Public slot availability (status + price only, up to 60 days ahead) | ✅ | ✅ | ✅ | ✅ |
 | Public news page | ✅ | ✅ | ✅ | ✅ |
-| Write / edit / hide news | ✅ | — | — | — |
+| Write / edit / hide news, stories and offer banners | ✅ | — | — | — |
 | Watch own slot (Watch ID + password, fully paid only) | — | — | — | ✅ |
 | Reprint receipt with watch login | ✅ | ✅ | — | — |
 | Staff management | ✅ | — | — | — |
@@ -48,3 +48,6 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Set / change own Owner PIN | ✅ | — | — | — |
 
 Void PIN rule: one separate 6-digit PIN (not the login password), set by the Owner. Staff and Owner both type it to void a booking; the record stores who voided. The refund decided during the void needs no extra PIN (R18).
+
+
+**R53:** the Owner can tick any feature in the table above on or off for one person (except *Staff management*, which only the Owner has). Ticks are stored as per-user overrides of the role defaults.

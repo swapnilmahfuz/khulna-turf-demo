@@ -22,6 +22,11 @@ class Settings
         'offer_text' => '',                   // R44: up to 20 characters, plain text
         'turf_address' => '',                 // R47: shown at the bottom of every public page
         'map_link' => '',                     // R47: the Google Maps link the "Open in Google Maps" button goes to
+        'register_enabled' => true,           // R55: the daily Excel register by email
+        'register_email' => '',               // R55: empty = the Owner's login if it is an email address
+        'register_last_sent' => '',           // R55: the day (Y-m-d) the last file went out
+        'register_last_attempt' => '',
+        'register_last_error' => '',
         'footage_phone' => '',                // R47: the WhatsApp helpline for match footage (Live page)
     ];
 

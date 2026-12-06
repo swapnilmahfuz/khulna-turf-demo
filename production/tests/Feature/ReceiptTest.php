@@ -19,6 +19,7 @@ class ReceiptTest extends TestCase
     {
         parent::setUp();
         $this->seedBase();
+        $this->nowIs();
     }
 
     /** Reads the data the JPG is drawn from, exactly as the browser does. */
