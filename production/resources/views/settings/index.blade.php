@@ -43,6 +43,25 @@
   <button class="btn">Save cloud message</button>
 </form>
 
+<form class="card" method="post" action="{{ route('settings.register') }}" id="register-email">
+  @csrf
+  <h2>Daily Excel register by email</h2>
+  <p class="muted">Every night after 12:10 am the system emails you one clean Excel file with all your bookings, payments, refunds, reserved slots, shop sales, expenses and cash. If the website or its data is ever lost, the newest email is your record.</p>
+  <label class="check"><input type="checkbox" name="register_enabled" value="1" @checked(old('register_enabled', $register['enabled']))> Send it every night</label>
+  <label for="register_email">Send it to this email address</label>
+  <input id="register_email" name="register_email" type="email" maxlength="120" inputmode="email" autocomplete="off" placeholder="{{ $register['to'] ?: 'name@gmail.com' }}" value="{{ old('register_email', $register['email']) }}">
+  <p class="muted small">Leave empty to use your login email{{ $register['to'] ? ' ('.$register['to'].')' : ' (your login is not an email address, so type one here)' }}.</p>
+  @if (! $register['ready'])<div class="ratio-hint">The hosting email is not connected yet, so nothing can be sent. The person who looks after the system sets <b>MAIL_MAILER</b> and the mail password once.</div>@endif
+  @if ($register['last_sent'])<p class="muted small">Last sent for {{ \Carbon\Carbon::parse($register['last_sent'])->format('j M Y') }}.</p>@endif
+  @if ($register['error'])<p class="err">Last problem: {{ $register['error'] }}</p>@endif
+  <button class="btn">Save</button>
+</form>
+<form class="card" method="post" action="{{ route('settings.register.send') }}">@csrf
+  <h2>Send the register now</h2>
+  <p class="muted">Use this to test it, or to get a fresh copy right away.</p>
+  <button class="btn grey" @disabled(! $register['to'])>Email me the register now</button>
+</form>
+
 <form class="card" method="post" action="{{ route('settings.general') }}">
   @csrf
   <h2>General</h2>

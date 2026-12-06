@@ -18,6 +18,7 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
+            'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(\App\Services\Reports\RegisterEmail::class)->recipient(), 'ready' => app(\App\Services\Reports\RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
             'staffDays' => $settings->get('staff_advance_days'), 'publicDays' => $settings->get('public_slots_days'),
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
@@ -45,6 +46,25 @@ class SettingsController extends Controller
         }
 
         return back()->with('status', 'Settings saved.');
+    }
+
+    /** The daily Excel register by email (R55): where it goes, on or off. */
+    public function updateRegister(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate(['register_email' => ['nullable', 'email:rfc', 'max:120']], ['register_email.email' => 'Type a real email address, for example name@gmail.com.']);
+        $settings->set('register_email', mb_strtolower(trim((string) ($data['register_email'] ?? ''))), $request->user());
+        $settings->set('register_enabled', $request->boolean('register_enabled'), $request->user());
+
+        return back()->with('status', 'Register email settings saved.');
+    }
+
+    /** Send the register right now (a test, or a copy for today). */
+    public function sendRegister(Request $request, \App\Services\Reports\RegisterEmail $mail): RedirectResponse
+    {
+        $ok = $mail->send($request->user());
+
+        return $ok ? back()->with('status', 'The register was sent to '.$mail->recipient().'. Check the inbox (and Spam) in a minute.')
+            : back()->withErrors(['register' => 'It could not be sent: '.app(Settings::class)->get('register_last_error')]);
     }
 
     /** The cloud message on the public Slots page (R44): up to 20 characters, and the Owner can switch it off. */

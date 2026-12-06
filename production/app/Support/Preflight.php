@@ -74,6 +74,24 @@ class Preflight
         }
         $add('SMS sending', config('sms.driver') === 'log' ? 'warn' : 'ok', config('sms.driver') === 'log' ? 'Driver is "log": messages are written to the log, not sent (provider not set up yet).' : 'Driver '.config('sms.driver').'.');
 
+        try {
+            $reg = app(\App\Services\Reports\RegisterEmail::class);
+            $set = app(\App\Services\Settings::class);
+            if (! $set->get('register_enabled')) {
+                $add('Daily register email', 'warn', 'Switched off in Settings.');
+            } elseif ($reg->recipient() === null) {
+                $add('Daily register email', 'warn', 'No email address. Type one in Settings.');
+            } elseif (! $reg->mailReady()) {
+                $add('Daily register email', 'warn', 'The hosting email (MAIL_MAILER) is not set up, so the nightly Excel file cannot be sent.');
+            } elseif ((string) $set->get('register_last_error') !== '') {
+                $add('Daily register email', 'warn', 'The last try failed: '.$set->get('register_last_error'));
+            } else {
+                $sent = (string) $set->get('register_last_sent');
+                $add('Daily register email', 'ok', $sent === '' ? 'Ready. The first file goes out after 12:10 am.' : 'Last sent for '.$sent.'.');
+            }
+        } catch (\Throwable) {
+        }
+
         $root = (string) config('feed.root');
         $add('Picture folder (Feed)', is_dir($root) && is_writable($root) ? 'ok' : 'fail', is_dir($root) && is_writable($root) ? 'Writable.' : 'public/uploads must exist and be writable (755/775), or stories and news pictures cannot be saved.');
         $limit = (function (string $v): int {
