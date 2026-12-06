@@ -178,8 +178,11 @@ try{
   const d0=new Date(Date.now()-864e5).toISOString().slice(0,10),d1=new Date(Date.now()+864e5).toISOString().slice(0,10);
   const csv=await p.request.get(BASE+`/reports/export.csv?type=sales&from=${d0}&to=${d1}`);
   assert.equal(csv.status(),200);assert.match(await csv.text(),/RS-\d{6}/);
-  // dashboard: today's collection first
+  // dashboard: tabs (R53); the Money tab has today's collection first
   await p.goto(BASE+'/dashboard');
+  assert.match(await p.locator('.stat').first().innerText(),/Slots booked today/);
+  await p.getByRole('link',{name:'Upcoming'}).click();await p.getByText('Future bookings').first().waitFor();
+  await p.getByRole('link',{name:'Money'}).click();
   assert.match(await p.locator('.stat').first().innerText(),/Today’s collection/);
 
   // ---- Phase 6: news, maintenance, staff, scoreboard, the public site ----

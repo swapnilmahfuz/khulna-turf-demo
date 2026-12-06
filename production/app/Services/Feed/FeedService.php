@@ -99,7 +99,7 @@ class FeedService
         }
         // once a day-ish (the first minute of each hour): pictures that no record points to any more
         if ((int) $this->clock->now()->format('i') === 0) {
-            $known = array_merge(DB::table('feed_stories')->pluck('image_path')->all(), DB::table('news_posts')->whereNotNull('image_path')->pluck('image_path')->all(), DB::table('products')->whereNotNull('photo_path')->pluck('photo_path')->all(), DB::table('users')->whereNotNull('avatar_path')->pluck('avatar_path')->all());
+            $known = array_merge(DB::table('feed_stories')->pluck('image_path')->all(), DB::table('news_posts')->whereNotNull('image_path')->pluck('image_path')->all(), DB::table('products')->whereNotNull('photo_path')->pluck('photo_path')->all(), DB::table('users')->whereNotNull('avatar_path')->pluck('avatar_path')->all(), DB::table('offer_banners')->pluck('image_path')->all());
             $r['orphans'] = $this->images->sweepOrphans($known);
         }
 

@@ -383,7 +383,7 @@ class OnlineBookingTest extends TestCase
     {
         $o = $this->owner();
         $this->actingAs($o)->get('/settings')->assertOk()->assertSee('The least a customer pays online');
-        $this->actingAs($o)->post('/settings/general', ['staff_advance_days' => 60, 'hold_minutes' => 5, 'online_min_advance' => 800, 'online_hold_minutes' => 6, 'contact_phone' => '01700000000'])->assertSessionHas('status');
+        $this->actingAs($o)->post('/settings/general', ['staff_advance_days' => 60, 'public_slots_days' => 60, 'hold_minutes' => 5, 'online_min_advance' => 800, 'online_hold_minutes' => 6, 'contact_phone' => '01700000000'])->assertSessionHas('status');
         $s = app(Settings::class);
         $this->assertSame([false, 800, 6], [$s->get('online_booking_enabled'), $s->get('online_min_advance'), $s->get('online_hold_minutes')], 'unticked = off');
         $this->actingAs($o)->post('/settings/general', ['staff_advance_days' => 60, 'hold_minutes' => 5, 'online_booking_enabled' => 1, 'online_min_advance' => 800, 'online_hold_minutes' => 20])->assertSessionHasErrors('online_hold_minutes');

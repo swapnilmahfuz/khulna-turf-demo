@@ -341,3 +341,40 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 .ps .d{margin-top:3px;font-size:12px;font-weight:600;letter-spacing:.06em;color:#C8FF2E;text-transform:uppercase}
 .ps.ended .d,.ps.booked .d,.ps.reserved .d,.ps.unavailable .d{color:#A9BDB0}
 @media (max-width:700px){.pub-pickrow{max-width:none}.ps .d{font-size:11px}}
+
+/* ---- offer banners (R54): every picture gets the site's frame, blurred backdrop, colour wash and pitch stripes, so any colours sit well in the design ---- */
+.pub-offers{position:relative;margin:22px 0 4px}
+.po-track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline-offset:3px;padding:4px 2px 10px}
+.po-track::-webkit-scrollbar{display:none}
+.po-slide{position:relative;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:16/9;max-height:440px;border-radius:24px;overflow:hidden;display:block;isolation:isolate;color:#fff;text-decoration:none;background:#0a1a12;
+  border:3px solid transparent;background-clip:padding-box;
+  box-shadow:0 0 0 1px rgba(200,255,46,.55),0 18px 44px -16px rgba(0,0,0,.8),0 0 40px -6px rgba(200,255,46,.32)}
+.po-slide::before{content:"";position:absolute;inset:-3px;border-radius:inherit;z-index:3;pointer-events:none;padding:3px;background:linear-gradient(135deg,#C8FF2E,#3BE07F 45%,#0F6B3A 75%,#C8FF2E);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.po-bg{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(22px) saturate(1.15) brightness(.75);z-index:0}
+.po-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:1;transition:transform 6s ease-out}
+.po-slide:hover .po-img{transform:scale(1.03)}
+.po-slide::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:
+    linear-gradient(to top,rgba(4,12,8,.38) 0,rgba(4,12,8,0) 30%),
+    linear-gradient(to bottom,rgba(4,12,8,.45),rgba(4,12,8,0) 22%),
+    radial-gradient(120% 90% at 0 0,rgba(200,255,46,.20),transparent 55%),
+    radial-gradient(90% 80% at 100% 100%,rgba(59,224,127,.20),transparent 60%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 36px,rgba(255,255,255,0) 36px 72px)}
+.po-slide.has-cap::after{background:
+    linear-gradient(to top,rgba(4,12,8,.92) 0,rgba(4,12,8,.55) 22%,rgba(4,12,8,0) 48%),
+    linear-gradient(to bottom,rgba(4,12,8,.45),rgba(4,12,8,0) 22%),
+    radial-gradient(120% 90% at 0 0,rgba(200,255,46,.20),transparent 55%),
+    radial-gradient(90% 80% at 100% 100%,rgba(59,224,127,.20),transparent 60%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 36px,rgba(255,255,255,0) 36px 72px)}
+.po-tag{position:absolute;top:14px;left:14px;z-index:4;background:#C8FF2E;color:#07140E;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;border-radius:999px;padding:5px 12px;box-shadow:0 4px 14px -4px rgba(0,0,0,.6)}
+.po-cap{position:absolute;left:20px;right:20px;bottom:18px;z-index:4;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-end;justify-content:space-between}
+.po-cap b{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:clamp(22px,4.4vw,38px);letter-spacing:.02em;text-transform:uppercase;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.po-cap i{font-style:normal;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;background:#C8FF2E;color:#07140E;border-radius:999px;padding:7px 14px}
+.po-dots{display:flex;justify-content:center;gap:8px;margin-top:4px}
+.po-dot{width:9px;height:9px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.28);cursor:pointer;transition:width .25s,background .25s}
+.po-dot.on{width:26px;background:#C8FF2E}
+.po-nav{position:absolute;top:calc(50% - 26px);z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid rgba(200,255,46,.5);background:rgba(7,20,14,.62);color:#C8FF2E;font-size:26px;line-height:1;cursor:pointer;display:none;backdrop-filter:blur(4px)}
+.po-prev{left:14px}.po-next{right:14px}
+@media (hover:hover) and (min-width:700px){.po-nav{display:block}}
+@media (max-width:600px){.po-slide{border-radius:18px}.po-tag{top:10px;left:10px;font-size:11px}.po-cap{left:14px;right:14px;bottom:12px}}
+@media (prefers-reduced-motion:reduce){.po-img{transition:none}.po-slide:hover .po-img{transform:none}}

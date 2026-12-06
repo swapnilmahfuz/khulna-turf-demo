@@ -6,6 +6,7 @@ use App\Models\Turf;
 use App\Services\Booking\SlotService;
 use App\Services\Feed\FeedImages;
 use App\Services\Feed\FeedService;
+use App\Services\Feed\OfferBanners;
 use App\Services\Online\OnlineBookingService;
 use App\Services\PriceService;
 use App\Services\Public\LiveService;
@@ -50,10 +51,10 @@ class PublicController extends Controller
         $latest = $news->published()[0] ?? null;
 
         return view('public.slots', [
-            'date' => $date, 'today' => $today, 'max' => $max, 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
+            'date' => $date, 'today' => $today, 'max' => $max, 'publicDays' => (int) $settings->get('public_slots_days'), 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
             'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => app(PriceService::class)->regularLowest(Turf::main()->id), 'latest' => $latest,
             'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
-            'onlineOpen' => app(OnlineBookingService::class)->availability()['open'], 'offer' => $settings->offer(),
+            'onlineOpen' => app(OnlineBookingService::class)->availability()['open'], 'offer' => $settings->offer(), 'banners' => app(OfferBanners::class)->visible(),
         ]);
     }
 
