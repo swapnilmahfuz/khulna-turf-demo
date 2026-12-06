@@ -20,6 +20,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\OfferBannerController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ScoreboardController;
 use App\Http\Controllers\SettingsController;
@@ -181,6 +182,11 @@ Route::middleware('auth')->group(function () {
     });
 
     // operations (Phase 6)
+    Route::middleware('can:news.manage')->prefix('admin/offers')->group(function () {
+        Route::post('/', [OfferBannerController::class, 'store'])->name('admin.offers.store');
+        Route::post('/{id}', [OfferBannerController::class, 'update'])->whereNumber('id')->name('admin.offers.update');
+        Route::post('/{id}/delete', [OfferBannerController::class, 'destroy'])->whereNumber('id')->name('admin.offers.delete');
+    });
     Route::middleware('can:news.manage')->prefix('admin/feed')->group(function () {
         Route::post('/stories', [NewsAdminController::class, 'storyStore'])->name('admin.feed.story.store');
         Route::post('/stories/{id}', [NewsAdminController::class, 'storyUpdate'])->whereNumber('id')->name('admin.feed.story.update');

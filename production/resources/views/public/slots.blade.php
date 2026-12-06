@@ -26,6 +26,7 @@
 
 <div class="pub-ticker" aria-label="Highlights"><div class="track">@foreach ([1, 2] as $_)@foreach ($tickerParts as $part)<span>{{ $part }}</span><i>⚽</i>@endforeach @endforeach</div></div>
 
+@include('public._offers', ['banners' => $banners ?? []])
 <section class="pub-section">
   <div class="pub-datehead"><div><h2 class="disp pub-h2">{{ $dt->format('l, j F Y') }}</h2><p class="pub-sub">{{ $free }} of 16 slots available on this day · pick a day, you can look up to {{ $publicDays }} {{ $publicDays === 1 ? 'day' : 'days' }} ahead.</p></div>
     <div class="pub-legendrow">@foreach (['Available', 'Booked', 'Reserved', 'Unavailable', 'Ended'] as $x)<b class="pill {{ strtolower($x) }}">{{ $x }}</b>@endforeach</div></div>
@@ -53,4 +54,4 @@
 </section>
 <section class="pub-cta"><div><h2 class="disp">Found your slot?</h2><p>Customers book by phone or at the turf. Tell us the date and the time you saw here.</p></div>@include('public._contact')</section>
 @endsection
-@push('scripts')<script src="{{ \App\Support\Assets::url('js/hero.js') }}" defer></script>@endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/hero.js') }}" defer></script>@if (! empty($banners))<script src="{{ \App\Support\Assets::url('js/offers.js') }}" defer></script>@endif @endpush

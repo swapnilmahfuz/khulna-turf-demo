@@ -8,6 +8,7 @@ use App\Services\PermissionService;
 use App\Services\Settings;
 use App\Support\Capabilities;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\Fixtures;
 use Tests\TestCase;
@@ -22,6 +23,17 @@ class OwnerControlsTest extends TestCase
         parent::setUp();
         $this->seedBase();
         $this->nowIs();
+        $this->root = sys_get_temp_dir().'/kt-offers-'.bin2hex(random_bytes(4));
+        mkdir($this->root, 0775, true);
+        config(['feed.root' => $this->root]);
+    }
+
+    private string $root;
+
+    protected function tearDown(): void
+    {
+        shell_exec('rm -rf '.escapeshellarg($this->root));
+        parent::tearDown();
     }
 
     private function perm(): PermissionService
@@ -129,5 +141,78 @@ class OwnerControlsTest extends TestCase
         $this->assertFalse($this->perm()->can($s->fresh(), 'staff.manage'));
         $this->actingAs($s)->post("/staff/{$s->id}", ['name' => 'x', 'role' => 'staff', 'ticks_sent' => '1'])->assertForbidden();
         $this->actingAs($s)->get('/staff')->assertForbidden();
+    }
+
+    // ---------- offer banners ----------
+    private function banner(array $o = []): array
+    {
+        return array_merge(['picture' => UploadedFile::fake()->image('b.jpg', 1600, 900), 'title' => 'Friday cup'], $o);
+    }
+
+    public function test_the_owner_uploads_offer_banners_and_the_public_slot_page_shows_them_with_a_caption_and_a_link(): void
+    {
+        $o = $this->owner();
+        $page = $this->actingAs($o)->get('/admin/feed')->assertOk();
+        $page->assertSee('Offer banners')->assertSee('1600 × 900')->assertSee('16:9');
+        $this->actingAs($o)->post('/admin/offers', $this->banner(['link_url' => 'https://wa.me/8801700000000']))->assertSessionHas('status');
+        $row = DB::table('offer_banners')->first();
+        $this->assertFileExists($this->root.'/'.$row->image_path);
+        $html = $this->get('/slots')->assertOk()->getContent();
+        $this->assertStringContainsString('class="pub-offers"', $html);
+        $this->assertStringContainsString('Friday cup', $html);
+        $this->assertStringContainsString('href="https://wa.me/8801700000000"', $html);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $html);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'offer.create')->count());
+        $this->get('/slots')->assertDontSee('po-dots', false);                       // one banner: no dots
+    }
+
+    public function test_hidden_and_ended_banners_are_not_public_and_at_most_five_can_exist(): void
+    {
+        $o = $this->owner();
+        for ($i = 1; $i <= 5; $i++) {
+            $this->actingAs($o)->post('/admin/offers', $this->banner(['title' => 'Cup '.chr(64 + $i)]))->assertSessionHas('status');
+        }
+        $this->actingAs($o)->post('/admin/offers', $this->banner(['title' => 'Sixth']))->assertSessionHasErrors();
+        $this->assertSame(5, DB::table('offer_banners')->count());
+        $ids = DB::table('offer_banners')->orderBy('id')->pluck('id')->all();
+        $this->actingAs($o)->post("/admin/offers/{$ids[0]}", ['title' => 'Cup A', 'ends_on' => '2026-12-01'])->assertSessionHas('status');      // ended yesterday (today = 2 Dec) and "hidden" (no is_active)
+        $this->actingAs($o)->post("/admin/offers/{$ids[1]}", ['title' => 'Cup B', 'ends_on' => '2026-12-02', 'is_active' => '1']);              // last day = today: still shown
+        $this->actingAs($o)->post("/admin/offers/{$ids[2]}", ['title' => 'Cup C']);                                                           // switched off
+        $html = $this->get('/slots')->getContent();
+        $this->assertStringNotContainsString('Cup A', $html);
+        $this->assertStringContainsString('Cup B', $html);
+        $this->assertStringNotContainsString('Cup C', $html);
+        $this->assertStringContainsString('Cup E', $html);
+        $this->assertStringContainsString('po-dots', $html);
+    }
+
+    public function test_banner_rules_only_https_links_real_pictures_and_only_people_who_may_manage_the_feed(): void
+    {
+        $o = $this->owner();
+        $this->post('/admin/offers', $this->banner())->assertRedirect('/login');
+        $this->actingAs($o)->post('/admin/offers', $this->banner(['link_url' => 'javascript:alert(1)']))->assertSessionHasErrors();
+        $this->actingAs($o)->post('/admin/offers', $this->banner(['link_url' => 'http://example.com']))->assertSessionHasErrors();
+        $this->actingAs($o)->post('/admin/offers', ['title' => 'no picture'])->assertSessionHasErrors();
+        $this->actingAs($o)->post('/admin/offers', ['picture' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])->assertSessionHasErrors();
+        $this->assertSame(0, DB::table('offer_banners')->count());
+        $this->actingAs($this->staff())->post('/admin/offers', $this->banner())->assertForbidden();
+        // a script in the caption is printed as text
+        $this->actingAs($o)->post('/admin/offers', $this->banner(['title' => '<script>alert(1)</script>']));
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $this->get('/slots')->getContent());
+    }
+
+    public function test_deleting_a_banner_removes_its_picture_and_the_daily_sweep_keeps_live_banner_pictures(): void
+    {
+        $o = $this->owner();
+        $this->actingAs($o)->post('/admin/offers', $this->banner());
+        $row = DB::table('offer_banners')->first();
+        touch($this->root.'/'.$row->image_path, time() - 3 * 86400);
+        $this->nowIs('2026-12-02 10:00:00');
+        app(\App\Services\Feed\FeedService::class)->purgeExpired();
+        $this->assertFileExists($this->root.'/'.$row->image_path, 'a banner picture is never swept as an orphan');
+        $this->actingAs($o)->post("/admin/offers/{$row->id}/delete")->assertSessionHas('status');
+        $this->assertFileDoesNotExist($this->root.'/'.$row->image_path);
+        $this->assertSame(0, DB::table('offer_banners')->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'offer.delete')->count());
     }
 }

@@ -283,3 +283,7 @@ textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:1
 #helproot[data-lang=en] .l-bn,#helproot[data-lang=bn] .l-en,#helproot[data-lang=en] .bnonly{display:none}
 .ticks{border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:12px 0;min-width:0}.ticks legend{font-weight:700;padding:0 6px}
 .ticks .tgroup{margin:10px 0}.ticks h3{font-size:15px;margin:0 0 4px;color:var(--green,#153f32)}.ticks .check{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.ticks .check input{margin-top:5px;flex:none}
+.ratio-hint{background:#eef6ea;border:1px solid #cfe3c6;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
+.banner-admin{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;border-top:1px solid var(--border);padding:12px 0;margin-top:12px}
+.banner-admin img{width:min(320px,100%);height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--border)}
+.ba-body{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:200px;flex:1}

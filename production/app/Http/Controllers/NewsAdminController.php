@@ -13,7 +13,7 @@ class NewsAdminController extends Controller
 {
     public function index(NewsService $news, FeedService $feed): View
     {
-        return view('admin.news', ['posts' => $news->all(), 'stories' => $feed->activeStories(), 'days' => (int) config('feed.news_days'), 'hours' => (int) config('feed.story_hours'), 'maxMb' => (int) round(config('feed.max_kb') / 1024)]);
+        return view('admin.news', ['banners' => app(\App\Services\Feed\OfferBanners::class)->all(), 'bannerMax' => \App\Services\Feed\OfferBanners::MAX, 'posts' => $news->all(), 'stories' => $feed->activeStories(), 'days' => (int) config('feed.news_days'), 'hours' => (int) config('feed.story_hours'), 'maxMb' => (int) round(config('feed.max_kb') / 1024)]);
     }
 
     private function rules(): array

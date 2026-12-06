@@ -4,6 +4,44 @@
 <h1>Feed</h1>
 <p class="muted">The Feed is on the public site. A <b>story</b> is one picture that disappears after {{ $hours }} hours. A <b>news post</b> is deleted after {{ $days }} days unless you tick <b>Keep</b>. A <b>featured</b> post stays at the top; the others follow, newest first.</p>
 
+{{-- ---------- offer banners on the public slot page ---------- --}}
+<div class="card wide" id="offers">
+  <h2>Offer banners <span class="muted small">on the public Slots page</span></h2>
+  <p class="muted">For offers, tournament calls and news you want every visitor to see first. Up to {{ $bannerMax }} banners; they slide one after another.</p>
+  <form method="post" action="{{ route('admin.offers.store') }}" enctype="multipart/form-data">@csrf
+    <label for="offer_picture">Banner picture (JPG, PNG or WebP, up to {{ $maxMb }} MB)</label>
+    <input id="offer_picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" required data-preview="#sp-offer">
+    <div class="ratio-hint"><b>Best size: 1600 × 900 pixels (16:9, a wide picture).</b> Keep the important words in the middle: on a phone the edges of a different shape are trimmed to 16:9.</div>
+    <div class="fpreview" id="sp-offer" hidden></div>
+    <div class="row2"><div><label for="offer_title">Caption (optional, up to 60 characters)</label><input id="offer_title" name="title" maxlength="60" placeholder="e.g. Friday night cup · entry open"></div>
+    <div><label for="offer_ends">Show until (optional)</label><input id="offer_ends" name="ends_on" type="date"></div></div>
+    <label for="offer_link">Button link (optional, starts with https://)</label>
+    <input id="offer_link" name="link_url" maxlength="200" inputmode="url" placeholder="https://wa.me/8801XXXXXXXXX">
+    <button class="btn">Add banner</button>
+  </form>
+  @foreach ($banners as $b)
+  <div class="banner-admin">
+    <img src="{{ $b['url'] }}" alt="Banner" width="320" height="180">
+    <div class="ba-body"><b>{{ $b['title'] ?: 'No caption' }}</b>
+      <span class="pill {{ $b['ended'] ? 'bad' : ($b['is_active'] ? 'ok' : 'warn') }}">{{ $b['ended'] ? 'Ended' : ($b['is_active'] ? 'Showing' : 'Hidden') }}</span>
+      <small class="muted">@if($b['ends_on']) until {{ \Carbon\Carbon::parse($b['ends_on'])->format('j M Y') }} @else no end date @endif</small>
+      <details class="nedit"><summary class="btn small grey">Edit</summary>
+        <form method="post" action="{{ route('admin.offers.update', $b['id']) }}" enctype="multipart/form-data">@csrf
+          <label>Caption</label><input name="title" maxlength="60" value="{{ $b['title'] }}">
+          <label>Show until</label><input name="ends_on" type="date" value="{{ $b['ends_on'] }}">
+          <label>Button link</label><input name="link_url" maxlength="200" value="{{ $b['link_url'] }}" inputmode="url">
+          <label>New picture (optional, 1600 × 900)</label><input name="picture" type="file" accept="image/jpeg,image/png,image/webp" data-preview="#sp-o{{ $b['id'] }}"><div class="fpreview" id="sp-o{{ $b['id'] }}" hidden></div>
+          <label class="check"><input type="checkbox" name="is_active" value="1" @checked($b['is_active'])> Show it on the public site</label>
+          <button class="btn small">Save</button>
+        </form>
+      </details>
+      <form method="post" action="{{ route('admin.offers.delete', $b['id']) }}" data-confirm="Delete this banner for good?">@csrf<button class="btn small grey">Delete</button></form>
+    </div>
+  </div>
+  @endforeach
+  @if (! $banners)<p class="muted">No banner yet. Add the first one above.</p>@endif
+</div>
+
 {{-- ---------- stories ---------- --}}
 <div class="card wide">
   <h2>Stories</h2>

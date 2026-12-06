@@ -53,7 +53,7 @@ class PublicController extends Controller
             'date' => $date, 'today' => $today, 'max' => $max, 'publicDays' => (int) $settings->get('public_slots_days'), 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
             'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => app(PriceService::class)->regularLowest(Turf::main()->id), 'latest' => $latest,
             'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
-            'onlineOpen' => app(OnlineBookingService::class)->availability()['open'], 'offer' => $settings->offer(),
+            'onlineOpen' => app(OnlineBookingService::class)->availability()['open'], 'offer' => $settings->offer(), 'banners' => app(\App\Services\Feed\OfferBanners::class)->visible(),
         ]);
     }
 

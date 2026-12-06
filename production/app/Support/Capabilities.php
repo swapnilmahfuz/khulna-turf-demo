@@ -39,7 +39,7 @@ final class Capabilities
         'scoreboard.view' => ['Scoreboard TV view', true, true, false],
         'streaming.manage' => ['Camera live on/off, connect YouTube', true, false, false],
         'live.public_toggle' => ['Toggle Public Live', true, false, false],
-        'news.manage' => ['Write / edit / hide news', true, false, false],
+        'news.manage' => ['Write / edit / hide news, stories and offer banners', true, false, false],
         'watch.reprint' => ['Reprint receipt with watch login', true, true, false],
         'staff.manage' => ['Staff management', true, false, false],
         'settings.manage' => ['Settings', true, false, false],
