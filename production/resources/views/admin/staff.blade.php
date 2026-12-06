@@ -10,6 +10,7 @@
     <div><label for="role">Role</label><select id="role" name="role"><option value="staff">Staff</option><option value="pos_operator" @selected(old('role') === 'pos_operator')>POS Operator (shop only)</option></select></div>
     <div><label for="password">Password (8 or more characters)</label><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
   </div>
+  @include('admin._ticks', ['groups' => $groups, 'defaults' => $defaults, 'on' => $defaults['staff']])
   <button class="btn">Add</button>
 </form>
 @foreach ($people as $p)
@@ -20,8 +21,7 @@
   <form method="post" action="{{ route('staff.update', $p['id']) }}">@csrf
     <div class="row2"><div><label for="n{{ $p['id'] }}">Name</label><input id="n{{ $p['id'] }}" name="name" maxlength="100" value="{{ $p['name'] }}" required></div>
     <div><label for="r{{ $p['id'] }}">Role</label><select id="r{{ $p['id'] }}" name="role"><option value="staff" @selected($p['role'] === 'staff')>Staff</option><option value="pos_operator" @selected($p['role'] === 'pos_operator')>POS Operator</option></select></div></div>
-    <p class="muted">Extra permissions this person may have:</p>
-    @foreach ($grantable as $key)<label class="check"><input type="checkbox" name="perm_{{ str_replace('.', '_', $key) }}" value="1" @checked(in_array($key, $p['grants'], true))> {{ \App\Support\Capabilities::ALL[$key][0] }}</label>@endforeach
+    @include('admin._ticks', ['groups' => $groups, 'defaults' => $defaults, 'on' => $p['ticks']])
     <button class="btn small">Save</button>
   </form>
   <form method="post" action="{{ route('staff.active', $p['id']) }}" class="inline">@csrf<input type="hidden" name="active" value="{{ $p['is_active'] ? 0 : 1 }}"><button class="btn small grey">{{ $p['is_active'] ? 'Switch off' : 'Switch on' }}</button></form>
@@ -30,3 +30,4 @@
 </div>
 @endforeach
 @endsection
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/staff.js') }}"></script>@endpush

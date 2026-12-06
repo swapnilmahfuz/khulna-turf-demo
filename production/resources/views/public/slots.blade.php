@@ -18,7 +18,7 @@
   $tickerParts = [$nextFree ? 'NEXT FREE SLOT TODAY '.$nextFree['start'].' – '.$nextFree['end'] : 'NO FREE SLOTS LEFT TODAY · TRY TOMORROW', count($todayFree).' OF 16 SLOTS FREE TODAY', $latest ? 'LATEST: '.mb_strtoupper($latest['title']) : 'FLOODLIT PITCH · OPEN 24 HOURS', 'CALL OR VISIT THE TURF TO BOOK'];
 @endphp
 <section class="pub-hero"><div class="pub-hero-text"><div class="pub-eyebrow"><i></i>FLOODLIT · 7-A-SIDE · KHULNA</div><h1 class="pub-h1"><span>Book the</span><span class="lime">night.</span></h1><p class="pub-lead">Sixteen 90-minute slots. One perfect pitch. See what is free, then call us and lock your kick-off.</p>
-<div class="pub-stats"><div><b class="disp"><em data-count="{{ count($todayFree) }}">{{ count($todayFree) }}</em> / 16</b><small>slots free today</small></div><div><b class="disp">From ৳{{ number_format($fromPrice) }}</b><small>per 90 minutes</small></div><div><b class="disp">60 days</b><small>look ahead</small></div></div></div>
+<div class="pub-stats"><div><b class="disp"><em data-count="{{ count($todayFree) }}">{{ count($todayFree) }}</em> / 16</b><small>slots free today</small></div><div><b class="disp">From ৳{{ number_format($fromPrice) }}</b><small>per 90 minutes</small></div><div><b class="disp">{{ $publicDays }} {{ $publicDays === 1 ? 'day' : 'days' }}</b><small>look ahead</small></div></div></div>
 <div class="pub-stage{{ ! empty($offer) ? ' has-cloud' : '' }}"><div class="pub-light l1" aria-hidden="true"><div class="pub-beam"></div><div class="pub-lamp"><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="pub-light l2" aria-hidden="true"><div class="pub-beam"></div><div class="pub-lamp"><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div></div>@include('public._pitch')
 @include('public._cloud', ['offer' => $offer ?? null])
 <div class="pub-next"><span class="bolt"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#07140E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons['bolt'] !!}</svg></span><div><small>NEXT FREE SLOT</small><b class="disp">{{ $nextFree ? $nextFree['start'].' – '.$nextFree['end'] : 'Tomorrow' }}</b></div></div>
@@ -27,7 +27,7 @@
 <div class="pub-ticker" aria-label="Highlights"><div class="track">@foreach ([1, 2] as $_)@foreach ($tickerParts as $part)<span>{{ $part }}</span><i>⚽</i>@endforeach @endforeach</div></div>
 
 <section class="pub-section">
-  <div class="pub-datehead"><div><h2 class="disp pub-h2">{{ $dt->format('l, j F Y') }}</h2><p class="pub-sub">{{ $free }} of 16 slots available on this day · pick a day, you can look up to 60 days ahead.</p></div>
+  <div class="pub-datehead"><div><h2 class="disp pub-h2">{{ $dt->format('l, j F Y') }}</h2><p class="pub-sub">{{ $free }} of 16 slots available on this day · pick a day, you can look up to {{ $publicDays }} {{ $publicDays === 1 ? 'day' : 'days' }} ahead.</p></div>
     <div class="pub-legendrow">@foreach (['Available', 'Booked', 'Reserved', 'Unavailable', 'Ended'] as $x)<b class="pill {{ strtolower($x) }}">{{ $x }}</b>@endforeach</div></div>
   <div class="pub-days">
     @foreach ($days as $d)@php

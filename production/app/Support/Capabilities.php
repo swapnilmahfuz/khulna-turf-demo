@@ -47,6 +47,19 @@ final class Capabilities
         'pin.set' => ['Set / change the void PIN', true, false, false],
     ];
 
+    /** The screen groups for the tick lists (staff page). */
+    public static function groupOf(string $key): string
+    {
+        return match (true) {
+            str_starts_with($key, 'booking.'), in_array($key, ['receipt.print', 'entry.authorize', 'qr.full', 'qr.verify', 'watch.reprint'], true) => 'Bookings and the gate',
+            str_starts_with($key, 'retail.'), $key === 'inventory.manage' => 'Shop',
+            str_starts_with($key, 'cash.'), str_starts_with($key, 'expense.'), $key === 'report.daily', $key === 'reports.finance' => 'Money and reports',
+            in_array($key, ['prices.edit', 'maintenance.manage', 'scoreboard.control', 'scoreboard.view'], true) => 'Pitch and prices',
+            in_array($key, ['streaming.manage', 'live.public_toggle', 'news.manage'], true) => 'Live and public site',
+            default => 'Settings and history',
+        };
+    }
+
     /** @return array<int,string> */
     public static function keys(): array
     {

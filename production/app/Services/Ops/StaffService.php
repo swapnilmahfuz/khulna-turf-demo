@@ -6,6 +6,7 @@ use App\Exceptions\BookingException;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\PermissionService;
+use App\Support\Capabilities;
 use Illuminate\Support\Facades\DB;
 
 /** Staff management (Owner only): create people, set their role, switch them off, reset passwords, grant the gear (⚙) permissions. */
@@ -15,6 +16,12 @@ class StaffService
     public const GRANTABLE = ['prices.edit', 'inventory.manage', 'reports.finance'];
 
     public const ROLES = ['staff', 'pos_operator'];
+
+    /** Everything the Owner can tick on or off for a person. Only adding people and roles (staff.manage) stays with the Owner alone. */
+    public static function tickable(): array
+    {
+        return array_values(array_filter(Capabilities::keys(), fn (string $k) => $k !== 'staff.manage'));
+    }
 
     public function __construct(private Audit $audit, private PermissionService $permissions) {}
 
@@ -61,7 +68,7 @@ class StaffService
         return $role;
     }
 
-    public function create(User $by, string $name, string $login, string $role, string $password): int
+    public function create(User $by, string $name, string $login, string $role, string $password, ?array $ticks = null): int
     {
         $this->owner($by);
         $name = $this->cleanName($name);
@@ -69,15 +76,50 @@ class StaffService
         $role = $this->cleanRole($role);
         $password = $this->cleanPassword($password);
 
-        return DB::transaction(function () use ($by, $name, $login, $role, $password) {
+        return DB::transaction(function () use ($by, $name, $login, $role, $password, $ticks) {
             if (DB::table('users')->whereRaw('LOWER(login) = ?', [$login])->exists()) {
                 throw BookingException::invalid('Someone already uses this login.');
             }
             $u = User::create(['name' => $name, 'login' => $login, 'password' => $password, 'role' => $role, 'is_active' => true]);
             $this->audit->record('staff.create', $u, null, ['name' => $name, 'login' => $login, 'role' => $role], $by);
+            if ($ticks !== null) {
+                $this->applyTicks($by, $u->id, $ticks);
+            }
 
             return $u->id;
         }, 3);
+    }
+
+    /**
+     * Set exactly which features a person may use. $ticks = the keys that are ON. Anything the role gives by default and is left ticked
+     * needs no override; only the differences are stored (and audited). staff.manage can never be given.
+     *
+     * @param  array<int,string>  $ticks
+     */
+    public function applyTicks(User $by, int $id, array $ticks): void
+    {
+        $this->owner($by);
+        $u = User::findOrFail($id);
+        if ($u->role === 'owner') {
+            throw BookingException::invalid('The Owner already has everything.');
+        }
+        $on = array_flip(array_intersect($ticks, self::tickable()));
+        foreach (self::tickable() as $key) {
+            $default = Capabilities::roleHasByDefault($u->role, $key);
+            $want = isset($on[$key]);
+            $pid = DB::table('permissions')->where('key', $key)->value('id');
+            $current = $pid === null ? null : DB::table('user_permissions')->where('user_id', $u->id)->where('permission_id', $pid)->value('allow');
+            $target = $want === $default ? null : $want;      // null = no override, follow the role
+            if (($current === null ? null : (bool) $current) !== $target) {
+                $this->permissions->setUserOverride($by, $u, $key, $target);
+            }
+        }
+    }
+
+    /** The keys that are ON for this person right now (role default plus their own changes). @return array<int,string> */
+    public function ticksOf(User $u): array
+    {
+        return array_values(array_filter(self::tickable(), fn (string $k) => $this->permissions->can($u, $k)));
     }
 
     public function update(User $by, int $id, string $name, string $role): void
@@ -146,9 +188,8 @@ class StaffService
     /** @return array<int,array<string,mixed>> */
     public function all(): array
     {
-        $grants = DB::table('user_permissions')->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')->where('user_permissions.allow', true)->get(['user_id', 'key'])->groupBy('user_id');
-
         return DB::table('users')->where('is_system', false)->orderByRaw("FIELD(role,'owner','staff','pos_operator')")->orderBy('name')->get()
-            ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'login' => $u->login, 'role' => $u->role, 'is_active' => (bool) $u->is_active, 'last_login_at' => $u->last_login_at, 'grants' => ($grants[$u->id] ?? collect())->pluck('key')->all()])->all();
+            ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'login' => $u->login, 'role' => $u->role, 'is_active' => (bool) $u->is_active, 'last_login_at' => $u->last_login_at,
+                'ticks' => $u->role === 'owner' ? [] : $this->ticksOf(User::findOrFail($u->id))])->all();
     }
 }

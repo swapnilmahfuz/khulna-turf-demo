@@ -281,3 +281,5 @@ textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:1
 
 .helphead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.helphead h1{margin:0}.langsw{display:flex;gap:6px}.langsw .btn{margin-top:0;min-height:40px;padding:6px 16px}.langsw .btn[aria-pressed=true]{background:#153f32;color:#fff}
 #helproot[data-lang=en] .l-bn,#helproot[data-lang=bn] .l-en,#helproot[data-lang=en] .bnonly{display:none}
+.ticks{border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:12px 0;min-width:0}.ticks legend{font-weight:700;padding:0 6px}
+.ticks .tgroup{margin:10px 0}.ticks h3{font-size:15px;margin:0 0 4px;color:var(--green,#153f32)}.ticks .check{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.ticks .check input{margin-top:5px;flex:none}

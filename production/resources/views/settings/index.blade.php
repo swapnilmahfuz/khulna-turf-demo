@@ -48,6 +48,9 @@
   <h2>General</h2>
   <label for="staff_advance_days">Staff can book this many days ahead</label>
   <input id="staff_advance_days" name="staff_advance_days" type="number" min="1" max="365" value="{{ old('staff_advance_days', $staffDays) }}" required>
+  <label for="public_slots_days">The public website shows slots this many days ahead</label>
+  <input id="public_slots_days" name="public_slots_days" type="number" min="1" max="365" value="{{ old('public_slots_days', $publicDays) }}" required>
+  <p class="muted small">Customers can look at, and book online, up to this many days from today. Staff have their own limit above.</p>
   <label for="hold_minutes">A selected slot is held for (minutes)</label>
   <input id="hold_minutes" name="hold_minutes" type="number" min="1" max="30" value="{{ old('hold_minutes', $holdMinutes) }}" required>
   <label for="receipt_footer">Receipt footer</label>

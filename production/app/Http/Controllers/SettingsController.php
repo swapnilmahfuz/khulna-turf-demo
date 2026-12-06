@@ -18,7 +18,7 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
-            'staffDays' => $settings->get('staff_advance_days'),
+            'staffDays' => $settings->get('staff_advance_days'), 'publicDays' => $settings->get('public_slots_days'),
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
             'phone' => $settings->get('contact_phone'), 'turfAddress' => (string) $settings->get('turf_address'), 'mapLink' => (string) $settings->get('map_link'), 'footagePhone' => (string) $settings->get('footage_phone'), 'offerOn' => (bool) $settings->get('offer_enabled'), 'offerText' => (string) $settings->get('offer_text'),
@@ -30,13 +30,14 @@ class SettingsController extends Controller
     {
         $data = $request->validate([
             'staff_advance_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'public_slots_days' => ['required', 'integer', 'min:1', 'max:365'],
             'hold_minutes' => ['required', 'integer', 'min:1', 'max:30'],
             'receipt_footer' => ['nullable', 'string', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:20'],
             'online_booking_enabled' => ['nullable', 'boolean'], 'online_min_advance' => ['required', 'integer', 'min:1', 'max:1000000'], 'online_hold_minutes' => ['required', 'integer', 'min:2', 'max:15'],
         ]);
         $settings->set('online_booking_enabled', $request->boolean('online_booking_enabled'), $request->user());
-        foreach (['staff_advance_days', 'hold_minutes', 'online_min_advance', 'online_hold_minutes'] as $k) {
+        foreach (['staff_advance_days', 'public_slots_days', 'hold_minutes', 'online_min_advance', 'online_hold_minutes'] as $k) {
             $settings->set($k, (int) $data[$k], $request->user());
         }
         foreach (['receipt_footer', 'contact_phone'] as $k) {
