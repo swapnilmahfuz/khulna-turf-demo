@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Booking\HoldService;
+use App\Services\Booking\ReservationService;
 use App\Services\Feed\FeedService;
 use App\Services\Ops\StaffService;
 use App\Services\PermissionService;
@@ -215,5 +217,28 @@ class OwnerControlsTest extends TestCase
         $this->assertFileDoesNotExist($this->root.'/'.$row->image_path);
         $this->assertSame(0, DB::table('offer_banners')->count());
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'offer.delete')->count());
+    }
+
+    // ---------- audit filter by kind of action (R56) ----------
+    public function test_the_audit_page_can_be_filtered_by_kind_of_action_and_shows_plain_words(): void
+    {
+        $o = $this->owner();
+        $s = $this->staff();
+        $this->nowIs('2026-12-02 10:00:00');
+        $this->bookSlot($s, '2026-12-05', 14, 500);                                   // booking.create
+        $h = app(HoldService::class)->create($s, '2026-12-05', 13);
+        $r = app(ReservationService::class)->reserve($s, ['hold_id' => $h['hold_id'], 'request_key' => $this->uuid(), 'name' => 'Karim', 'mobile' => '01811111111']);   // reservation.create
+        app(ReservationService::class)->release($o, $r->id);  // reservation.release
+        $page = $this->actingAs($o)->get('/audit')->assertOk();
+        $page->assertSee('Reserved / held slots')->assertSee('Bookings')->assertSee('Everything');
+        $res = $this->actingAs($o)->get('/audit?group=reserved')->assertOk()->assertSee('Slot reserved (hold for customer)')->assertSee('Reservation released');
+        $res->assertDontSee('Booking made')->assertDontSee('booking.create');
+        $book = $this->actingAs($o)->get('/audit?group=bookings')->assertOk()->assertSee('Booking made');
+        $book->assertDontSee('reservation.create')->assertDontSee('Reservation released');
+        // combined with one person and with an action prefix; an unknown group is ignored
+        $this->actingAs($o)->get('/audit?group=reserved&user='.$o->id)->assertSee('Reservation released')->assertDontSee('Slot reserved (hold for customer)');
+        $this->actingAs($o)->get('/audit?group=reserved&action=reservation.rel')->assertSee('Reservation released')->assertDontSee('Slot reserved (hold');
+        $this->actingAs($o)->get('/audit?group=nonsense')->assertOk()->assertSee('Booking made')->assertSee('Reservation released');
+        $this->actingAs($s)->get('/audit?group=reserved')->assertForbidden();
     }
 }
