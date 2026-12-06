@@ -4,8 +4,10 @@
   <div class="po-track" tabindex="0">
     @foreach ($banners as $i => $b)
     @php($tag = ! empty($b['link_url']) ? 'a' : 'div')
-    <{{ $tag }} class="po-slide" @if(! empty($b['link_url'])) href="{{ $b['link_url'] }}" target="_blank" rel="noopener noreferrer" @endif aria-label="{{ $b['title'] ?: 'Offer '.($i + 1) }}">
-      <img src="{{ $b['url'] }}" alt="{{ $b['title'] ?: 'Offer' }}" loading="{{ $i === 0 ? 'eager' : 'lazy' }}" decoding="async">
+    <{{ $tag }} class="po-slide{{ ! empty($b['title']) || ! empty($b['link_url']) ? ' has-cap' : '' }}" @if(! empty($b['link_url'])) href="{{ $b['link_url'] }}" target="_blank" rel="noopener noreferrer" @endif aria-label="{{ $b['title'] ?: 'Offer '.($i + 1) }}">
+      <img class="po-bg" src="{{ $b['url'] }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
+      <img class="po-img" src="{{ $b['url'] }}" alt="{{ $b['title'] ?: 'Offer' }}" loading="{{ $i === 0 ? 'eager' : 'lazy' }}" decoding="async">
+      <span class="po-tag" aria-hidden="true">Offer</span>
       @if (! empty($b['title']) || ! empty($b['link_url']))<span class="po-cap">@if(! empty($b['title']))<b>{{ $b['title'] }}</b>@endif @if(! empty($b['link_url']))<i>Tap to open →</i>@endif</span>@endif
     </{{ $tag }}>
     @endforeach

@@ -11,7 +11,7 @@
   <form method="post" action="{{ route('admin.offers.store') }}" enctype="multipart/form-data">@csrf
     <label for="offer_picture">Banner picture (JPG, PNG or WebP, up to {{ $maxMb }} MB)</label>
     <input id="offer_picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" required data-preview="#sp-offer">
-    <div class="ratio-hint"><b>Best size: 1600 × 900 pixels (16:9, a wide picture).</b> Keep the important words in the middle: on a phone the edges of a different shape are trimmed to 16:9.</div>
+    <div class="ratio-hint"><b>Best size: 1600 × 900 pixels (16:9, a wide picture).</b> Any picture is placed inside the site's green frame with a soft colour wash, so different colours still look right. A picture that is not 16:9 is shown whole on a blurred background of itself.</div>
     <div class="fpreview" id="sp-offer" hidden></div>
     <div class="row2"><div><label for="offer_title">Caption (optional, up to 60 characters)</label><input id="offer_title" name="title" maxlength="60" placeholder="e.g. Friday night cup · entry open"></div>
     <div><label for="offer_ends">Show until (optional)</label><input id="offer_ends" name="ends_on" type="date"></div></div>
