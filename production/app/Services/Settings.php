@@ -22,6 +22,10 @@ class Settings
         'offer_text' => '',                   // R44: up to 20 characters, plain text
         'turf_address' => '',                 // R47: shown at the bottom of every public page
         'map_link' => '',                     // R47: the Google Maps link the "Open in Google Maps" button goes to
+        'mail_host' => '',                    // R57: the outgoing mail server, typed in Settings (no .env editing)
+        'mail_port' => 465,
+        'mail_username' => '',
+        'mail_password' => '',                // R57: stored encrypted (Crypt), never shown again
         'register_enabled' => true,           // R55: the daily Excel register by email
         'register_email' => '',               // R55: empty = the Owner's login if it is an email address
         'register_last_sent' => '',           // R55: the day (Y-m-d) the last file went out
