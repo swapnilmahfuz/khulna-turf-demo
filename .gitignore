@@ -7,3 +7,9 @@ stream-box/state/
 stream-box/tools/node/
 stream-box/tools/ffmpeg/
 stream-box/tools/_download/
+
+# Stream Box installer build
+stream-box/installer/Output/
+stream-box/tools/node/
+stream-box/tools/ffmpeg/
+stream-box/tools/_download/

@@ -68,7 +68,7 @@ try{
   const start=p.getByRole('button',{name:/লাইভ চালু করো/});
   await start.waitFor();
   await p.screenshot({path:shot('stream-5-home.png')});
-  const box=await start.boundingBox();assert.ok(box.height>=70,'start button is big: '+box.height);
+  const box=await start.boundingBox();assert.ok(box.height>=38,'start button is a normal, easy-to-hit button: '+box.height);
   await start.click();
   await p.getByText('লাইভ চলছে ✔').waitFor();
   await p.getByText(/Go live/).first().waitFor();       // reminder to press Go live in YouTube Studio
@@ -91,7 +91,7 @@ try{
 
   // Small phone/tablet width still works (no sideways scroll)
   await p.setViewportSize({width:390,height:800});
-  await p.getByRole('button',{name:/হোম/}).first().click();
+  await p.getByRole('button',{name:/ড্যাশবোর্ড/}).first().click();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll at 390px');
 
   // Opening without the secret token shows a plain message, not the controls

@@ -12,10 +12,28 @@ const ping=port=>new Promise(res=>{
   r.on('error',()=>res(false));r.on('timeout',()=>{r.destroy();res(false);});
 });
 
-/** Open a web address in the PC's normal browser. Failure is fine: the address is also printed. */
+/**
+ * The command that opens the panel like a normal program window (no tabs, no address bar):
+ * Edge or Chrome in "app" mode, both normally installed on Windows 10/11. If neither is found: the PC's default browser.
+ * `exists` is only a parameter so this can be tested on any system.
+ */
+export function windowCommand(url,{platform=process.platform,env=process.env,exists=fs.existsSync}={}){
+  if(platform==='win32'){
+    const bases=[env['ProgramFiles(x86)'],env.ProgramFiles,env.LOCALAPPDATA].filter(Boolean);
+    const rel=[['Microsoft','Edge','Application','msedge.exe'],['Google','Chrome','Application','chrome.exe']];
+    for(const r of rel)for(const b of bases){
+      const exe=path.win32.join(b,...r);
+      if(exists(exe))return [exe,[`--app=${url}`,'--window-size=1120,780','--no-first-run']];
+    }
+    return ['rundll32',['url.dll,FileProtocolHandler',url]];
+  }
+  return platform==='darwin'?['open',[url]]:['xdg-open',[url]];
+}
+
+/** Open the panel. Failure is fine: the address is also printed. */
 export function openBrowser(url,platform=process.platform){
   try{
-    const [cmd,args]=platform==='win32'?['rundll32',['url.dll,FileProtocolHandler',url]]:platform==='darwin'?['open',[url]]:['xdg-open',[url]];
+    const [cmd,args]=windowCommand(url,{platform});
     const p=spawn(cmd,args,{detached:true,stdio:'ignore',windowsHide:true});p.on('error',()=>{});p.unref();
   }catch{}
 }
@@ -40,7 +58,7 @@ export async function runPanel({root,argv}){
     }
   }catch{}
 
-  const runtime=createRuntime({root,autoStartFeed:auto,autostart:createAutostart({batFile:path.join(root,'START.bat')})});
+  const runtime=createRuntime({root,autoStartFeed:auto,autostart:createAutostart(fs.existsSync(path.join(root,'run.cmd'))?{batFile:path.join(root,'run.cmd'),hidden:true}:{batFile:path.join(root,'START.bat')})});
   await runtime.init();
   let closing=false;
   const bye=async why=>{

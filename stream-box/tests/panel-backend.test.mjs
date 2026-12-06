@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
+import os from 'node:os';
 import {startFixture,GOOD_PASSWORD} from './helpers/panel-fixture.mjs';
 import {updateEnvFile,buildCameraUrl} from '../src/envfile.mjs';
 import {explainError} from '../src/explain.mjs';
@@ -144,4 +145,25 @@ test('panel files: Bangla font is bundled, all text is Bangla first, no external
   const all=['index.html','panel.js','panel.css'].map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
   assert.ok(!/https?:\/\/(?!studio\.youtube)[a-z]/i.test(all.replace(/http:\/\/www\.w3\.org\/2000\/svg/g,'')),'no external address');
   assert.ok(/[\u0980-\u09FF]{10}/.test(all));
+});
+
+test('the panel opens like a program window: Edge or Chrome in app mode, else the default browser',async()=>{
+  const {windowCommand}=await import('../src/panel-main.mjs');
+  const env={'ProgramFiles(x86)':'C:\\Program Files (x86)',ProgramFiles:'C:\\Program Files',LOCALAPPDATA:'C:\\Users\\a\\AppData\\Local'};
+  const edge='C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+  let [cmd,args]=windowCommand('http://127.0.0.1:4455/#t=ab',{platform:'win32',env,exists:f=>f===edge});
+  assert.equal(cmd,edge);assert.ok(args.includes('--app=http://127.0.0.1:4455/#t=ab'));
+  [cmd,args]=windowCommand('http://x/',{platform:'win32',env,exists:f=>/chrome\.exe$/.test(f)});
+  assert.match(cmd,/chrome\.exe$/);
+  [cmd]=windowCommand('http://x/',{platform:'win32',env,exists:()=>false});
+  assert.equal(cmd,'rundll32');
+  assert.equal(windowCommand('http://x/',{platform:'linux'})[0],'xdg-open');
+});
+
+test('autostart can start the installed program hidden (no black window)',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kt-as-'));
+  const a=createAutostart({startupDir:dir,batFile:'C:\\App\\run.cmd',hidden:true,platform:'win32'});a.enable();
+  assert.match(fs.readFileSync(a.file,'utf8'),/run\.cmd"" auto""", 0, False/);
+  const b=createAutostart({startupDir:dir,batFile:'C:\\App\\START.bat',platform:'win32'});b.enable();
+  assert.match(fs.readFileSync(b.file,'utf8'),/START\.bat"" auto""", 7, False/);
 });
