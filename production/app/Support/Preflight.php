@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Services\Feed\FeedService;
 use App\Services\Online\BkashGateway;
+use App\Services\Reports\RegisterEmail;
+use App\Services\Settings;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -75,8 +77,8 @@ class Preflight
         $add('SMS sending', config('sms.driver') === 'log' ? 'warn' : 'ok', config('sms.driver') === 'log' ? 'Driver is "log": messages are written to the log, not sent (provider not set up yet).' : 'Driver '.config('sms.driver').'.');
 
         try {
-            $reg = app(\App\Services\Reports\RegisterEmail::class);
-            $set = app(\App\Services\Settings::class);
+            $reg = app(RegisterEmail::class);
+            $set = app(Settings::class);
             if (! $set->get('register_enabled')) {
                 $add('Daily register email', 'warn', 'Switched off in Settings.');
             } elseif ($reg->recipient() === null) {

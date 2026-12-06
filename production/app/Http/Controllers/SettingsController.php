@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BookingException;
 use App\Services\PriceService;
+use App\Services\Reports\RegisterEmail;
 use App\Services\Settings;
 use App\Services\VoidPin;
 use App\Support\BusinessClock;
@@ -18,7 +19,7 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
-            'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(\App\Services\Reports\RegisterEmail::class)->recipient(), 'ready' => app(\App\Services\Reports\RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
+            'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(RegisterEmail::class)->recipient(), 'ready' => app(RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
             'staffDays' => $settings->get('staff_advance_days'), 'publicDays' => $settings->get('public_slots_days'),
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
@@ -59,7 +60,7 @@ class SettingsController extends Controller
     }
 
     /** Send the register right now (a test, or a copy for today). */
-    public function sendRegister(Request $request, \App\Services\Reports\RegisterEmail $mail): RedirectResponse
+    public function sendRegister(Request $request, RegisterEmail $mail): RedirectResponse
     {
         $ok = $mail->send($request->user());
 

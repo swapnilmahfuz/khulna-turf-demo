@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Support\BusinessClock;
 use App\Support\Fmt;
 use App\Support\XlsxWriter;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,7 +26,7 @@ class RegisterExport
 
     private function when(mixed $v): string
     {
-        return $v === null || $v === '' ? '' : \Carbon\Carbon::parse($v)->format('Y-m-d g:i a');   // sorts by day, reads in am/pm
+        return $v === null || $v === '' ? '' : Carbon::parse($v)->format('Y-m-d g:i a');   // sorts by day, reads in am/pm
     }
 
     /** @return string the .xlsx file contents */
@@ -46,7 +47,7 @@ class RegisterExport
         $refunded = (int) $bookings->sum('refunded_total');
         $x->sheet('Summary')->widths([34, 22, 60]);
         $x->row([['Khulna Turf · Booking register', XlsxWriter::TITLE]], 30);
-        $x->row([['Generated '.Fmt::dateTime($this->clock->now()).' (Dhaka time). Amounts are whole taka (৳).', XlsxWriter::NOTE]]);
+        $x->row([['Generated '.Fmt::dateTime($this->clock->now()).' (Dhaka time). Amounts are in whole taka.', XlsxWriter::NOTE]]);
         $x->row([]);
         $line = fn (string $label, int|string $v, string $note = '', bool $money = false) => $x->row([[$label, XlsxWriter::LABEL], [$v, $money && is_int($v) ? XlsxWriter::BOLDMONEY : XlsxWriter::TOTALT], [$note, XlsxWriter::NOTE]]);
         $line('Bookings in total', $bookings->count(), 'Every booking ever made, including cancelled ones.');

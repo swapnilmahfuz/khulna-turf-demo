@@ -343,7 +343,7 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 @media (max-width:700px){.pub-pickrow{max-width:none}.ps .d{font-size:11px}}
 
 /* ---- offer banners (R54) ---- */
-.pub-offers{position:relative;max-width:1180px;margin:18px auto 6px;padding:0 16px}
+.pub-offers{position:relative;margin:22px 0 4px}
 .po-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px;outline-offset:3px}
 .po-track::-webkit-scrollbar{display:none}
 .po-slide{position:relative;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:16/9;max-height:440px;border-radius:22px;overflow:hidden;display:block;border:1px solid rgba(200,255,46,.35);box-shadow:0 0 0 1px rgba(7,20,14,.6),0 14px 40px -14px rgba(0,0,0,.7),0 0 36px -8px rgba(200,255,46,.28);background:#0a1a12;color:#fff;text-decoration:none}
@@ -357,7 +357,7 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 .po-dot{width:9px;height:9px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.28);cursor:pointer;transition:width .25s,background .25s}
 .po-dot.on{width:26px;background:#C8FF2E}
 .po-nav{position:absolute;top:calc(50% - 22px);z-index:3;width:42px;height:42px;border-radius:50%;border:1px solid rgba(200,255,46,.5);background:rgba(7,20,14,.62);color:#C8FF2E;font-size:26px;line-height:1;cursor:pointer;display:none;backdrop-filter:blur(4px)}
-.po-prev{left:26px}.po-next{right:26px}
+.po-prev{left:12px}.po-next{right:12px}
 @media (hover:hover) and (min-width:700px){.po-nav{display:block}}
-@media (max-width:600px){.pub-offers{padding:0 12px}.po-slide,.po-track{border-radius:18px}}
+@media (max-width:600px){.po-slide,.po-track{border-radius:18px}}
 @media (prefers-reduced-motion:reduce){.po-slide img{transition:none}.po-slide:hover img{transform:none}}

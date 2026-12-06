@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Audit;
 use App\Services\Settings;
 use App\Support\BusinessClock;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -81,7 +82,7 @@ class RegisterEmail
                 'Money received yesterday (bookings)' => '৳'.number_format((int) DB::table('booking_payments')->where('received_at', '>=', $yesterday.' 00:00:00')->where('received_at', '<', $this->clock->today().' 00:00:00')->sum('amount')),
                 'Slots reserved right now' => (string) DB::table('slot_reservations')->where('status', 'active')->count(),
             ];
-            Mail::to($to)->send(new RegisterMail($file, $name, \Carbon\Carbon::parse($now)->format('j M Y'), $lines));
+            Mail::to($to)->send(new RegisterMail($file, $name, Carbon::parse($now)->format('j M Y'), $lines));
         } catch (\Throwable $e) {
             $this->settings->set('register_last_error', mb_substr($e->getMessage(), 0, 300));
             $this->audit->record('register.email_failed', ['register', 0], null, ['to' => $to, 'error' => mb_substr($e->getMessage(), 0, 200)], $by);

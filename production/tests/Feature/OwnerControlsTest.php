@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Feed\FeedService;
 use App\Services\Ops\StaffService;
 use App\Services\PermissionService;
 use App\Services\Settings;
@@ -208,7 +209,7 @@ class OwnerControlsTest extends TestCase
         $row = DB::table('offer_banners')->first();
         touch($this->root.'/'.$row->image_path, time() - 3 * 86400);
         $this->nowIs('2026-12-02 10:00:00');
-        app(\App\Services\Feed\FeedService::class)->purgeExpired();
+        app(FeedService::class)->purgeExpired();
         $this->assertFileExists($this->root.'/'.$row->image_path, 'a banner picture is never swept as an orphan');
         $this->actingAs($o)->post("/admin/offers/{$row->id}/delete")->assertSessionHas('status');
         $this->assertFileDoesNotExist($this->root.'/'.$row->image_path);

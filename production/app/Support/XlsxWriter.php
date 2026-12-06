@@ -12,7 +12,33 @@ namespace App\Support;
  */
 final class XlsxWriter
 {
-    public const H = 1, T = 2, T2 = 3, M = 4, M2 = 5, TITLE = 6, NOTE = 7, LABEL = 8, BOLDMONEY = 9, C = 10, C2 = 11, X = 12, X2 = 13, TOTALT = 14;
+    public const H = 1;
+
+    public const T = 2;
+
+    public const T2 = 3;
+
+    public const M = 4;
+
+    public const M2 = 5;
+
+    public const TITLE = 6;
+
+    public const NOTE = 7;
+
+    public const LABEL = 8;
+
+    public const BOLDMONEY = 9;
+
+    public const C = 10;
+
+    public const C2 = 11;
+
+    public const X = 12;
+
+    public const X2 = 13;
+
+    public const TOTALT = 14;
 
     /** @var array<int,array{name:string,rows:array<int,string>,widths:array<int,float>,freeze:int,filter:?string,rowHeights:array<int,float>}> */
     private array $sheets = [];
@@ -208,12 +234,12 @@ final class XlsxWriter
             $method = $packed !== false && strlen($packed) < $size ? 8 : 0;
             $body = $method === 8 ? $packed : $data;
             $csize = strlen($body);
-            $local = pack('VvvvvvVVVvv', 0x04034b50, 20, 0x0800, $method, $time, $date, $crc, $csize, $size, strlen($name), 0);
-            $central .= pack('VvvvvvvVVVvvvvvVV', 0x02014b50, 20, 20, 0x0800, $method, $time, $date, $crc, $csize, $size, strlen($name), 0, 0, 0, 0, 0, strlen($out)).$name;
+            $local = pack('VvvvvvVVVvv', 0x04034B50, 20, 0x0800, $method, $time, $date, $crc, $csize, $size, strlen($name), 0);
+            $central .= pack('VvvvvvvVVVvvvvvVV', 0x02014B50, 20, 20, 0x0800, $method, $time, $date, $crc, $csize, $size, strlen($name), 0, 0, 0, 0, 0, strlen($out)).$name;
             $out .= $local.$name.$body;
             $n++;
         }
 
-        return $out.$central.pack('VvvvvVVv', 0x06054b50, 0, 0, $n, $n, strlen($central), strlen($out), 0);
+        return $out.$central.pack('VvvvvVVv', 0x06054B50, 0, 0, $n, $n, strlen($central), strlen($out), 0);
     }
 }

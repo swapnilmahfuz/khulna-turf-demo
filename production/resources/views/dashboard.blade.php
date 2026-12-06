@@ -11,7 +11,7 @@
 @if ($tab === 'today' && $canBook)
 @php($ts = $today_stats)
 <div class="stats">
-  <div class="stat first"><span>Slots booked today</span>@include('partials.info', ['label' => 'Slots booked today', 'text' => 'Matches that are played today (12 am to 12 am). Voided bookings are not counted.'])<strong>{{ $ts['slots_booked'] }} <small>of {{ $ts['slots_total'] }}</small></strong></div>
+  <div class="stat first"><span>Slots booked today</span>@include('partials.info', ['label' => 'Slots booked today', 'text' => 'Matches that are played today (12 am to 12 am). Voided bookings are not counted.'])<strong>{{ $ts['slots_booked'] }} / {{ $ts['slots_total'] }}</strong></div>
   <div class="stat"><span>Slots still free today</span>@include('partials.info', ['label' => 'Slots still free today', 'text' => 'Slots of today that nobody has booked, held or reserved and whose time is not over.'])<strong>{{ $ts['slots_free'] }}</strong></div>
   <div class="stat"><span>Bookings made today</span>@include('partials.info', ['label' => 'Bookings made today', 'text' => 'New bookings taken today, for any match day. Today: '.$ts['made_today_for_today'].' · later days: '.$ts['made_today_for_later'].'.'])<strong>{{ $ts['made_today'] }}</strong></div>
   <div class="stat"><span>Reserved today</span>@include('partials.info', ['label' => 'Reserved today', 'text' => 'Slots kept for a customer without payment. Open Find booking, then Held slots.'])<strong>{{ $ts['slots_reserved'] }}</strong></div>

@@ -26,9 +26,10 @@ class VerifyQrTest extends TestCase
     {
         $b = $this->bookSlot($this->staff(), '2026-12-05', 14, 500, ['name' => 'Secret Customer']);
         $r = $this->get("/v/{$b->verify_token}")->assertOk();
+        $page = preg_replace('/\?v=[0-9a-f]+/', '', $r->getContent());   // the file fingerprints are random hex and could contain digits like 2600
         $r->assertSee($b->code)->assertSee('Sat 5 Dec 2026')->assertSee('7:30 pm – 9:00 pm')->assertSee('Balance due');
         foreach (['Secret Customer', '01711111111', '2,600', '2600', '2,100', '500', 'Authorize entry', 'Total'] as $private) {
-            $r->assertDontSee($private);
+            $this->assertStringNotContainsString($private, strip_tags($page), $private);
         }
     }
 
