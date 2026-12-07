@@ -19,6 +19,19 @@ use InvalidArgumentException;
 
 class SettingsController extends Controller
 {
+    /** Go back to the same card of the Settings page (so the result is seen where the button was pressed, not at the top of a long page). */
+    private function done(string $card, string $message): RedirectResponse
+    {
+        return redirect(route('settings').'#'.$card)->with('status', $message)->with('where', $card);
+    }
+
+    private function fail(string $card, array $errors, bool $input = true): RedirectResponse
+    {
+        $r = redirect(route('settings').'#'.$card)->withErrors($errors)->with('where', $card);
+
+        return $input ? $r->withInput() : $r;
+    }
+
     public function index(VoidPin $pin, Settings $settings): View
     {
         return view('settings.index', [
@@ -62,7 +75,7 @@ class SettingsController extends Controller
         $settings->set('register_email', mb_strtolower(trim((string) ($data['register_email'] ?? ''))), $request->user());
         $settings->set('register_enabled', $request->boolean('register_enabled'), $request->user());
 
-        return back()->with('status', 'Register email settings saved.');
+        return $this->done('register-email', 'Register email settings saved.');
     }
 
     /** The outgoing mail server, typed here instead of in a server file (R57). A blank password keeps the saved one. */
@@ -74,7 +87,7 @@ class SettingsController extends Controller
         ], ['mail_host.regex' => 'The mail server is a name like mail.khulnaturf.com (letters, numbers, dots).', 'mail_port.in' => 'The port is usually 465 or 587.']);
         $keep = trim((string) ($d['mail_password'] ?? '')) === '';
         if ($keep && (string) $settings->get('mail_password') === '') {
-            return back()->withInput()->withErrors(['mail_password' => 'Type the password of this mailbox.']);
+            return $this->fail('mail-server', ['mail_password' => 'Type the password of this mailbox.']);
         }
         $settings->set('mail_host', mb_strtolower(trim($d['mail_host'])), $request->user());
         $settings->set('mail_port', (int) $d['mail_port'], $request->user());
@@ -84,7 +97,7 @@ class SettingsController extends Controller
         }
         $settings->set('register_last_error', '', $request->user());
 
-        return back()->with('status', 'Mail server saved. Now press "Email me the register now" to test it.');
+        return $this->done('mail-server', 'Mail server saved. Now press "Email me the register now" to test it.');
     }
 
     /** The SMS provider (R58): MRAM, the approved Sender ID and the API key. A blank key keeps the saved one. */
@@ -96,7 +109,7 @@ class SettingsController extends Controller
         $newKey = trim((string) ($d['sms_api_key'] ?? ''));
         $sender = trim((string) ($d['sms_sender_id'] ?? ''));
         if ($d['sms_driver'] === 'mram' && ($sender === '' || ($newKey === '' && ! $keySaved))) {
-            return back()->withInput()->withErrors(['sms_driver' => 'To send real SMS, fill in the Sender ID and the API key.']);
+            return $this->fail('sms-provider', ['sms_driver' => 'To send real SMS, fill in the Sender ID and the API key.']);
         }
         $settings->set('sms_driver', $d['sms_driver'], $request->user());
         $settings->set('sms_sender_id', $sender, $request->user());
@@ -104,26 +117,27 @@ class SettingsController extends Controller
             $settings->set('sms_api_key', Crypt::encryptString($newKey), $request->user());
         }
 
-        return back()->with('status', $d['sms_driver'] === 'mram' ? 'SMS settings saved. Press "Send test SMS" to check them.' : 'SMS is OFF: messages are only written to the log.');
+        return $this->done('sms-provider', $d['sms_driver'] === 'mram' ? 'SMS settings saved. Press "Send test SMS" to check them.' : 'SMS is OFF: messages are only written to the log.');
     }
 
     /** One test message to the Owner's own number, straight away (not through a booking). Shows what the provider answered. */
     public function testSms(Request $request): RedirectResponse
     {
+        $request->session()->flash('where', 'sms-test');
         $d = $request->validate(['test_mobile' => ['required', 'regex:/^01[3-9]\d{8}$/']], ['test_mobile.regex' => 'Type a mobile number like 01711111111.']);
         $m = SmsSettings::mram();
         if ($m === null) {
-            return back()->withErrors(['sms_test' => 'Fill in and save the SMS settings first (SMS on, Sender ID, API key).']);
+            return $this->fail('sms-test', ['sms_test' => 'Fill in and save the SMS settings first (SMS on, Sender ID, API key).'], false);
         }
         $gw = new MramSmsGateway($m['key'], $m['sender']);
         try {
             $gw->send($d['test_mobile'], 'Khulna Turf: this is a test SMS. Your SMS is working.');
         } catch (\Throwable $e) {
-            return back()->withInput()->withErrors(['sms_test' => 'Not sent. '.$e->getMessage()]);
+            return $this->fail('sms-test', ['sms_test' => 'Not sent. '.$e->getMessage()]);
         }
         app(Audit::class)->record('sms.test', ['settings', 0], null, ['to' => substr($d['test_mobile'], 0, 5).'xxxxxx'], $request->user());
 
-        return back()->with('status', 'Test SMS sent to '.$d['test_mobile'].'. The provider answered: '.MramSmsGateway::$lastReply);
+        return $this->done('sms-test', 'Test SMS sent to '.$d['test_mobile'].'. The provider answered: '.MramSmsGateway::$lastReply);
     }
 
     /** Send the register right now (a test, or a copy for today). */
@@ -131,8 +145,8 @@ class SettingsController extends Controller
     {
         $ok = $mail->send($request->user());
 
-        return $ok ? back()->with('status', 'The register was sent to '.$mail->recipient().'. Check the inbox (and Spam) in a minute.')
-            : back()->withErrors(['register' => 'It could not be sent: '.app(Settings::class)->get('register_last_error')]);
+        return $ok ? $this->done('register-send', 'The register was sent to '.$mail->recipient().'. Check the inbox (and Spam) in a minute.')
+            : $this->fail('register-send', ['register' => 'It could not be sent: '.app(Settings::class)->get('register_last_error')], false);
     }
 
     /** The cloud message on the public Slots page (R44): up to 20 characters, and the Owner can switch it off. */
