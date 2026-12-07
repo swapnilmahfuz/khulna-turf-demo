@@ -7,6 +7,7 @@ use App\Services\Reports\RegisterEmail;
 use App\Services\Reports\RegisterExport;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\Fixtures;
@@ -93,7 +94,7 @@ class RegisterEmailTest extends TestCase
         $this->nowIs('2026-12-03 06:00:00');                 // the first run is hours late
         $this->assertSame('sent', $this->mail()->tick());
         // a failing mail: retried only after 30 minutes, error kept for the Owner
-        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP says no'));
+        Mail::shouldReceive('mailer')->andThrow(new \RuntimeException('SMTP says no'));
         $this->nowIs('2026-12-04 00:20:00');
         $this->assertSame('failed', $this->mail()->tick());
         $this->assertStringContainsString('SMTP says no', (string) app(Settings::class)->get('register_last_error'));
@@ -117,7 +118,7 @@ class RegisterEmailTest extends TestCase
         config(['mail.default' => 'log']);
         $this->nowIs('2026-12-03 02:00:00');
         $this->assertSame('failed', $this->mail()->tick());
-        $this->assertStringContainsString('MAIL_MAILER', (string) app(Settings::class)->get('register_last_error'));
+        $this->assertStringContainsString('Mail server', (string) app(Settings::class)->get('register_last_error'));
         Mail::assertNothingSent();
     }
 
@@ -132,5 +133,40 @@ class RegisterEmailTest extends TestCase
         Mail::assertSent(RegisterMail::class, fn ($m) => $m->hasTo('boss@example.com'));
         $this->actingAs($this->staff())->post('/settings/register/send')->assertForbidden();
         $this->actingAs($this->staff())->post('/settings/register', ['register_email' => 'x@example.com'])->assertForbidden();
+    }
+
+    public function test_the_owner_types_the_mail_server_in_settings_the_password_is_kept_scrambled_and_mail_goes_through_it(): void
+    {
+        config(['mail.default' => 'log']);
+        $o = $this->owner();
+        $this->actingAs($o)->post('/settings/mail', ['mail_host' => 'Mail.KhulnaTurf.com', 'mail_port' => 465, 'mail_username' => 'NoReply@khulnaturf.com', 'mail_password' => 'S3cret pass #1'])->assertSessionHas('status');
+        $s = app(Settings::class);
+        $this->assertSame(['mail.khulnaturf.com', 465, 'noreply@khulnaturf.com'], [$s->get('mail_host'), $s->get('mail_port'), $s->get('mail_username')]);
+        $this->assertNotSame('S3cret pass #1', $s->get('mail_password'), 'not stored as typed');
+        $this->assertSame('S3cret pass #1', Crypt::decryptString($s->get('mail_password')));
+        $this->assertStringNotContainsString('S3cret', DB::table('audit_logs')->pluck('after')->implode(' '), 'never in the audit log in clear');
+        $page = $this->actingAs($o)->get('/settings')->assertOk()->assertSee('Mail server')->assertSee('mail.khulnaturf.com')->assertSee('Saved. Leave empty to keep it.');
+        $this->assertStringNotContainsString('S3cret', $page->getContent());
+        $this->assertTrue($this->mail()->mailReady(), 'ready although the hosting default mailer is "log"');
+        $this->assertTrue($this->mail()->send($o));
+        Mail::assertSent(RegisterMail::class, fn ($m) => $m->hasTo('owner@example.com'));
+        $this->assertSame(['smtps', 'mail.khulnaturf.com', 465, 'noreply@khulnaturf.com', 'S3cret pass #1'], [config('mail.mailers.owner_smtp.scheme'), config('mail.mailers.owner_smtp.host'), config('mail.mailers.owner_smtp.port'), config('mail.mailers.owner_smtp.username'), config('mail.mailers.owner_smtp.password')]);
+        // a blank password keeps the old one; port 587 uses STARTTLS (no smtps scheme)
+        $this->actingAs($o)->post('/settings/mail', ['mail_host' => 'mail.khulnaturf.com', 'mail_port' => 587, 'mail_username' => 'noreply@khulnaturf.com', 'mail_password' => ''])->assertSessionHas('status');
+        $this->assertSame('S3cret pass #1', Crypt::decryptString(app(Settings::class)->get('mail_password')));
+        $this->assertTrue($this->mail()->send($o));
+        $this->assertNull(config('mail.mailers.owner_smtp.scheme'));
+    }
+
+    public function test_the_mail_server_form_refuses_bad_values_and_only_the_owner_may_use_it(): void
+    {
+        $o = $this->owner();
+        $ok = ['mail_host' => 'mail.khulnaturf.com', 'mail_port' => 465, 'mail_username' => 'noreply@khulnaturf.com', 'mail_password' => 'x'];
+        $this->actingAs($o)->post('/settings/mail', array_merge($ok, ['mail_host' => 'evil host; drop']))->assertSessionHasErrors('mail_host');
+        $this->actingAs($o)->post('/settings/mail', array_merge($ok, ['mail_port' => 22]))->assertSessionHasErrors('mail_port');
+        $this->actingAs($o)->post('/settings/mail', array_merge($ok, ['mail_username' => 'not-an-email']))->assertSessionHasErrors('mail_username');
+        $this->actingAs($o)->post('/settings/mail', array_merge($ok, ['mail_password' => '']))->assertSessionHasErrors('mail_password');   // first time: a password is needed
+        $this->assertSame('', (string) app(Settings::class)->get('mail_host'), 'nothing was saved');
+        $this->actingAs($this->staff())->post('/settings/mail', $ok)->assertForbidden();
     }
 }

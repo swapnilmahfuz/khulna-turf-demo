@@ -51,10 +51,22 @@
   <label for="register_email">Send it to this email address</label>
   <input id="register_email" name="register_email" type="email" maxlength="120" inputmode="email" autocomplete="off" placeholder="{{ $register['to'] ?: 'name@gmail.com' }}" value="{{ old('register_email', $register['email']) }}">
   <p class="muted small">Leave empty to use your login email{{ $register['to'] ? ' ('.$register['to'].')' : ' (your login is not an email address, so type one here)' }}.</p>
-  @if (! $register['ready'])<div class="ratio-hint">The hosting email is not connected yet, so nothing can be sent. The person who looks after the system sets <b>MAIL_MAILER</b> and the mail password once.</div>@endif
+  @if (! $register['ready'])<div class="ratio-hint">The mail server is not filled in yet, so nothing can be sent. Fill in <b>Mail server</b> below (the details of your Hostnin mailbox).</div>@endif
   @if ($register['last_sent'])<p class="muted small">Last sent for {{ \Carbon\Carbon::parse($register['last_sent'])->format('j M Y') }}.</p>@endif
   @if ($register['error'])<p class="err">Last problem: {{ $register['error'] }}</p>@endif
   <button class="btn">Save</button>
+</form>
+<form class="card" method="post" action="{{ route('settings.mail') }}" id="mail-server" autocomplete="off">
+  @csrf
+  <h2>Mail server <span class="muted small">(the mailbox the emails are sent from)</span></h2>
+  <p class="muted">Create a mailbox in Hostnin (for example <b>noreply@khulnaturf.com</b>), then copy its outgoing (SMTP) details here. The password is kept safely (scrambled) and never shown again.</p>
+  <div class="row2">
+    <div><label for="mail_host">Outgoing mail server</label><input id="mail_host" name="mail_host" maxlength="120" placeholder="mail.khulnaturf.com" value="{{ old('mail_host', $mail['host']) }}" required></div>
+    <div><label for="mail_port">Port</label><select id="mail_port" name="mail_port"><option value="465" @selected((int) old('mail_port', $mail['port']) === 465)>465 (SSL, usual)</option><option value="587" @selected((int) old('mail_port', $mail['port']) === 587)>587 (TLS)</option><option value="25" @selected((int) old('mail_port', $mail['port']) === 25)>25</option><option value="2525" @selected((int) old('mail_port', $mail['port']) === 2525)>2525</option></select></div>
+  </div>
+  <label for="mail_username">Mailbox (email address)</label><input id="mail_username" name="mail_username" type="email" maxlength="120" placeholder="noreply@khulnaturf.com" value="{{ old('mail_username', $mail['user']) }}" required>
+  <label for="mail_password">Mailbox password</label><input id="mail_password" name="mail_password" type="password" maxlength="200" autocomplete="new-password" placeholder="{{ $mail['has_password'] ? 'Saved. Leave empty to keep it.' : 'Type the password' }}">
+  <button class="btn">Save mail server</button>
 </form>
 <form class="card" method="post" action="{{ route('settings.register.send') }}">@csrf
   <h2>Send the register now</h2>

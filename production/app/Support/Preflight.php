@@ -84,7 +84,7 @@ class Preflight
             } elseif ($reg->recipient() === null) {
                 $add('Daily register email', 'warn', 'No email address. Type one in Settings.');
             } elseif (! $reg->mailReady()) {
-                $add('Daily register email', 'warn', 'The hosting email (MAIL_MAILER) is not set up, so the nightly Excel file cannot be sent.');
+                $add('Daily register email', 'warn', 'The mail server is not filled in (Settings, Mail server), so the nightly Excel file cannot be sent.');
             } elseif ((string) $set->get('register_last_error') !== '') {
                 $add('Daily register email', 'warn', 'The last try failed: '.$set->get('register_last_error'));
             } else {

@@ -100,6 +100,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/offer', [SettingsController::class, 'updateOffer'])->name('settings.offer');
         Route::post('/settings/public', [SettingsController::class, 'updatePublic'])->name('settings.public');
         Route::post('/settings/register', [SettingsController::class, 'updateRegister'])->name('settings.register');
+        Route::post('/settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail');
         Route::post('/settings/register/send', [SettingsController::class, 'sendRegister'])->name('settings.register.send');
     });
     Route::post('/settings/pin', [SettingsController::class, 'updatePin'])->middleware('can:pin.set')->name('settings.pin');

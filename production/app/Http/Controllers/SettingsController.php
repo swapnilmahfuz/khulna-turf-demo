@@ -10,6 +10,7 @@ use App\Services\VoidPin;
 use App\Support\BusinessClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -19,6 +20,7 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
+            'mail' => ['host' => (string) $settings->get('mail_host'), 'port' => (int) $settings->get('mail_port'), 'user' => (string) $settings->get('mail_username'), 'has_password' => (string) $settings->get('mail_password') !== ''],
             'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(RegisterEmail::class)->recipient(), 'ready' => app(RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
             'staffDays' => $settings->get('staff_advance_days'), 'publicDays' => $settings->get('public_slots_days'),
             'holdMinutes' => $settings->get('hold_minutes'),
@@ -57,6 +59,28 @@ class SettingsController extends Controller
         $settings->set('register_enabled', $request->boolean('register_enabled'), $request->user());
 
         return back()->with('status', 'Register email settings saved.');
+    }
+
+    /** The outgoing mail server, typed here instead of in a server file (R57). A blank password keeps the saved one. */
+    public function updateMail(Request $request, Settings $settings): RedirectResponse
+    {
+        $d = $request->validate([
+            'mail_host' => ['required', 'string', 'max:120', 'regex:/^[A-Za-z0-9.\-]+$/'], 'mail_port' => ['required', 'integer', 'in:25,465,587,2525'],
+            'mail_username' => ['required', 'email:rfc', 'max:120'], 'mail_password' => ['nullable', 'string', 'max:200'],
+        ], ['mail_host.regex' => 'The mail server is a name like mail.khulnaturf.com (letters, numbers, dots).', 'mail_port.in' => 'The port is usually 465 or 587.']);
+        $keep = trim((string) ($d['mail_password'] ?? '')) === '';
+        if ($keep && (string) $settings->get('mail_password') === '') {
+            return back()->withInput()->withErrors(['mail_password' => 'Type the password of this mailbox.']);
+        }
+        $settings->set('mail_host', mb_strtolower(trim($d['mail_host'])), $request->user());
+        $settings->set('mail_port', (int) $d['mail_port'], $request->user());
+        $settings->set('mail_username', mb_strtolower(trim($d['mail_username'])), $request->user());
+        if (! $keep) {
+            $settings->set('mail_password', Crypt::encryptString($d['mail_password']), $request->user());
+        }
+        $settings->set('register_last_error', '', $request->user());
+
+        return back()->with('status', 'Mail server saved. Now press "Email me the register now" to test it.');
     }
 
     /** Send the register right now (a test, or a copy for today). */
