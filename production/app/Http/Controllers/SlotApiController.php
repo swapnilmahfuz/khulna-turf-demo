@@ -9,6 +9,7 @@ use App\Services\Booking\HoldService;
 use App\Services\Booking\SlotService;
 use App\Services\PriceService;
 use App\Support\BusinessClock;
+use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -41,8 +42,8 @@ class SlotApiController extends Controller
 
     public function lookup(Request $request): JsonResponse
     {
-        $mobile = (string) $request->query('mobile');
-        if (! preg_match('/^01[3-9]\d{8}$/', $mobile)) {
+        $mobile = Phone::normalize((string) $request->query('mobile'));
+        if ($mobile === null) {
             throw new BookingException('INVALID', 'Enter a valid mobile number.', 422);
         }
         $c = Customer::query()->where('mobile', $mobile)->first();

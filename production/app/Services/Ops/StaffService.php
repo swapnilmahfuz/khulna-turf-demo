@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Audit;
 use App\Services\PermissionService;
 use App\Support\Capabilities;
+use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
 
 /** Staff management (Owner only): create people, set their role, switch them off, reset passwords, grant the gear (⚙) permissions. */
@@ -33,6 +34,9 @@ class StaffService
     private function cleanLogin(string $login): string
     {
         $login = trim($login);
+        if (! str_contains($login, '@')) {
+            $login = Phone::normalize($login) ?? $login;     // +8801712345678 is stored as 01712345678
+        }
         if (! preg_match('/^01[3-9]\d{8}$/', $login) && ! filter_var($login, FILTER_VALIDATE_EMAIL)) {
             throw BookingException::invalid('The login must be a mobile number (01XXXXXXXXX) or an email address.');
         }

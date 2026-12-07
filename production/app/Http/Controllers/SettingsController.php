@@ -11,6 +11,7 @@ use App\Services\Sms\MramSmsGateway;
 use App\Services\Sms\SmsSettings;
 use App\Services\VoidPin;
 use App\Support\BusinessClock;
+use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -124,7 +125,8 @@ class SettingsController extends Controller
     public function testSms(Request $request): RedirectResponse
     {
         $request->session()->flash('where', 'sms-test');
-        $d = $request->validate(['test_mobile' => ['required', 'regex:/^01[3-9]\d{8}$/']], ['test_mobile.regex' => 'Type a mobile number like 01711111111.']);
+        $request->merge(['test_mobile' => Phone::normalize((string) $request->input('test_mobile')) ?? (string) $request->input('test_mobile')]);
+        $d = $request->validate(['test_mobile' => ['required', 'regex:/^01[3-9]\d{8}$/']], ['test_mobile.regex' => 'Type a mobile number like 01711111111 or +8801711111111.']);
         $m = SmsSettings::mram();
         if ($m === null) {
             return $this->fail('sms-test', ['sms_test' => 'Fill in and save the SMS settings first (SMS on, Sender ID, API key).'], false);

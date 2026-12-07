@@ -241,4 +241,38 @@ class OwnerControlsTest extends TestCase
         $this->actingAs($o)->get('/audit?group=nonsense')->assertOk()->assertSee('Booking made')->assertSee('Reservation released');
         $this->actingAs($s)->get('/audit?group=reserved')->assertForbidden();
     }
+
+    // ---------- mobile numbers with the country code (R59) ----------
+    public function test_a_booking_accepts_the_number_with_plus_88_and_stores_it_in_the_usual_form(): void
+    {
+        $staff = $this->staff();
+        foreach (['+8801997509956', '8801997509956', '+88 01997-509956', '01997509956'] as $i => $typed) {
+            $h = app(HoldService::class)->create($staff, '2026-12-05', 10 + $i);
+            $this->actingAs($staff)->post('/bookings', ['hold_id' => $h['hold_id'], 'request_key' => $this->uuid(), 'mobile' => $typed, 'name' => 'Karim', 'payment_amount' => '500', 'method' => 'cash', 'discount_type' => 'none', 'discount_value' => '0'])->assertSessionHasNoErrors();
+        }
+        $this->assertSame(4, DB::table('bookings')->where('customer_mobile_snapshot', '01997509956')->count(), 'all four are stored as 01997509956');
+        $this->assertSame(1, DB::table('customers')->where('mobile', '01997509956')->count(), 'one customer, not four');
+        $h = app(HoldService::class)->create($staff, '2026-12-05', 14);
+        $this->actingAs($staff)->post('/bookings', ['hold_id' => $h['hold_id'], 'request_key' => $this->uuid(), 'mobile' => '+8801097509956', 'name' => 'K', 'payment_amount' => '500', 'method' => 'cash'])->assertSessionHasErrors('booking');
+        $this->actingAs($staff)->getJson('/api/customers/lookup?mobile=%2B8801997509956')->assertOk()->assertJson(['name' => 'Karim']);
+        $this->actingAs($staff)->getJson('/api/customers/lookup?mobile=123')->assertStatus(422);
+    }
+
+    public function test_reservation_test_sms_staff_login_and_sign_in_take_plus_88_too(): void
+    {
+        $staff = $this->staff();
+        $h = app(HoldService::class)->create($staff, '2026-12-05', 13);
+        $this->actingAs($staff)->post('/reservations', ['hold_id' => $h['hold_id'], 'request_key' => $this->uuid(), 'name' => 'Loyal', 'mobile' => '+8801811112222'])->assertSessionHasNoErrors();
+        $this->assertSame('01811112222', DB::table('slot_reservations')->value('customer_mobile'));
+        // the Owner adds a person typing +88 and the login is stored without it; the person can sign in either way
+        $o = $this->owner();
+        $this->actingAs($o)->post('/staff', ['name' => 'Rafi', 'login' => '+8801712340000', 'role' => 'staff', 'password' => 'long-password-1'])->assertSessionHas('status');
+        $this->assertSame(1, DB::table('users')->where('login', '01712340000')->count());
+        auth()->logout();
+        $this->post('/login', ['login' => '+8801712340000', 'password' => 'long-password-1'])->assertRedirect();
+        $this->assertAuthenticated();
+        auth()->logout();
+        $this->post('/login', ['login' => '01712340000', 'password' => 'long-password-1'])->assertRedirect();
+        $this->assertAuthenticated();
+    }
 }
