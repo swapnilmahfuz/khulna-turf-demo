@@ -9,8 +9,8 @@ use App\Services\Online\PaymentGateway;
 use App\Services\Online\SslCommerzGateway;
 use App\Services\PermissionService;
 use App\Services\Settings;
-use App\Services\Sms\LogSmsGateway;
 use App\Services\Sms\SmsGateway;
+use App\Services\Sms\SmsSettings;
 use App\Services\Streaming\StreamProvider;
 use App\Services\Streaming\YouTubeProvider;
 use App\Support\BusinessClock;
@@ -34,10 +34,7 @@ class AppServiceProvider extends ServiceProvider
             'sslcommerz' => new SslCommerzGateway,
             default => new FakeGateway,   // 'none' never reaches it: availability() closes online booking first
         });
-        $this->app->bind(SmsGateway::class, fn () => match (config('sms.driver')) {
-            'log' => new LogSmsGateway,
-            default => throw new \RuntimeException('Unknown SMS driver: '.config('sms.driver')),
-        });
+        $this->app->bind(SmsGateway::class, fn () => SmsSettings::gateway());
     }
 
     public function boot(): void

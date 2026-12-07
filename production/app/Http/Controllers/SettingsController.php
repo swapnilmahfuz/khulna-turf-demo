@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BookingException;
+use App\Services\Audit;
 use App\Services\PriceService;
 use App\Services\Reports\RegisterEmail;
 use App\Services\Settings;
+use App\Services\Sms\MramSmsGateway;
+use App\Services\Sms\SmsSettings;
 use App\Services\VoidPin;
 use App\Support\BusinessClock;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +23,7 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
+            'sms' => ['driver' => (string) $settings->get('sms_driver'), 'sender' => (string) $settings->get('sms_sender_id'), 'has_key' => (string) $settings->get('sms_api_key') !== ''],
             'mail' => ['host' => (string) $settings->get('mail_host'), 'port' => (int) $settings->get('mail_port'), 'user' => (string) $settings->get('mail_username'), 'has_password' => (string) $settings->get('mail_password') !== ''],
             'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(RegisterEmail::class)->recipient(), 'ready' => app(RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
             'staffDays' => $settings->get('staff_advance_days'), 'publicDays' => $settings->get('public_slots_days'),
@@ -81,6 +85,45 @@ class SettingsController extends Controller
         $settings->set('register_last_error', '', $request->user());
 
         return back()->with('status', 'Mail server saved. Now press "Email me the register now" to test it.');
+    }
+
+    /** The SMS provider (R58): MRAM, the approved Sender ID and the API key. A blank key keeps the saved one. */
+    public function updateSms(Request $request, Settings $settings): RedirectResponse
+    {
+        $d = $request->validate(['sms_driver' => ['required', 'in:log,mram'], 'sms_sender_id' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9 .\-_]*$/'], 'sms_api_key' => ['nullable', 'string', 'max:200']],
+            ['sms_sender_id.regex' => 'The Sender ID has letters, numbers, spaces, dots or dashes only.']);
+        $keySaved = (string) $settings->get('sms_api_key') !== '';
+        $newKey = trim((string) ($d['sms_api_key'] ?? ''));
+        $sender = trim((string) ($d['sms_sender_id'] ?? ''));
+        if ($d['sms_driver'] === 'mram' && ($sender === '' || ($newKey === '' && ! $keySaved))) {
+            return back()->withInput()->withErrors(['sms_driver' => 'To send real SMS, fill in the Sender ID and the API key.']);
+        }
+        $settings->set('sms_driver', $d['sms_driver'], $request->user());
+        $settings->set('sms_sender_id', $sender, $request->user());
+        if ($newKey !== '') {
+            $settings->set('sms_api_key', Crypt::encryptString($newKey), $request->user());
+        }
+
+        return back()->with('status', $d['sms_driver'] === 'mram' ? 'SMS settings saved. Press "Send test SMS" to check them.' : 'SMS is OFF: messages are only written to the log.');
+    }
+
+    /** One test message to the Owner's own number, straight away (not through a booking). Shows what the provider answered. */
+    public function testSms(Request $request): RedirectResponse
+    {
+        $d = $request->validate(['test_mobile' => ['required', 'regex:/^01[3-9]\d{8}$/']], ['test_mobile.regex' => 'Type a mobile number like 01711111111.']);
+        $m = SmsSettings::mram();
+        if ($m === null) {
+            return back()->withErrors(['sms_test' => 'Fill in and save the SMS settings first (SMS on, Sender ID, API key).']);
+        }
+        $gw = new MramSmsGateway($m['key'], $m['sender']);
+        try {
+            $gw->send($d['test_mobile'], 'Khulna Turf: this is a test SMS. Your SMS is working.');
+        } catch (\Throwable $e) {
+            return back()->withInput()->withErrors(['sms_test' => 'Not sent. '.$e->getMessage()]);
+        }
+        app(Audit::class)->record('sms.test', ['settings', 0], null, ['to' => substr($d['test_mobile'], 0, 5).'xxxxxx'], $request->user());
+
+        return back()->with('status', 'Test SMS sent to '.$d['test_mobile'].'. The provider answered: '.MramSmsGateway::$lastReply);
     }
 
     /** Send the register right now (a test, or a copy for today). */
