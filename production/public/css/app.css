@@ -288,3 +288,4 @@ textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:1
 .banner-admin img{width:min(320px,100%);height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--border)}
 .ba-body{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:200px;flex:1}
 .chipbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.chipl{padding:6px 14px;border-radius:999px;border:1.5px solid var(--border,#c9d4c6);text-decoration:none;color:inherit;font-weight:600;font-size:14px}.chipl.on{background:#153f32;color:#fff;border-color:#153f32}
+.card[id]{scroll-margin-top:80px}.card:target{box-shadow:0 0 0 2px #2d7a58}

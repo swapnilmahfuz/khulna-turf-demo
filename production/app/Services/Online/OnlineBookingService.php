@@ -16,6 +16,7 @@ use App\Services\Sms\SmsOutbox;
 use App\Services\Sms\SmsTexts;
 use App\Services\Watch\WatchCredentials;
 use App\Support\BusinessClock;
+use App\Support\Phone;
 use App\Support\Retry;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -98,12 +99,12 @@ class OnlineBookingService
             throw new BookingException('ONLINE_CLOSED', (string) $a['reason'], 503);
         }
         $name = trim((string) ($in['name'] ?? ''));
-        $mobile = trim((string) ($in['mobile'] ?? ''));
+        $mobile = Phone::normalize((string) ($in['mobile'] ?? '')) ?? '';
         if ($name === '' || mb_strlen($name) > 100) {
             throw BookingException::invalid('Enter your name (up to 100 characters).');
         }
         if (! preg_match('/^01[3-9]\d{8}$/', $mobile)) {
-            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX).');
+            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX or +8801XXXXXXXXX).');
         }
         $slot = (int) ($in['slot'] ?? 0);
         $q = $this->quote((string) ($in['date'] ?? ''), $slot);

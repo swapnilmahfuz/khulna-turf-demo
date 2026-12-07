@@ -166,4 +166,18 @@ class MramSmsTest extends TestCase
         $this->reply('', 500, 'msg.mram.com.bd/miscapi/*');
         $this->assertSame('warn', $find()['level']);
     }
+
+    public function test_the_result_of_a_button_is_shown_inside_its_own_card_not_only_at_the_top_of_the_page(): void
+    {
+        $this->configure();
+        $this->reply(['response_code' => 202, 'message_id' => 7]);
+        $o = $this->owner();
+        $res = $this->actingAs($o)->post('/settings/sms/test', ['test_mobile' => '01711111111']);
+        $res->assertRedirect(route('settings').'#sms-test');
+        $page = $this->actingAs($o)->withSession(['status' => 'Test SMS sent to 01711111111. The provider answered: {"response_code":202}', 'where' => 'sms-test'])->get('/settings')->getContent();
+        $card = substr($page, (int) strpos($page, 'id="sms-test"'), 700);
+        $this->assertStringContainsString('Test SMS sent to 01711111111', $card, 'the message is inside the test card');
+        $this->reply(['response_code' => 1007]);
+        $this->actingAs($o)->post('/settings/sms/test', ['test_mobile' => '01711111111'])->assertRedirect(route('settings').'#sms-test')->assertSessionHasErrors('sms_test');
+    }
 }

@@ -41,8 +41,18 @@
   method.addEventListener('change', refs); refs(); summary();
 
   var mobile = document.getElementById('mobile'), name = document.getElementById('name');
+  // 01997509956, +8801997509956, 8801997509956, "+88 01997-509956" ... all become 01997509956 (the server does the same)
+  function normalize(v) {
+    var d = String(v).replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); }).replace(/\D+/g, '');
+    if (d.indexOf('00880') === 0) d = d.slice(2);
+    if (d.indexOf('880') === 0) { d = d.slice(3); if (d.charAt(0) !== '0') d = '0' + d; }
+    else if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+    return /^01[3-9]\d{8}$/.test(d) ? d : null;
+  }
   mobile.addEventListener('blur', function () {
-    if (!/^01[3-9]\d{8}$/.test(mobile.value)) return;
+    var n = normalize(mobile.value);
+    if (!n) return;
+    mobile.value = n;
     fetch(f.dataset.lookup + '?mobile=' + mobile.value, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j && j.name && !name.value) name.value = j.name; }).catch(function () {});

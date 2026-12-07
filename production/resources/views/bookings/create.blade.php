@@ -12,7 +12,7 @@
   <p class="hold-timer" id="timer" role="timer">Held for you: <b id="left">--:--</b></p>
 
   <label for="mobile">Customer mobile</label>
-  <input id="mobile" name="mobile" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" value="{{ old('mobile') }}" required autocomplete="off">
+  <input id="mobile" name="mobile" inputmode="tel" maxlength="25" placeholder="01XXXXXXXXX or +8801XXXXXXXXX" value="{{ old('mobile') }}" required autocomplete="off">
   <label for="name">Customer name</label>
   <input id="name" name="name" maxlength="100" value="{{ old('name') }}" required>
 

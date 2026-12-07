@@ -16,6 +16,7 @@ use App\Services\Sms\SmsTexts;
 use App\Services\VoidPin;
 use App\Services\Watch\WatchCredentials;
 use App\Support\BusinessClock;
+use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -46,12 +47,12 @@ class BookingService
         abort_unless($this->permissions->can($user, 'booking.create') && $this->permissions->can($user, 'booking.collect'), 403);
         $key = $this->requestKey($in['request_key'] ?? null);
         $name = trim((string) ($in['name'] ?? ''));
-        $mobile = trim((string) ($in['mobile'] ?? ''));
+        $mobile = Phone::normalize((string) ($in['mobile'] ?? '')) ?? '';
         if ($name === '' || mb_strlen($name) > 100) {
             throw BookingException::invalid('Enter the customer name (up to 100 characters).');
         }
         if (! preg_match('/^01[3-9]\d{8}$/', $mobile)) {
-            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX).');
+            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX or +8801XXXXXXXXX).');
         }
         $discountType = (string) ($in['discount_type'] ?? 'none');
         $discountValue = $this->wholeNumber($in['discount_value'] ?? 0, 'discount');

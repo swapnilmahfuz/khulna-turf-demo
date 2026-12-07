@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Audit;
 use App\Services\PermissionService;
 use App\Support\BusinessClock;
+use App\Support\Phone;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -29,13 +30,13 @@ class ReservationService
             throw BookingException::invalid('The request key is missing. Reload the page and try again.');
         }
         $name = trim((string) ($in['name'] ?? ''));
-        $mobile = trim((string) ($in['mobile'] ?? ''));
+        $mobile = Phone::normalize((string) ($in['mobile'] ?? '')) ?? '';
         $note = trim((string) ($in['note'] ?? ''));
         if ($name === '' || mb_strlen($name) > 100) {
             throw BookingException::invalid('Enter the customer name (up to 100 characters).');
         }
         if (! preg_match('/^01[3-9]\d{8}$/', $mobile)) {
-            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX).');
+            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX or +8801XXXXXXXXX).');
         }
         if (mb_strlen($note) > 200) {
             throw BookingException::invalid('The note can be up to 200 characters.');

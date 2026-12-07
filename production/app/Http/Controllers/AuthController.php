@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Audit;
+use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,9 @@ class AuthController extends Controller
     {
         $data = $request->validate(['login' => ['required', 'string', 'max:100'], 'password' => ['required', 'string', 'max:200']]);
 
+        if (! str_contains($data['login'], '@')) {
+            $data['login'] = Phone::normalize($data['login']) ?? $data['login'];     // a mobile login works typed as +8801... too
+        }
         if (! Auth::attempt(['login' => $data['login'], 'password' => $data['password'], 'is_active' => true])) {
             $audit->record('auth.login_failed', null, null, ['login' => mb_substr($data['login'], 0, 100)]);
 

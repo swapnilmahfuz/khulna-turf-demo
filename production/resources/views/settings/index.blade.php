@@ -46,6 +46,7 @@
 <form class="card" method="post" action="{{ route('settings.register') }}" id="register-email">
   @csrf
   <h2>Daily Excel register by email</h2>
+  @include('settings._result', ['id' => 'register-email', 'keys' => ['register_email']])
   <p class="muted">Every night after 12:10 am the system emails you one clean Excel file with all your bookings, payments, refunds, reserved slots, shop sales, expenses and cash. If the website or its data is ever lost, the newest email is your record.</p>
   <label class="check"><input type="checkbox" name="register_enabled" value="1" @checked(old('register_enabled', $register['enabled']))> Send it every night</label>
   <label for="register_email">Send it to this email address</label>
@@ -59,6 +60,7 @@
 <form class="card" method="post" action="{{ route('settings.sms') }}" id="sms-provider" autocomplete="off">
   @csrf
   <h2>SMS to customers</h2>
+  @include('settings._result', ['id' => 'sms-provider', 'keys' => ['sms_driver', 'sms_sender_id', 'sms_api_key']])
   <p class="muted">Booking SMS (at most two per booking) are sent through <b>MRAM Technologies</b>. Copy the API key from the MRAM panel (Developers) and your approved Sender ID. The key is kept safely (scrambled) and never shown again. In the MRAM panel also add this website's server IP to the allowed IPs if MRAM asks for it.</p>
   <label for="sms_driver">SMS</label>
   <select id="sms_driver" name="sms_driver"><option value="log" @selected(old('sms_driver', $sms['driver']) !== 'mram')>OFF (nothing is sent, only written to the log)</option><option value="mram" @selected(old('sms_driver', $sms['driver']) === 'mram')>ON (send through MRAM)</option></select>
@@ -66,8 +68,9 @@
   <label for="sms_api_key">MRAM API key</label><input id="sms_api_key" name="sms_api_key" type="password" maxlength="200" autocomplete="new-password" placeholder="{{ $sms['has_key'] ? 'Saved. Leave empty to keep it.' : 'Paste the API key' }}">
   <button class="btn">Save SMS settings</button>
 </form>
-<form class="card" method="post" action="{{ route('settings.sms.test') }}">@csrf
+<form class="card" method="post" action="{{ route('settings.sms.test') }}" id="sms-test">@csrf
   <h2>Send a test SMS</h2>
+  @include('settings._result', ['id' => 'sms-test', 'keys' => ['sms_test', 'test_mobile']])
   <p class="muted">Sends one short test message to your own phone straight away, and shows what MRAM answered.</p>
   <label for="test_mobile">Your mobile number</label><input id="test_mobile" name="test_mobile" inputmode="numeric" maxlength="11" placeholder="01711111111" value="{{ old('test_mobile') }}" required>
   <button class="btn grey">Send test SMS</button>
@@ -75,6 +78,7 @@
 <form class="card" method="post" action="{{ route('settings.mail') }}" id="mail-server" autocomplete="off">
   @csrf
   <h2>Mail server <span class="muted small">(the mailbox the emails are sent from)</span></h2>
+  @include('settings._result', ['id' => 'mail-server', 'keys' => ['mail_host', 'mail_port', 'mail_username', 'mail_password']])
   <p class="muted">Create a mailbox in Hostnin (for example <b>noreply@khulnaturf.com</b>), then copy its outgoing (SMTP) details here. The password is kept safely (scrambled) and never shown again.</p>
   <div class="row2">
     <div><label for="mail_host">Outgoing mail server</label><input id="mail_host" name="mail_host" maxlength="120" placeholder="mail.khulnaturf.com" value="{{ old('mail_host', $mail['host']) }}" required></div>
@@ -84,8 +88,9 @@
   <label for="mail_password">Mailbox password</label><input id="mail_password" name="mail_password" type="password" maxlength="200" autocomplete="new-password" placeholder="{{ $mail['has_password'] ? 'Saved. Leave empty to keep it.' : 'Type the password' }}">
   <button class="btn">Save mail server</button>
 </form>
-<form class="card" method="post" action="{{ route('settings.register.send') }}">@csrf
+<form class="card" method="post" action="{{ route('settings.register.send') }}" id="register-send">@csrf
   <h2>Send the register now</h2>
+  @include('settings._result', ['id' => 'register-send', 'keys' => ['register']])
   <p class="muted">Use this to test it, or to get a fresh copy right away.</p>
   <button class="btn grey" @disabled(! $register['to'])>Email me the register now</button>
 </form>

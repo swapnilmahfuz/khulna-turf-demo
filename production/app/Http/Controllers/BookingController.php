@@ -86,7 +86,7 @@ class BookingController extends Controller
     public function store(Request $request, BookingService $bookings): RedirectResponse
     {
         $data = $request->validate([
-            'hold_id' => ['required', 'integer'], 'request_key' => ['required', 'string', 'max:36'], 'mobile' => ['required', 'string', 'max:11'],
+            'hold_id' => ['required', 'integer'], 'request_key' => ['required', 'string', 'max:36'], 'mobile' => ['required', 'string', 'max:25'],
             'name' => ['required', 'string', 'max:100'], 'discount_type' => ['nullable', 'in:none,fixed,percent'], 'discount_value' => ['nullable', 'string', 'max:9'],
             'payment_amount' => ['required', 'string', 'max:9'], 'method' => ['required', 'string', 'max:20'], 'reference' => ['nullable', 'string', 'max:100'],
         ]);
