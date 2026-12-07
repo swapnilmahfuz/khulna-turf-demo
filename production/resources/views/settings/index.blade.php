@@ -56,6 +56,22 @@
   @if ($register['error'])<p class="err">Last problem: {{ $register['error'] }}</p>@endif
   <button class="btn">Save</button>
 </form>
+<form class="card" method="post" action="{{ route('settings.sms') }}" id="sms-provider" autocomplete="off">
+  @csrf
+  <h2>SMS to customers</h2>
+  <p class="muted">Booking SMS (at most two per booking) are sent through <b>MRAM Technologies</b>. Copy the API key from the MRAM panel (Developers) and your approved Sender ID. The key is kept safely (scrambled) and never shown again. In the MRAM panel also add this website's server IP to the allowed IPs if MRAM asks for it.</p>
+  <label for="sms_driver">SMS</label>
+  <select id="sms_driver" name="sms_driver"><option value="log" @selected(old('sms_driver', $sms['driver']) !== 'mram')>OFF (nothing is sent, only written to the log)</option><option value="mram" @selected(old('sms_driver', $sms['driver']) === 'mram')>ON (send through MRAM)</option></select>
+  <label for="sms_sender_id">Approved Sender ID</label><input id="sms_sender_id" name="sms_sender_id" maxlength="40" value="{{ old('sms_sender_id', $sms['sender']) }}" placeholder="as shown in your MRAM panel">
+  <label for="sms_api_key">MRAM API key</label><input id="sms_api_key" name="sms_api_key" type="password" maxlength="200" autocomplete="new-password" placeholder="{{ $sms['has_key'] ? 'Saved. Leave empty to keep it.' : 'Paste the API key' }}">
+  <button class="btn">Save SMS settings</button>
+</form>
+<form class="card" method="post" action="{{ route('settings.sms.test') }}">@csrf
+  <h2>Send a test SMS</h2>
+  <p class="muted">Sends one short test message to your own phone straight away, and shows what MRAM answered.</p>
+  <label for="test_mobile">Your mobile number</label><input id="test_mobile" name="test_mobile" inputmode="numeric" maxlength="11" placeholder="01711111111" value="{{ old('test_mobile') }}" required>
+  <button class="btn grey">Send test SMS</button>
+</form>
 <form class="card" method="post" action="{{ route('settings.mail') }}" id="mail-server" autocomplete="off">
   @csrf
   <h2>Mail server <span class="muted small">(the mailbox the emails are sent from)</span></h2>

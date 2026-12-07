@@ -6,6 +6,8 @@ use App\Services\Feed\FeedService;
 use App\Services\Online\BkashGateway;
 use App\Services\Reports\RegisterEmail;
 use App\Services\Settings;
+use App\Services\Sms\MramSmsGateway;
+use App\Services\Sms\SmsSettings;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -74,7 +76,20 @@ class Preflight
             $add('SMS queue', $stuck > 0 ? 'warn' : 'ok', $stuck > 0 ? "{$stuck} message(s) waiting for more than 30 minutes." : 'Nothing stuck.');
         } catch (\Throwable) {
         }
-        $add('SMS sending', config('sms.driver') === 'log' ? 'warn' : 'ok', config('sms.driver') === 'log' ? 'Driver is "log": messages are written to the log, not sent (provider not set up yet).' : 'Driver '.config('sms.driver').'.');
+        $mram = SmsSettings::mram();
+        if ($mram !== null) {
+            $detail = 'Sending through MRAM.';
+            $level = 'ok';
+            try {
+                $detail .= ' Credit left: '.(new MramSmsGateway($mram['key'], $mram['sender']))->balance().'.';
+            } catch (\Throwable $e) {
+                $level = 'warn';
+                $detail .= ' Could not read the credit: '.mb_substr($e->getMessage(), 0, 120);
+            }
+            $add('SMS sending', $level, $detail);
+        } else {
+            $add('SMS sending', 'warn', 'SMS is OFF: messages are written to the log, not sent. Turn it on in Settings (SMS to customers).');
+        }
 
         try {
             $reg = app(RegisterEmail::class);

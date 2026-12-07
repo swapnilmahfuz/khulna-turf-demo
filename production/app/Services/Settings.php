@@ -22,6 +22,9 @@ class Settings
         'offer_text' => '',                   // R44: up to 20 characters, plain text
         'turf_address' => '',                 // R47: shown at the bottom of every public page
         'map_link' => '',                     // R47: the Google Maps link the "Open in Google Maps" button goes to
+        'sms_driver' => 'log',                // R58: 'log' (nothing is sent) or 'mram' (MRAM Technologies)
+        'sms_sender_id' => '',                // R58: the approved Sender ID
+        'sms_api_key' => '',                  // R58: stored encrypted, never shown again
         'mail_host' => '',                    // R57: the outgoing mail server, typed in Settings (no .env editing)
         'mail_port' => 465,
         'mail_username' => '',
