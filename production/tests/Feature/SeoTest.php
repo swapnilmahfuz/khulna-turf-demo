@@ -113,6 +113,8 @@ class SeoTest extends TestCase
         $this->assertStringContainsString('Football turf', $h);
         $this->assertStringContainsString('7-a-side football turf in Khulna, Bangladesh', $h);
         $this->assertStringContainsString('Boyra Main Road, Khulna, Khulna, Bangladesh', $h);
+        $this->assertStringContainsString('href="https://maps.app.goo.gl/abc123"', $h, 'the map button');
+        $this->assertStringNotContainsString('The address and the map are at the bottom', $h, 'the address is in the text itself');
         $this->assertStringContainsString('খুলনায় ফুটবল টার্ফ', $h);
         $this->assertStringContainsString('<h1', $h);
         $this->assertSame(1, substr_count($h, '<h1'), 'one main heading');
