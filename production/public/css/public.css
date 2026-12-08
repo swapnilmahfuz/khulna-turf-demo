@@ -343,10 +343,10 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 @media (max-width:700px){.pub-pickrow{max-width:none}.ps .d{font-size:11px}}
 
 /* ---- offer banners (R54): every picture gets the site's frame, blurred backdrop, colour wash and pitch stripes, so any colours sit well in the design ---- */
-.pub-offers{position:relative;margin:22px 0 4px}
+.pub-offers{position:relative;margin:22px auto 4px;max-width:1040px}   /* a 16:9 picture fills it exactly, so there are no blurred bars on a wide screen */
 .po-track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline-offset:3px;padding:4px 2px 10px}
 .po-track::-webkit-scrollbar{display:none}
-.po-slide{position:relative;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:16/9;max-height:440px;border-radius:24px;overflow:hidden;display:block;isolation:isolate;color:#fff;text-decoration:none;background:#0a1a12;
+.po-slide{position:relative;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:16/9;border-radius:24px;overflow:hidden;display:block;isolation:isolate;color:#fff;text-decoration:none;background:#0a1a12;
   border:3px solid transparent;background-clip:padding-box;
   box-shadow:0 0 0 1px rgba(200,255,46,.55),0 18px 44px -16px rgba(0,0,0,.8),0 0 40px -6px rgba(200,255,46,.32)}
 .po-slide::before{content:"";position:absolute;inset:-3px;border-radius:inherit;z-index:3;pointer-events:none;padding:3px;background:linear-gradient(135deg,#C8FF2E,#3BE07F 45%,#0F6B3A 75%,#C8FF2E);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}

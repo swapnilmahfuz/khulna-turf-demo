@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Online\BkashGateway;
+use App\Services\Online\EpsGateway;
 use App\Services\Online\FakeGateway;
 use App\Services\Online\PaymentGateway;
+use App\Services\Online\PaymentSettings;
 use App\Services\Online\SslCommerzGateway;
 use App\Services\PermissionService;
 use App\Services\Settings;
@@ -29,8 +31,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(BusinessClock::class);
         $this->app->singleton(PermissionService::class);
         $this->app->bind(StreamProvider::class, YouTubeProvider::class);
-        $this->app->bind(PaymentGateway::class, fn () => match (config('payment.driver')) {
+        $this->app->bind(PaymentGateway::class, fn () => match (PaymentSettings::driver()) {
             'bkash' => new BkashGateway,
+            'eps' => new EpsGateway,
             'sslcommerz' => new SslCommerzGateway,
             default => new FakeGateway,   // 'none' never reaches it: availability() closes online booking first
         });

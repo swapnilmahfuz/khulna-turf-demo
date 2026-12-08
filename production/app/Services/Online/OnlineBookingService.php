@@ -57,7 +57,7 @@ class OnlineBookingService
         if (! $this->settings->get('online_booking_enabled')) {
             return ['open' => false, 'reason' => 'Online booking is closed right now. Please call the turf.'];
         }
-        if (config('payment.driver') === 'none' || ! $this->gateway->configured()) {
+        if (PaymentSettings::driver() === 'none' || ! $this->gateway->configured()) {
             return ['open' => false, 'reason' => 'Online payment is not ready yet. Please call the turf.'];
         }
 
