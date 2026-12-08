@@ -34,7 +34,7 @@ Index (turf_id, day_type, slot_no, effective_from).
 | Column | Notes |
 |---|---|
 | `turf_id`, `customer_id` | FK |
-| `code` | `KT-000123`, UNIQUE |
+| `code` | `KT-2612086` = 8 Dec 2026, slot 6 (R62); `KT-2612086-1` for a re-booking after a void; old bookings keep `KT-000123`; UNIQUE |
 | `verify_token` | CHAR(32) random, UNIQUE |
 | `request_key` | CHAR(36) UNIQUE (idempotency) |
 | `slot_date`, `slot_no` | Index (turf_id, slot_date, slot_no) — not unique (voided bookings stay) |
