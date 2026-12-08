@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\BookingException;
 use App\Services\Audit;
+use App\Services\Online\EpsGateway;
+use App\Services\Online\PaymentSettings;
 use App\Services\PriceService;
 use App\Services\Reports\RegisterEmail;
 use App\Services\Settings;
@@ -37,6 +39,7 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
+            'pay' => ['driver' => (string) $settings->get('payment_driver'), 'effective' => PaymentSettings::driver(), 'sandbox' => (bool) $settings->get('eps_sandbox'), 'merchant' => (string) $settings->get('eps_merchant_id'), 'store' => (string) $settings->get('eps_store_id'), 'user' => (string) $settings->get('eps_username'), 'has_password' => (string) $settings->get('eps_password') !== '', 'has_hash' => (string) $settings->get('eps_hash_key') !== ''],
             'sms' => ['driver' => (string) $settings->get('sms_driver'), 'sender' => (string) $settings->get('sms_sender_id'), 'has_key' => (string) $settings->get('sms_api_key') !== ''],
             'mail' => ['host' => (string) $settings->get('mail_host'), 'port' => (int) $settings->get('mail_port'), 'user' => (string) $settings->get('mail_username'), 'has_password' => (string) $settings->get('mail_password') !== ''],
             'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(RegisterEmail::class)->recipient(), 'ready' => app(RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
@@ -99,6 +102,46 @@ class SettingsController extends Controller
         $settings->set('register_last_error', '', $request->user());
 
         return $this->done('mail-server', 'Mail server saved. Now press "Email me the register now" to test it.');
+    }
+
+    /** Online payment (R60): which gateway, and the EPS details. Blank secret boxes keep what is saved. */
+    public function updatePayment(Request $request, Settings $settings): RedirectResponse
+    {
+        $d = $request->validate([
+            'payment_driver' => ['nullable', 'in:,none,bkash,sslcommerz,eps'], 'eps_sandbox' => ['nullable', 'boolean'], 'eps_merchant_id' => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9\-_.]*$/'],
+            'eps_store_id' => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9\-_.]*$/'], 'eps_username' => ['nullable', 'string', 'max:120'], 'eps_password' => ['nullable', 'string', 'max:200'], 'eps_hash_key' => ['nullable', 'string', 'max:300'],
+        ], ['eps_merchant_id.regex' => 'The Merchant ID has letters, numbers, dots, dashes only.', 'eps_store_id.regex' => 'The Store ID has letters, numbers, dots, dashes only.']);
+        $driver = (string) ($d['payment_driver'] ?? '');
+        $settings->set('eps_sandbox', $request->boolean('eps_sandbox'), $request->user());
+        foreach (['eps_merchant_id', 'eps_store_id', 'eps_username'] as $k) {
+            $settings->set($k, trim((string) ($d[$k] ?? '')), $request->user());
+        }
+        foreach (['eps_password', 'eps_hash_key'] as $k) {
+            if (trim((string) ($d[$k] ?? '')) !== '') {
+                $settings->set($k, Crypt::encryptString(trim($d[$k])), $request->user());
+            }
+        }
+        if ($driver === 'eps' && PaymentSettings::eps() === null) {
+            return $this->fail('payment-gateway', ['payment_driver' => 'To use EPS, fill in the Merchant ID, Store ID, user name, password and hash key.']);
+        }
+        $settings->set('payment_driver', $driver, $request->user());
+
+        return $this->done('payment-gateway', $driver === 'eps' ? 'EPS is chosen. Press "Test EPS connection" to check the details.' : 'Online payment setting saved.');
+    }
+
+    /** Asks EPS for a token only (no payment is started): proves the user name, password and hash key are right. */
+    public function testEps(Request $request): RedirectResponse
+    {
+        if (PaymentSettings::eps() === null) {
+            return $this->fail('payment-gateway', ['eps_test' => 'Fill in and save the EPS details first.'], false);
+        }
+        try {
+            (new EpsGateway)->token(true);
+        } catch (\Throwable $e) {
+            return $this->fail('payment-gateway', ['eps_test' => 'EPS did not accept it. '.$e->getMessage()], false);
+        }
+
+        return $this->done('payment-gateway', 'EPS answered and gave a token: the details are right.');
     }
 
     /** The SMS provider (R58): MRAM, the approved Sender ID and the API key. A blank key keeps the saved one. */
