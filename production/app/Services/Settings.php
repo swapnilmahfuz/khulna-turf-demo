@@ -29,6 +29,7 @@ class Settings
         'eps_username' => '',
         'eps_password' => '',                 // R60: stored encrypted
         'eps_hash_key' => '',                 // R60: stored encrypted
+        'sms_send_watch' => true,             // R61: the fully-paid SMS includes the live-watch link, ID and password
         'sms_driver' => 'log',                // R58: 'log' (nothing is sent) or 'mram' (MRAM Technologies)
         'sms_sender_id' => '',                // R58: the approved Sender ID
         'sms_api_key' => '',                  // R58: stored encrypted, never shown again

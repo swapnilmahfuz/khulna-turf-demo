@@ -84,6 +84,8 @@
   <select id="sms_driver" name="sms_driver"><option value="log" @selected(old('sms_driver', $sms['driver']) !== 'mram')>OFF (nothing is sent, only written to the log)</option><option value="mram" @selected(old('sms_driver', $sms['driver']) === 'mram')>ON (send through MRAM)</option></select>
   <label for="sms_sender_id">Approved Sender ID</label><input id="sms_sender_id" name="sms_sender_id" maxlength="40" value="{{ old('sms_sender_id', $sms['sender']) }}" placeholder="as shown in your MRAM panel">
   <label for="sms_api_key">MRAM API key</label><input id="sms_api_key" name="sms_api_key" type="password" maxlength="200" autocomplete="new-password" placeholder="{{ $sms['has_key'] ? 'Saved. Leave empty to keep it.' : 'Paste the API key' }}">
+  <label class="check"><input type="checkbox" name="sms_send_watch" value="1" @checked(old('sms_send_watch', $sms['watch']))> Put the live-watch link, ID and password in the SMS when a booking is fully paid</label>
+  <p class="muted small">Ticked: the customer gets the link, ID and password by SMS. Unticked: the SMS only says the booking is fully paid (the ID and password are still on the receipt and in the booking). This is one setting for all bookings.</p>
   <button class="btn">Save SMS settings</button>
 </form>
 <form class="card" method="post" action="{{ route('settings.sms.test') }}" id="sms-test">@csrf

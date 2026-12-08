@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Booking\BookingService;
 use App\Services\Settings;
 use App\Services\Sms\MramSmsGateway;
 use App\Services\Sms\SmsGateway;
@@ -179,5 +180,37 @@ class MramSmsTest extends TestCase
         $this->assertStringContainsString('Test SMS sent to 01711111111', $card, 'the message is inside the test card');
         $this->reply(['response_code' => 1007]);
         $this->actingAs($o)->post('/settings/sms/test', ['test_mobile' => '01711111111'])->assertRedirect(route('settings').'#sms-test')->assertSessionHasErrors('sms_test');
+    }
+
+    public function test_the_owner_decides_in_settings_whether_the_fully_paid_sms_carries_the_watch_login(): void
+    {
+        $o = $this->owner();
+        $staff = $this->staff();
+        // ticked (the default): the link, ID and password are in the SMS
+        $b = $this->bookSlot($staff, '2026-12-05', 14, 2600);   // paid in full at once -> the "confirmed" SMS carries the login
+        $on = DB::table('sms_outbox')->where('booking_id', $b->id)->where('event_key', 'like', 'booking.confirmed%')->value('body');
+        $this->assertStringContainsString('Pass ', $on);
+        $this->assertStringContainsString('/watch', $on);
+        // unticked: one setting for every booking
+        $this->actingAs($o)->post('/settings/sms', ['sms_driver' => 'log', 'sms_sender_id' => '']);   // no tick sent = off
+        $this->assertFalse((bool) app(Settings::class)->get('sms_send_watch'));
+        $b2 = $this->bookSlot($staff, '2026-12-05', 13, 2600);
+        $off = DB::table('sms_outbox')->where('booking_id', $b2->id)->where('event_key', 'like', 'booking.confirmed%')->value('body');
+        $this->assertStringContainsString('fully paid', $off);
+        $this->assertStringNotContainsString('Pass ', $off);
+        $this->assertStringNotContainsString('/watch', $off);
+        // a part payment then the rest: the "fully paid" SMS is still sent, without the login
+        $b3 = $this->bookSlot($staff, '2026-12-05', 12, 500);
+        app(BookingService::class)->collectPayment($staff, $b3->code, ['request_key' => $this->uuid(), 'amount' => (string) ($b3->total - 500), 'method' => 'cash']);
+        $fp = DB::table('sms_outbox')->where('booking_id', $b3->id)->where('event_key', 'like', 'booking.fully_paid%')->value('body');
+        $this->assertStringContainsString('fully paid', (string) $fp);
+        $this->assertStringNotContainsString('Pass ', (string) $fp);
+        $this->assertSame(2, DB::table('sms_outbox')->where('booking_id', $b3->id)->count(), 'still at most two SMS per booking');
+        // tick it again
+        $this->actingAs($o)->post('/settings/sms', ['sms_driver' => 'log', 'sms_sender_id' => '', 'sms_send_watch' => '1']);
+        $this->assertTrue((bool) app(Settings::class)->get('sms_send_watch'));
+        $page = $this->actingAs($o)->get('/settings')->assertOk()->assertSee('live-watch link, ID and password')->getContent();
+        $this->assertMatchesRegularExpression('/name="sms_send_watch"[^>]*checked/', $page);
+        $this->actingAs($this->staff())->post('/settings/sms', ['sms_driver' => 'log'])->assertForbidden();
     }
 }

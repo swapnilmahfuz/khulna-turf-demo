@@ -40,7 +40,7 @@ class SettingsController extends Controller
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
             'pay' => ['driver' => (string) $settings->get('payment_driver'), 'effective' => PaymentSettings::driver(), 'sandbox' => (bool) $settings->get('eps_sandbox'), 'merchant' => (string) $settings->get('eps_merchant_id'), 'store' => (string) $settings->get('eps_store_id'), 'user' => (string) $settings->get('eps_username'), 'has_password' => (string) $settings->get('eps_password') !== '', 'has_hash' => (string) $settings->get('eps_hash_key') !== ''],
-            'sms' => ['driver' => (string) $settings->get('sms_driver'), 'sender' => (string) $settings->get('sms_sender_id'), 'has_key' => (string) $settings->get('sms_api_key') !== ''],
+            'sms' => ['watch' => (bool) $settings->get('sms_send_watch'), 'driver' => (string) $settings->get('sms_driver'), 'sender' => (string) $settings->get('sms_sender_id'), 'has_key' => (string) $settings->get('sms_api_key') !== ''],
             'mail' => ['host' => (string) $settings->get('mail_host'), 'port' => (int) $settings->get('mail_port'), 'user' => (string) $settings->get('mail_username'), 'has_password' => (string) $settings->get('mail_password') !== ''],
             'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(RegisterEmail::class)->recipient(), 'ready' => app(RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
             'staffDays' => $settings->get('staff_advance_days'), 'publicDays' => $settings->get('public_slots_days'),
@@ -155,6 +155,7 @@ class SettingsController extends Controller
         if ($d['sms_driver'] === 'mram' && ($sender === '' || ($newKey === '' && ! $keySaved))) {
             return $this->fail('sms-provider', ['sms_driver' => 'To send real SMS, fill in the Sender ID and the API key.']);
         }
+        $settings->set('sms_send_watch', $request->boolean('sms_send_watch'), $request->user());
         $settings->set('sms_driver', $d['sms_driver'], $request->user());
         $settings->set('sms_sender_id', $sender, $request->user());
         if ($newKey !== '') {
