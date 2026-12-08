@@ -64,7 +64,7 @@ class PublicController extends Controller
     {
         $from = Seo::lowest();
 
-        return view('public.about', ['faq' => Seo::faq(), 'from' => $from, 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
+        return view('public.about', ['faq' => Seo::faq(), 'from' => $from, 'place' => $settings->publicInfo(), 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
     }
 
     public function news(NewsService $news, Settings $settings): View
