@@ -77,6 +77,24 @@
   @if ($register['error'])<p class="err">Last problem: {{ $register['error'] }}</p>@endif
   <button class="btn">Save</button>
 </form>
+<form class="card" method="post" action="{{ route('settings.payment') }}" id="payment-gateway" autocomplete="off">
+  @csrf
+  <h2>Online payment <span class="muted small">(who takes the customer's money online)</span></h2>
+  @include('settings._result', ['id' => 'payment-gateway', 'keys' => ['payment_driver', 'eps_merchant_id', 'eps_store_id', 'eps_username', 'eps_password', 'eps_hash_key', 'eps_test']])
+  <p class="muted">Choose the gateway. <b>EPS</b> is an alternative to bKash: the details come from your EPS merchant account (sandbox first, then live). Passwords are kept safely (scrambled) and never shown again. Online booking also needs "Customers can book and pay on the public site" ticked above.</p>
+  <label for="payment_driver">Online payment</label>
+  <select id="payment_driver" name="payment_driver"><option value="" @selected(old('payment_driver', $pay['driver']) === '')>As set on the server (now: {{ $pay['effective'] }})</option>@foreach (\App\Services\Online\PaymentSettings::CHOICES as $k => $v)<option value="{{ $k }}" @selected(old('payment_driver', $pay['driver']) === $k)>{{ $v }}</option>@endforeach</select>
+  <label class="check"><input type="checkbox" name="eps_sandbox" value="1" @checked(old('eps_sandbox', $pay['sandbox']))> EPS test mode (sandbox, no real money). Untick for the live account.</label>
+  <div class="row2">
+    <div><label for="eps_merchant_id">EPS Merchant ID</label><input id="eps_merchant_id" name="eps_merchant_id" maxlength="80" value="{{ old('eps_merchant_id', $pay['merchant']) }}"></div>
+    <div><label for="eps_store_id">EPS Store ID</label><input id="eps_store_id" name="eps_store_id" maxlength="80" value="{{ old('eps_store_id', $pay['store']) }}"></div>
+  </div>
+  <label for="eps_username">EPS user name</label><input id="eps_username" name="eps_username" maxlength="120" value="{{ old('eps_username', $pay['user']) }}">
+  <label for="eps_password">EPS password</label><input id="eps_password" name="eps_password" type="password" maxlength="200" autocomplete="new-password" placeholder="{{ $pay['has_password'] ? 'Saved. Leave empty to keep it.' : 'Type the password' }}">
+  <label for="eps_hash_key">EPS hash key</label><input id="eps_hash_key" name="eps_hash_key" type="password" maxlength="300" autocomplete="new-password" placeholder="{{ $pay['has_hash'] ? 'Saved. Leave empty to keep it.' : 'Paste the hash key' }}">
+  <button class="btn">Save online payment</button>
+  <button class="btn grey" formaction="{{ route('settings.payment.eps') }}" formnovalidate>Test EPS connection</button>
+</form>
 <form class="card" method="post" action="{{ route('settings.sms') }}" id="sms-provider" autocomplete="off">
   @csrf
   <h2>SMS to customers</h2>
@@ -86,6 +104,8 @@
   <select id="sms_driver" name="sms_driver"><option value="log" @selected(old('sms_driver', $sms['driver']) !== 'mram')>OFF (nothing is sent, only written to the log)</option><option value="mram" @selected(old('sms_driver', $sms['driver']) === 'mram')>ON (send through MRAM)</option></select>
   <label for="sms_sender_id">Approved Sender ID</label><input id="sms_sender_id" name="sms_sender_id" maxlength="40" value="{{ old('sms_sender_id', $sms['sender']) }}" placeholder="as shown in your MRAM panel">
   <label for="sms_api_key">MRAM API key</label><input id="sms_api_key" name="sms_api_key" type="password" maxlength="200" autocomplete="new-password" placeholder="{{ $sms['has_key'] ? 'Saved. Leave empty to keep it.' : 'Paste the API key' }}">
+  <label class="check"><input type="checkbox" name="sms_send_watch" value="1" @checked(old('sms_send_watch', $sms['watch']))> Put the live-watch link, ID and password in the SMS when a booking is fully paid</label>
+  <p class="muted small">Ticked: the customer gets the link, ID and password by SMS. Unticked: the SMS only says the booking is fully paid (the ID and password are still on the receipt and in the booking). This is one setting for all bookings.</p>
   <button class="btn">Save SMS settings</button>
 </form>
 <form class="card" method="post" action="{{ route('settings.sms.test') }}" id="sms-test">@csrf

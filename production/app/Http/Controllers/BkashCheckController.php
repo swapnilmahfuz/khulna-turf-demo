@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Online\BkashGateway;
+use App\Services\Online\PaymentSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,7 +14,7 @@ class BkashCheckController extends Controller
 {
     public function index(): View
     {
-        return view('admin.bkash', ['driver' => config('payment.driver'), 'sandbox' => (bool) config('payment.bkash.sandbox'), 'configured' => (new BkashGateway)->configured(), 'result' => session('bkash_result')]);
+        return view('admin.bkash', ['driver' => PaymentSettings::driver(), 'sandbox' => (bool) config('payment.bkash.sandbox'), 'configured' => (new BkashGateway)->configured(), 'result' => session('bkash_result')]);
     }
 
     public function run(Request $request, string $action, BkashGateway $g): RedirectResponse
