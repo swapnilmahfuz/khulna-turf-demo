@@ -23,6 +23,7 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ScoreboardController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SlotApiController;
 use App\Http\Controllers\SmsController;
@@ -33,9 +34,12 @@ use App\Http\Controllers\YouTubeController;
 use Illuminate\Support\Facades\Route;
 
 // PUBLIC site (R24): no login. Never any customer data.
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::middleware('throttle:public')->group(function () {
     Route::get('/', [PublicController::class, 'slots'])->name('public.slots');
-    Route::get('/slots', [PublicController::class, 'slots']);
+    Route::get('/slots', [PublicController::class, 'slots'])->name('public.slots.alias');
+    Route::get('/turf-in-khulna', [PublicController::class, 'about'])->name('public.about');
     Route::get('/feed', [PublicController::class, 'news'])->name('public.news');
     Route::get('/store', [PublicController::class, 'store'])->name('public.store');
     Route::redirect('/news', '/feed', 301);   // the old address
@@ -99,6 +103,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/general', [SettingsController::class, 'updateGeneral'])->name('settings.general');
         Route::post('/settings/offer', [SettingsController::class, 'updateOffer'])->name('settings.offer');
         Route::post('/settings/public', [SettingsController::class, 'updatePublic'])->name('settings.public');
+        Route::post('/settings/seo', [SettingsController::class, 'updateSeo'])->name('settings.seo');
         Route::post('/settings/register', [SettingsController::class, 'updateRegister'])->name('settings.register');
         Route::post('/settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail');
         Route::post('/settings/payment', [SettingsController::class, 'updatePayment'])->name('settings.payment');

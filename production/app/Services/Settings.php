@@ -22,6 +22,14 @@ class Settings
         'offer_text' => '',                   // R44: up to 20 characters, plain text
         'turf_address' => '',                 // R47: shown at the bottom of every public page
         'map_link' => '',                     // R47: the Google Maps link the "Open in Google Maps" button goes to
+        'seo_google_token' => '',             // R63: Google Search Console "HTML tag" verification code
+        'seo_bing_token' => '',
+        'seo_facebook' => '',
+        'seo_instagram' => '',
+        'seo_youtube' => '',
+        'seo_tiktok' => '',
+        'seo_lat' => '',
+        'seo_lng' => '',
         'payment_driver' => '',               // R60: '' = the server file decides; none | bkash | sslcommerz | eps
         'eps_sandbox' => true,
         'eps_merchant_id' => '',

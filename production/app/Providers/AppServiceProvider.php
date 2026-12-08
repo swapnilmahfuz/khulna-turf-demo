@@ -17,6 +17,7 @@ use App\Services\Streaming\StreamProvider;
 use App\Services\Streaming\YouTubeProvider;
 use App\Support\BusinessClock;
 use App\Support\Capabilities;
+use App\Support\Seo;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -59,6 +60,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('device', fn (Request $request) => Limit::perMinute(60)->by(sha1((string) $request->bearerToken()).'|'.$request->ip()));
 
         RateLimiter::for('pay', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
+        // titles, description, canonical address, share tags and structured data of the public pages (R63)
+        View::composer('public.layout', function ($view) {
+            try {
+                $name = (string) request()->route()?->getName();
+                $view->with('seo', Seo::page($name));
+            } catch (\Throwable) {
+            }
+        });
 
         // the address and the map button at the bottom of every public page (R47)
         View::composer('public.layout', function ($view) {
