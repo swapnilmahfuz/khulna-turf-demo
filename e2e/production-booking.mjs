@@ -60,7 +60,7 @@ try{
   assert.equal(await p.locator('#rc-qr').evaluate(i=>i.complete&&i.naturalWidth>0),true,'the QR image loads (CSP allows it)');
   await p.screenshot({path:shot('prod-3-receipt.png')});
   const code=(await p.locator('.rc-code').innerText()).trim();
-  assert.match(code,/^KT-\d{6}$/);
+  assert.match(code,/^KT-\d{7,8}(-\d+)?$/);
   // The receipt can be saved as a JPG (drawn in the browser) and shared as one
   const [rdl]=await Promise.all([p.waitForEvent('download'),p.click('#download')]);
   assert.equal(rdl.suggestedFilename(),code+'-receipt.jpg');
@@ -243,7 +243,7 @@ try{
   assert.equal(await pub.evaluate(()=>getComputedStyle(document.querySelector('#scF.run .fpos')||document.createElement('i')).animationName),'fbPos','the football story plays');
   await pub.screenshot({path:shot('prod-10-public.png'),fullPage:true});
   const pubText=await pub.evaluate(()=>document.body.innerText);
-  assert.ok(!/Rahim|01711111111|KT-\d{6}/.test(pubText),'the public page shows no customer data');
+  assert.ok(!/Rahim|01711111111|KT-\d{7,8}/.test(pubText),'the public page shows no customer data');
   await pub.goto(BASE+'/?date='+mdate);
   assert.equal(await pub.locator('.ps.unavailable').count(),16,'a maintenance day shows 16 Unavailable slots');
   await pub.goto(BASE+'/feed');await pub.getByText('New floodlights').waitFor();

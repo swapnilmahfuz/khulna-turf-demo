@@ -72,7 +72,7 @@ Maximum **two** SMS per booking, both idempotent through the outbox:
 
 A voided booking never gets a new SMS. Staff reprint the receipt if the customer needs the login again (credentials unchanged).
 
-Example (≤ 160 chars): `Khulna Turf KT-000123 fully paid. Watch live 29 Nov 18:00-19:30 at kturf.bd/watch ID KT482913 Pass 551902`
+Example (≤ 160 chars): `Khulna Turf KT-2911014 fully paid. Watch live 29 Nov 18:00-19:30 at kturf.bd/watch ID KT482913 Pass 551902`
 
 ## 6. Public Live
 

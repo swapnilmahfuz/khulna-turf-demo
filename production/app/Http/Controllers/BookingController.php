@@ -35,7 +35,7 @@ class BookingController extends Controller
             if (strlen($digits) >= 3 && preg_match('/^[\d\s+\-()]+$/', $q)) {
                 $digits = preg_replace('/^(?:\+?88)?(?=01)/', '', $digits);   // +8801711... or 8801711... -> 01711...
                 $query->where('customer_mobile_snapshot', 'like', $like($digits));
-            } elseif (preg_match('/^kt-?\d+$/i', $q)) {
+            } elseif (preg_match('/^kt-?\d+(-\d+)?$/i', $q)) {
                 $query->where('code', 'like', $like(strtoupper(preg_replace('/^kt-?/i', 'KT-', $q))));
             } else {
                 $query->where('customer_name_snapshot', 'like', $like($q));

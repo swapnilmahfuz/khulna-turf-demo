@@ -198,7 +198,7 @@ class OnlineBookingTest extends TestCase
 
         $b = DB::table('bookings')->first();
         $system = User::where('is_system', true)->first();
-        $this->assertSame(['online', 'KT-'.str_pad((string) $b->id, 6, '0', STR_PAD_LEFT), 'Rahim Uddin', '01711111111', 2600, 500, 'confirmed', $system->id], [$b->source, $b->code, $b->customer_name_snapshot, $b->customer_mobile_snapshot, $b->total, $b->paid_total, $b->status, $b->created_by]);
+        $this->assertSame(['online', 'KT-26120514', 'Rahim Uddin', '01711111111', 2600, 500, 'confirmed', $system->id], [$b->source, $b->code, $b->customer_name_snapshot, $b->customer_mobile_snapshot, $b->total, $b->paid_total, $b->status, $b->created_by]);
         $p = DB::table('booking_payments')->first();
         $this->assertSame(['online', 'advance', 500, $system->id], [$p->method, $p->kind, $p->amount, $p->received_by]);
         $this->assertStringStartsWith('FAKEBANK', $p->reference);

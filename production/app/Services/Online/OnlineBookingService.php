@@ -15,6 +15,7 @@ use App\Services\Settings;
 use App\Services\Sms\SmsOutbox;
 use App\Services\Sms\SmsTexts;
 use App\Services\Watch\WatchCredentials;
+use App\Support\BookingCode;
 use App\Support\BusinessClock;
 use App\Support\Phone;
 use App\Support\Retry;
@@ -306,13 +307,12 @@ class OnlineBookingService
             $total = (int) $c->total;
             $customerId = $this->bookings->upsertCustomer((int) $c->turf_id, $c->customer_name, $c->customer_mobile);
             $id = DB::table('bookings')->insertGetId([
-                'turf_id' => $c->turf_id, 'customer_id' => $customerId, 'code' => 'TMP-'.Str::random(12), 'verify_token' => Str::random(32), 'request_key' => $c->request_key,
+                'turf_id' => $c->turf_id, 'customer_id' => $customerId, 'code' => BookingCode::next((int) $c->turf_id, $date, $slot), 'verify_token' => Str::random(32), 'request_key' => $c->request_key,
                 'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $this->clock->slotStart($date, $slot)->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
                 'customer_name_snapshot' => $c->customer_name, 'customer_mobile_snapshot' => $c->customer_mobile, 'day_type' => $this->clock->dayType($date), 'base_price' => $total,
                 'discount_type' => 'none', 'discount_value' => 0, 'discount_amount' => 0, 'total' => $total, 'paid_total' => (int) $c->amount, 'refunded_total' => 0,
                 'status' => 'confirmed', 'source' => 'online', 'created_by' => $system->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
-            DB::table('bookings')->where('id', $id)->update(['code' => 'KT-'.str_pad((string) $id, 6, '0', STR_PAD_LEFT)]);
             DB::table('booking_payments')->insert([
                 'booking_id' => $id, 'amount' => (int) $c->amount, 'method' => 'online', 'reference' => mb_substr($ref, 0, 100), 'kind' => 'advance', 'received_by' => $system->id,
                 'received_at' => $now->format('Y-m-d H:i:s'), 'request_key' => $c->request_key, 'created_at' => now(), 'updated_at' => now(),

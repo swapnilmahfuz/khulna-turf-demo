@@ -63,7 +63,7 @@ Calendar polls `GET /api/slots?date=` every 10 s; scoreboard TV every 2 s; publi
 - Backoff 1, 2, 5, 10, 15 min; 5 attempts then `failed`.
 - Provider adapter interface `SmsGateway::send(to, text): result`. Drivers: `log` (dev, now), real provider later (O17). Provider message id stored; a row with status `sent` is never re-sent.
 - Text (≤ 160 GSM chars, uses `Tk` not `৳` to avoid Unicode double cost):
-  `Khulna Turf: Booking KT-000123 confirmed. 29 Nov 2026, 18:00-19:30. Paid Tk 500. Due Tk 2,100. Thank you.`
+  `Khulna Turf: Booking KT-2911014 confirmed. 29 Nov 2026, 18:00-19:30. Paid Tk 500. Due Tk 2,100. Thank you.`
 
 ## 6. Security
 - Passwords: bcrypt (Laravel default). Owner-set void PIN (used by both Staff and Owner to void a booking): separate 6-digit hash, 5 wrong tries → 15 min lock, per-action verification (never cached in session).

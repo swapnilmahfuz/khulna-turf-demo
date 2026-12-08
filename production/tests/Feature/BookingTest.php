@@ -56,7 +56,7 @@ class BookingTest extends TestCase
     {
         $staff = $this->staff();
         $b = $this->bookSlot($staff, '2026-12-05', 14, 500);
-        $this->assertSame('KT-'.str_pad((string) $b->id, 6, '0', STR_PAD_LEFT), $b->code);
+        $this->assertSame('KT-26120514', $b->code, 'KT-<yy><mm><dd><slot>: 5 Dec 2026, slot 14');
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{32}$/', $b->verify_token);
         $this->assertSame(['confirmed', 2600, 500, 2100, 'weekend'], [$b->status, $b->total, $b->paid_total, $b->due, $b->day_type]);
         $this->assertSame('2026-12-05 19:30:00', $b->starts_at->format('Y-m-d H:i:s'));
