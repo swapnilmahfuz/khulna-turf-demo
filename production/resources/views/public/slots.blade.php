@@ -53,5 +53,11 @@
   @if (! count(array_filter($list, fn ($x) => $x['status'] === 'Available')))<p class="pub-sub" style="margin-top:18px">No free slots on this day. Try another date.</p>@endif
 </section>
 <section class="pub-cta"><div><h2 class="disp">Found your slot?</h2><p>Customers book by phone or at the turf. Tell us the date and the time you saw here.</p></div>@include('public._contact')</section>
+<section class="pub-seo" aria-labelledby="seo-h2">
+  <h2 id="seo-h2" class="pub-h2s">Football turf in Khulna, Bangladesh</h2>
+  <p>Khulna Turf is a floodlit <b>7-a-side football turf in Khulna</b>, open 24 hours a day. The day has 16 slots of 90 minutes, so you can play in the morning, in the afternoon or under the lights at night. Look at the free slots above, pick your time and book your match.</p>
+  <p lang="bn">খুলনা টার্ফ: খুলনায় ফ্লাডলাইট ৭-এ-সাইড ফুটবল টার্ফ, ২৪ ঘণ্টা খোলা। ওপরে ফাঁকা স্লট দেখে আপনার সময় বেছে নিন।</p>
+  <p><a href="{{ route('public.about') }}">Prices, location, opening hours and questions about the turf in Khulna →</a></p>
+</section>
 @endsection
 @push('scripts')<script src="{{ \App\Support\Assets::url('js/hero.js') }}" defer></script>@if (! empty($banners))<script src="{{ \App\Support\Assets::url('js/offers.js') }}" defer></script>@endif @endpush

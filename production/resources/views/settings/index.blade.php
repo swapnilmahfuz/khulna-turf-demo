@@ -31,6 +31,26 @@
   <button class="btn">Save</button>
 </form>
 
+<form class="card" method="post" action="{{ route('settings.seo') }}" id="seo-card" autocomplete="off">
+  @csrf
+  <h2>Google search <span class="muted small">(so people searching "turf in Khulna" find you)</span></h2>
+  @include('settings._result', ['id' => 'seo-card', 'keys' => ['seo_google_token', 'seo_bing_token', 'seo_facebook', 'seo_instagram', 'seo_youtube', 'seo_tiktok', 'seo_lat', 'seo_lng']])
+  <p class="muted">The website already tells Google its name, address, phone, opening hours and prices. These boxes add the rest. Fill what you have; leave the others empty.</p>
+  <label for="seo_google_token">Google Search Console code</label>
+  <input id="seo_google_token" name="seo_google_token" maxlength="120" value="{{ old('seo_google_token', $seo['google']) }}" placeholder="the long code from search.google.com/search-console">
+  <p class="muted small">In Search Console choose "HTML tag" and copy only the code inside <code>content="..."</code>.</p>
+  <label for="seo_bing_token">Bing Webmaster code (optional)</label>
+  <input id="seo_bing_token" name="seo_bing_token" maxlength="120" value="{{ old('seo_bing_token', $seo['bing']) }}">
+  <label for="seo_facebook">Facebook page</label><input id="seo_facebook" name="seo_facebook" type="url" maxlength="200" inputmode="url" placeholder="https://www.facebook.com/..." value="{{ old('seo_facebook', $seo['facebook']) }}">
+  <label for="seo_instagram">Instagram</label><input id="seo_instagram" name="seo_instagram" type="url" maxlength="200" inputmode="url" placeholder="https://www.instagram.com/..." value="{{ old('seo_instagram', $seo['instagram']) }}">
+  <label for="seo_youtube">YouTube channel</label><input id="seo_youtube" name="seo_youtube" type="url" maxlength="200" inputmode="url" placeholder="https://www.youtube.com/@..." value="{{ old('seo_youtube', $seo['youtube']) }}">
+  <label for="seo_tiktok">TikTok (optional)</label><input id="seo_tiktok" name="seo_tiktok" type="url" maxlength="200" inputmode="url" placeholder="https://www.tiktok.com/@..." value="{{ old('seo_tiktok', $seo['tiktok']) }}">
+  <div class="row2"><div><label for="seo_lat">Map point: latitude</label><input id="seo_lat" name="seo_lat" inputmode="decimal" placeholder="22.8" value="{{ old('seo_lat', $seo['lat']) }}"></div>
+  <div><label for="seo_lng">Map point: longitude</label><input id="seo_lng" name="seo_lng" inputmode="decimal" placeholder="89.5" value="{{ old('seo_lng', $seo['lng']) }}"></div></div>
+  <p class="muted small">In Google Maps, press and hold on the turf, then tap the two numbers that appear. This makes the "near me" search more accurate.</p>
+  <button class="btn">Save search settings</button>
+</form>
+
 <form class="card" method="post" action="{{ route('settings.offer') }}">
   @csrf
   <h2>Cloud message on the public site</h2>

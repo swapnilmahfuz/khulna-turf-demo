@@ -37,6 +37,7 @@ class SettingsController extends Controller
     {
         return view('settings.index', [
             'pinIsSet' => $pin->isSet(),
+            'seo' => ['google' => (string) $settings->get('seo_google_token'), 'bing' => (string) $settings->get('seo_bing_token'), 'facebook' => (string) $settings->get('seo_facebook'), 'instagram' => (string) $settings->get('seo_instagram'), 'youtube' => (string) $settings->get('seo_youtube'), 'tiktok' => (string) $settings->get('seo_tiktok'), 'lat' => (string) $settings->get('seo_lat'), 'lng' => (string) $settings->get('seo_lng')],
             'sms' => ['driver' => (string) $settings->get('sms_driver'), 'sender' => (string) $settings->get('sms_sender_id'), 'has_key' => (string) $settings->get('sms_api_key') !== ''],
             'mail' => ['host' => (string) $settings->get('mail_host'), 'port' => (int) $settings->get('mail_port'), 'user' => (string) $settings->get('mail_username'), 'has_password' => (string) $settings->get('mail_password') !== ''],
             'register' => ['enabled' => (bool) $settings->get('register_enabled'), 'email' => (string) $settings->get('register_email'), 'to' => app(RegisterEmail::class)->recipient(), 'ready' => app(RegisterEmail::class)->mailReady(), 'last_sent' => (string) $settings->get('register_last_sent'), 'error' => (string) $settings->get('register_last_error')],
@@ -191,6 +192,21 @@ class SettingsController extends Controller
         $settings->set('footage_phone', $phone, $request->user());
 
         return back()->with('status', 'The public site details were saved.');
+    }
+
+    /** What Google should know about the turf (R63): the Search Console code, the Facebook/Instagram/YouTube pages, the map point. */
+    public function updateSeo(Request $request, Settings $settings): RedirectResponse
+    {
+        $d = $request->validate([
+            'seo_google_token' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-]*$/'], 'seo_bing_token' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-]*$/'],
+            'seo_facebook' => ['nullable', 'url:https', 'max:200'], 'seo_instagram' => ['nullable', 'url:https', 'max:200'], 'seo_youtube' => ['nullable', 'url:https', 'max:200'], 'seo_tiktok' => ['nullable', 'url:https', 'max:200'],
+            'seo_lat' => ['nullable', 'numeric', 'between:-90,90'], 'seo_lng' => ['nullable', 'numeric', 'between:-180,180'],
+        ], ['seo_google_token.regex' => 'Paste only the code (letters, numbers, - and _), not the whole tag.', 'seo_bing_token.regex' => 'Paste only the code (letters, numbers, - and _), not the whole tag.', '*.url' => 'The link must start with https://.']);
+        foreach (['seo_google_token', 'seo_bing_token', 'seo_facebook', 'seo_instagram', 'seo_youtube', 'seo_tiktok', 'seo_lat', 'seo_lng'] as $k) {
+            $settings->set($k, trim((string) ($d[$k] ?? '')), $request->user());
+        }
+
+        return $this->done('seo-card', 'Search settings saved. They are on the public pages now.');
     }
 
     public function updatePin(Request $request, VoidPin $pin): RedirectResponse

@@ -14,6 +14,7 @@ use App\Services\Public\NewsService;
 use App\Services\Public\PublicSlots;
 use App\Services\Settings;
 use App\Support\BusinessClock;
+use App\Support\Seo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,14 @@ class PublicController extends Controller
             'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
             'onlineOpen' => app(OnlineBookingService::class)->availability()['open'], 'offer' => $settings->offer(), 'banners' => app(OfferBanners::class)->visible(),
         ]);
+    }
+
+    /** "Football turf in Khulna": the facts a person (and Google) looks for: where, how much, when, how to book (R63). Everything comes from the real settings. */
+    public function about(Settings $settings): View
+    {
+        $from = Seo::lowest();
+
+        return view('public.about', ['faq' => Seo::faq(), 'from' => $from, 'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live']]);
     }
 
     public function news(NewsService $news, Settings $settings): View

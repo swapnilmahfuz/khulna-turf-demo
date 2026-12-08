@@ -3,18 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>@yield('title', 'Khulna Turf')</title>
-<meta name="description" content="Khulna Turf: floodlit 7-a-side pitch, open 24 hours. See free slots, the feed and live matches.">
+<title>{{ $seo['title'] ?? 'Khulna Turf | Football Turf in Khulna, Bangladesh' }}</title>
+<meta name="description" content="{{ $seo['description'] ?? 'Khulna Turf: floodlit 7-a-side football turf in Khulna, Bangladesh, open 24 hours.' }}">
+@isset($seo)
+<link rel="canonical" href="{{ $seo['canonical'] }}">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="geo.region" content="BD-27"><meta name="geo.placename" content="Khulna, Bangladesh">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Khulna Turf"><meta property="og:locale" content="en_BD">
+<meta property="og:title" content="{{ $seo['title'] }}"><meta property="og:description" content="{{ $seo['description'] }}"><meta property="og:url" content="{{ $seo['canonical'] }}">
+<meta property="og:image" content="{{ $seo['image'] }}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Khulna Turf, football turf in Khulna, Bangladesh">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{{ $seo['title'] }}"><meta name="twitter:description" content="{{ $seo['description'] }}"><meta name="twitter:image" content="{{ $seo['image'] }}">
+@if ($seo['gsc'] !== '')<meta name="google-site-verification" content="{{ $seo['gsc'] }}">@endif
+@if ($seo['bing'] !== '')<meta name="msvalidate.01" content="{{ $seo['bing'] }}">@endif
+@foreach ($seo['jsonld'] as $ld)<script type="application/ld+json">{!! json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_PRETTY_PRINT) !!}</script>
+@endforeach
+@endisset
+<meta name="theme-color" content="#07140E">
 <link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
+<link rel="preload" href="{{ asset('fonts/barlow-condensed-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ asset('fonts/dm-sans-latin-500-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/public.css') }}">
 </head>
 <body class="public-mode">
 @php($tab = $tab ?? 'slots')
 <div class="public fresh">
   <div class="public-top" role="banner">
-    <a class="pub-brand" href="{{ url('/') }}"><img src="{{ asset('img/khulna-turf-logo.png') }}" alt="Khulna Turf logo"><span><b class="disp">Khulna Turf</b><small>OPEN 24 HOURS</small></span></a>
+    <a class="pub-brand" href="{{ url('/') }}"><img src="{{ asset('img/khulna-turf-logo.png') }}" alt="Khulna Turf logo, football turf in Khulna" width="46" height="46"><span><b class="disp">Khulna Turf</b><small>OPEN 24 HOURS</small></span></a>
     <nav class="public-nav" aria-label="Public pages">
       <a href="{{ url('/') }}" class="{{ $tab === 'slots' ? 'active' : '' }}" @if($tab === 'slots') aria-current="page" @endif>Slots</a>
+      <a href="{{ route('public.about') }}" class="{{ $tab === 'about' ? 'active' : '' }}" @if($tab === 'about') aria-current="page" @endif>Turf in Khulna</a>
       <a href="{{ route('public.news') }}" class="{{ $tab === 'feed' ? 'active' : '' }}" @if($tab === 'feed') aria-current="page" @endif>Feed</a>
        <a href="{{ route('public.store') }}" class="{{ $tab === 'store' ? 'active' : '' }}" @if($tab === 'store') aria-current="page" @endif>Store</a>
       <a href="{{ route('public.live') }}" class="{{ $tab === 'live' ? 'active' : '' }}" @if($tab === 'live') aria-current="page" @endif><span class="live-dot"></span>Live @if(!empty($live)) <span class="live-tag">LIVE</span> @endif</a>
