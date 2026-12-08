@@ -101,6 +101,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/public', [SettingsController::class, 'updatePublic'])->name('settings.public');
         Route::post('/settings/register', [SettingsController::class, 'updateRegister'])->name('settings.register');
         Route::post('/settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail');
+        Route::post('/settings/payment', [SettingsController::class, 'updatePayment'])->name('settings.payment');
+        Route::post('/settings/payment/eps-test', [SettingsController::class, 'testEps'])->middleware('throttle:10,60')->name('settings.payment.eps');
         Route::post('/settings/sms', [SettingsController::class, 'updateSms'])->name('settings.sms');
         Route::post('/settings/sms/test', [SettingsController::class, 'testSms'])->middleware('throttle:6,60')->name('settings.sms.test');
         Route::post('/settings/register/send', [SettingsController::class, 'sendRegister'])->name('settings.register.send');

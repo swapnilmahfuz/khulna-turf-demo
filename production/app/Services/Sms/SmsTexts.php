@@ -4,13 +4,20 @@ namespace App\Services\Sms;
 
 use App\Models\Booking;
 use App\Services\Booking\Money;
+use App\Services\Settings;
 use App\Support\BusinessClock;
 use Carbon\CarbonImmutable;
 
 /** The only two SMS a booking can ever get (docs/04 §5, 12 §5). English, plain ASCII (Tk, not ৳), at most 160 characters for the usual case. */
 class SmsTexts
 {
-    public function __construct(private BusinessClock $clock) {}
+    public function __construct(private BusinessClock $clock, private Settings $settings) {}
+
+    /** The Owner's Settings tick (R61): does the fully-paid SMS carry the live-watch link, ID and password? One setting for every booking. */
+    private function withWatch(): bool
+    {
+        return (bool) $this->settings->get('sms_send_watch');
+    }
 
     private function when(Booking $b): string
     {
@@ -29,6 +36,9 @@ class SmsTexts
     public function confirmed(Booking $b, ?array $watch = null): string
     {
         $brand = config('sms.brand');
+        if ($watch !== null && ! $this->withWatch()) {
+            return "{$brand} {$b->code} confirmed, fully paid. {$this->when($b)}. Thank you.";
+        }
         if ($watch !== null) {
             return "{$brand} {$b->code} confirmed, fully paid. {$this->when($b)}. Watch live: {$this->watchLink()} ID {$watch['watch_id']} Pass {$watch['password']}";
         }
@@ -40,6 +50,9 @@ class SmsTexts
     public function fullyPaid(Booking $b, array $watch): string
     {
         $brand = config('sms.brand');
+        if (! $this->withWatch()) {
+            return "{$brand} {$b->code} fully paid. {$this->when($b)}. Thank you.";
+        }
 
         return "{$brand} {$b->code} fully paid. Watch live {$this->when($b)} at {$this->watchLink()} ID {$watch['watch_id']} Pass {$watch['password']}";
     }

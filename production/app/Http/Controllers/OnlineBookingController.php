@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\BookingException;
 use App\Services\Online\FakeGateway;
 use App\Services\Online\OnlineBookingService;
+use App\Services\Online\PaymentSettings;
 use App\Services\Settings;
 use App\Support\BusinessClock;
 use App\Support\Qr;
@@ -152,7 +153,7 @@ class OnlineBookingController extends Controller
 
     private function fakeAllowed(): void
     {
-        abort_unless(config('payment.driver') === 'fake' && (config('app.env') !== 'production' || config('payment.allow_fake_in_production')), 404);
+        abort_unless(PaymentSettings::driver() === 'fake' && (config('app.env') !== 'production' || config('payment.allow_fake_in_production')), 404);
     }
 
     public function fakePage(string $token, OnlineBookingService $online): View

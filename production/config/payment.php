@@ -19,6 +19,9 @@ return [
         'sandbox_url' => env('BKASH_SANDBOX_URL', 'https://tokenized.sandbox.bka.sh/v1.2.0-beta'),
         'live_url' => env('BKASH_LIVE_URL', 'https://tokenized.pay.bka.sh/v1.2.0-beta'),
     ],
+    'eps' => [
+        'hosts' => ['eps.com.bd'],   // the payment page may only be on eps.com.bd or a sub-domain (R60); widen it only after seeing the real address in the sandbox
+    ],
     'sslcommerz' => [
         'store_id' => env('SSLCOMMERZ_STORE_ID'),
         'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
