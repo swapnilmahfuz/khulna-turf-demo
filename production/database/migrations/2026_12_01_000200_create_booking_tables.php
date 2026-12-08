@@ -50,7 +50,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('turf_id')->constrained('turfs')->restrictOnDelete();
             $table->foreignId('customer_id')->constrained('customers')->restrictOnDelete();
-            $table->string('code', 20)->unique();                 // KT-000123
+            $table->string('code', 20)->unique();                 // KT-2612086 = 8 Dec 2026, slot 6 (R62); older bookings KT-000123
             $table->char('verify_token', 32)->unique();
             $table->char('request_key', 36)->unique();            // idempotency
             $table->date('slot_date');

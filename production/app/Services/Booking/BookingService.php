@@ -15,6 +15,7 @@ use App\Services\Sms\SmsOutbox;
 use App\Services\Sms\SmsTexts;
 use App\Services\VoidPin;
 use App\Services\Watch\WatchCredentials;
+use App\Support\BookingCode;
 use App\Support\BusinessClock;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
@@ -127,13 +128,12 @@ class BookingService
             $customerId = $this->upsertCustomer((int) $hold->turf_id, $name, $mobile);
             $start = $this->clock->slotStart($date, $slot);
             $id = DB::table('bookings')->insertGetId([
-                'turf_id' => $hold->turf_id, 'customer_id' => $customerId, 'code' => 'TMP-'.Str::random(12), 'verify_token' => Str::random(32), 'request_key' => $key,
+                'turf_id' => $hold->turf_id, 'customer_id' => $customerId, 'code' => BookingCode::next((int) $hold->turf_id, $date, $slot), 'verify_token' => Str::random(32), 'request_key' => $key,
                 'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $start->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
                 'customer_name_snapshot' => $name, 'customer_mobile_snapshot' => $mobile, 'day_type' => $this->clock->dayType($date), 'base_price' => $base,
                 'discount_type' => $d['type'], 'discount_value' => $d['value'], 'discount_amount' => $d['amount'], 'total' => $d['total'],
                 'paid_total' => $payment, 'refunded_total' => 0, 'status' => 'confirmed', 'created_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
-            DB::table('bookings')->where('id', $id)->update(['code' => 'KT-'.str_pad((string) $id, 6, '0', STR_PAD_LEFT)]);
             DB::table('booking_payments')->insert([
                 'booking_id' => $id, 'amount' => $payment, 'method' => $method, 'reference' => $reference, 'kind' => 'advance', 'received_by' => $user->id,
                 'received_at' => $now->format('Y-m-d H:i:s'), 'request_key' => $key, 'created_at' => now(), 'updated_at' => now(),
