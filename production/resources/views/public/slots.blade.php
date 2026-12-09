@@ -7,9 +7,9 @@
   $groups = [['Night', '12:00 am – 6:00 am', 'moon', 1], ['Morning', '6:00 am – 12:00 pm', 'sunrise', 5], ['Afternoon', '12:00 pm – 6:00 pm', 'sun', 9], ['Evening · prime time', '6:00 pm – 12:00 am · floodlights on', 'bolt', 13]];
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
-  $bookUrl = fn ($x) => ($onlineOpen ?? false) && $x['status'] === 'Available' ? url('/book/'.$date.'/'.$x['slot_no']) : null;
-  $dshort = \Carbon\CarbonImmutable::parse($date)->format('D, j M Y');
-  $card = function ($x, $i) use ($bookUrl, $dshort) {
+  $bookUrl = fn ($x) => ($onlineOpen ?? false) && $x['status'] === 'Available' ? url('/book/'.($x['date'] ?? $date).'/'.$x['slot_no']) : null;
+  $card = function ($x, $i) use ($bookUrl, $date) {
+      $dshort = \Carbon\CarbonImmutable::parse($x['date'] ?? $date)->format('D, j M Y');
       $c = strtolower($x['status']); $prime = ! empty($x['hot']) && $c !== 'ended';
       $html = '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div><div class="d">'.e($dshort).'</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
       return ($u = $bookUrl($x)) ? '<a class="ps-link" href="'.e($u).'" aria-label="Book slot '.e($x['start']).'">'.$html.'</a>' : $html;
@@ -50,14 +50,36 @@
       <div class="pub-grid">@foreach ($g as $x){!! $card($x, $k++) !!}@endforeach</div></div>
     @endif
   @endforeach
-  @if (! count(array_filter($list, fn ($x) => $x['status'] === 'Available')))<p class="pub-sub" style="margin-top:18px">No free slots on this day. Try another date.</p>@endif
+  @if (! empty($more))
+  @php($md = \Carbon\CarbonImmutable::parse($more['date']))
+  <div class="pub-nextday" role="separator" aria-label="Tomorrow's slots start here"><span class="nd-tag">TOMORROW</span><b class="disp">{{ $md->format('l, j F Y') }}</b><em>The first {{ count($more['list']) }} slot{{ count($more['list']) === 1 ? '' : 's' }} of tomorrow, so you can plan ahead</em><i></i></div>
+  @foreach ($groups as [$name, $range, $ic, $from])
+    @php($g = array_values(array_filter($more['list'], fn ($x) => $x['slot_no'] >= $from && $x['slot_no'] < $from + 4)))
+    @if ($g)
+    <div class="pub-group tomorrow"><div class="pub-grouphead"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C8FF2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons[$ic] !!}</svg><h3 class="disp">{{ $name }}</h3><span>{{ $range }} · tomorrow</span><i></i></div>
+      <div class="pub-grid">@foreach ($g as $x){!! $card($x, $k++) !!}@endforeach</div></div>
+    @endif
+  @endforeach
+  @endif
+  @if (! count(array_filter($list, fn ($x) => $x['status'] === 'Available')) && empty($more))<p class="pub-sub" style="margin-top:18px">No free slots on this day. Try another date.</p>@endif
 </section>
 <section class="pub-cta"><div><h2 class="disp">Found your slot?</h2><p>Customers book by phone or at the turf. Tell us the date and the time you saw here.</p></div>@include('public._contact')</section>
 <section class="pub-seo" aria-labelledby="seo-h2">
-  <h2 id="seo-h2" class="pub-h2s">Football turf in Khulna, Bangladesh</h2>
-  <p>Khulna Turf is a floodlit <b>7-a-side football turf in Khulna</b>, open 24 hours a day. The day has 16 slots of 90 minutes, so you can play in the morning, in the afternoon or under the lights at night. Look at the free slots above, pick your time and book your match.</p>
-  <p lang="bn">খুলনা টার্ফ: খুলনায় ফ্লাডলাইট ৭-এ-সাইড ফুটবল টার্ফ, ২৪ ঘণ্টা খোলা। ওপরে ফাঁকা স্লট দেখে আপনার সময় বেছে নিন।</p>
-  <p><a href="{{ route('public.about') }}">Prices, location, opening hours and questions about the turf in Khulna →</a></p>
+  <div class="seo-card">
+    <div class="seo-text">
+      <div class="pub-eyebrow"><i></i>KHULNA · BANGLADESH</div>
+      <h2 id="seo-h2" class="disp seo-h">Football turf <span class="lime">in Khulna.</span></h2>
+      <p>Khulna Turf is a floodlit <b>7-a-side football turf in Khulna, Bangladesh</b>, open 24 hours a day. Play in the morning, in the afternoon or under the lights at night: look at the free slots above, pick your time and book your match.</p>
+      <p class="seo-bn" lang="bn">খুলনা টার্ফ: খুলনায় ফ্লাডলাইট ৭-এ-সাইড ফুটবল টার্ফ, ২৪ ঘণ্টা খোলা। ওপরে ফাঁকা স্লট দেখে আপনার সময় বেছে নিন।</p>
+      <a class="pub-btn" href="{{ route('public.about') }}">Prices, location &amp; questions →</a>
+    </div>
+    <ul class="seo-tiles" aria-label="The turf in short">
+      <li><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8FF2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.6c3 .1 5.5 2 5.5 5.4"/></svg><b class="disp">7-a-side</b><small>football pitch</small></li>
+      <li><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8FF2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icons['moon'] !!}</svg><b class="disp">Floodlit</b><small>night matches</small></li>
+      <li><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8FF2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b class="disp">24 hours</b><small>open every day</small></li>
+      <li><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C8FF2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><b class="disp">16 slots</b><small>of 90 minutes a day</small></li>
+    </ul>
+  </div>
 </section>
 @endsection
 @push('scripts')<script src="{{ \App\Support\Assets::url('js/hero.js') }}" defer></script>@if (! empty($banners))<script src="{{ \App\Support\Assets::url('js/offers.js') }}" defer></script>@endif @endpush

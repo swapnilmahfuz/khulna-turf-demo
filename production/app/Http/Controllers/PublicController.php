@@ -49,9 +49,21 @@ class PublicController extends Controller
         if (! in_array($date, $days, true)) {
             $days[] = $date;
         }
+        // R65: late in the day only a few slots are left, which looks as if only those can be booked. So the board always shows at least 16 coming slots:
+        // today's remaining ones, then the first slots of tomorrow under a clear "Tomorrow" heading (only on the "today" view, and only inside the days the public may see).
+        $more = null;
+        if ($date === $today) {
+            $left = count(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
+            $tomorrow = $clock->addDays($today, 1);
+            if ($left < 16 && $tomorrow <= $max) {
+                $take = array_slice(array_values(array_filter($public->forDate($tomorrow), fn ($s) => $s['status'] !== 'Ended')), 0, 16 - $left);
+                $more = ['date' => $tomorrow, 'list' => array_map(fn ($s) => $s + ['date' => $tomorrow], $take)];
+            }
+        }
         $latest = $news->published()[0] ?? null;
 
         return view('public.slots', [
+            'more' => $more,
             'date' => $date, 'today' => $today, 'max' => $max, 'publicDays' => (int) $settings->get('public_slots_days'), 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
             'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => app(PriceService::class)->regularLowest(Turf::main()->id), 'latest' => $latest,
             'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
