@@ -186,4 +186,26 @@ class SeoTest extends TestCase
         $this->assertStringNotContainsString('Disallow: /img', $robots);
         $this->assertStringNotContainsString('Disallow: /favicon', $robots);
     }
+
+    public function test_on_the_live_site_every_written_address_is_https_even_when_the_visit_came_in_over_http(): void
+    {
+        config(['app.force_https' => true]);
+        $h = $this->get('http://khulnaturf.com/')->assertOk()->assertHeaderMissing('Strict-Transport-Security')->getContent();
+        $this->assertStringContainsString('<link rel="canonical" href="https://khulnaturf.com">', $h);
+        $this->assertStringContainsString('content="https://khulnaturf.com/img/og-khulna-turf.jpg"', $h);
+        $this->assertStringNotContainsString('http://khulnaturf.com', $h);
+        $x = $this->get('http://khulnaturf.com/sitemap.xml')->getContent();
+        $this->assertStringContainsString('<loc>https://khulnaturf.com</loc>', $x);
+        $this->assertStringContainsString('Sitemap: https://khulnaturf.com/sitemap.xml', $this->get('http://khulnaturf.com/robots.txt')->getContent());
+        // a real https visit also gets the "go straight to https" header
+        $this->get('https://khulnaturf.com/')->assertHeader('Strict-Transport-Security', 'max-age=604800');
+    }
+
+    public function test_a_developers_computer_and_the_test_setup_are_left_alone(): void
+    {
+        $this->assertFalse(config('app.force_https'), 'off unless it is the live site (or FORCE_HTTPS=true)');
+        config(['app.force_https' => true]);
+        $h = $this->get('http://localhost/')->getContent();
+        $this->assertStringContainsString('<link rel="canonical" href="http://localhost">', $h, 'localhost stays http');
+    }
 }
