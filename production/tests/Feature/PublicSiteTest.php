@@ -146,7 +146,12 @@ class PublicSiteTest extends TestCase
     {
         $this->get('/?date=2026-12-03')->assertSee('Night')->assertSee('Morning')->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('PRIME');
         $r = $this->get('/')->assertOk();   // 15:00 today: the first 10 slots have ended and are folded away
-        $r->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('Earlier today')->assertSee('10 slots ended (12:00 am – 3:00 pm)')->assertDontSee('<h3 class="disp">Night</h3>', false)->assertDontSee('<h3 class="disp">Morning</h3>', false);
+        $r->assertSee('Afternoon')->assertSee('Evening · prime time')->assertSee('Earlier today')->assertSee('10 slots ended (12:00 am – 3:00 pm)')->assertSee('TOMORROW');
+        $c = $r->getContent();
+        $today = substr($c, 0, (int) strpos($c, 'class="nd-tag"'));
+        $this->assertStringNotContainsString('<h3 class="disp">Night</h3>', $today, 'today shows no Night group (it is over)');
+        $this->assertStringNotContainsString('<h3 class="disp">Morning</h3>', $today);
+        $this->assertStringContainsString('<h3 class="disp">Night</h3><span>12:00 am – 6:00 am · tomorrow</span>', $c, 'the early slots come back as tomorrow\'s');
         $this->assertStringContainsString('<details class="pub-ended">', $r->getContent());
         $this->get('/?date=2026-12-03')->assertDontSee('Earlier today');
     }
@@ -287,5 +292,58 @@ class PublicSiteTest extends TestCase
         $this->actingAs($this->owner())->post('/admin/live', ['camera_live' => '1', 'public_live_enabled' => '1', 'stream_url' => 'https://youtu.be/dQw4w9WgXcQ'])->assertSessionHas('status');
         $this->actingAs($this->owner())->get('/admin/live')->assertOk()->assertSee('LIVE now');
         $this->assertTrue($this->getJson('/api/live')->json('live'));
+    }
+
+    // ---------- always 16 coming slots on the board (R65) ----------
+    public function test_late_in_the_day_the_board_goes_on_into_tomorrow_under_a_clear_heading(): void
+    {
+        $this->nowIs('2026-12-02 22:40:00');                    // slot 16 (10:30 pm - 12:00 am) is running: only one slot of today is left
+        app(Settings::class)->set('online_booking_enabled', true);
+        config(['payment.driver' => 'fake', 'payment.allow_fake_in_production' => true]);
+        $h = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('TOMORROW', $h);
+        $this->assertStringContainsString('Thursday, 3 December 2026', $h);
+        $this->assertStringContainsString('The first 15 slots of tomorrow', $h);
+        $this->assertSame(31, substr_count($h, 'data-pub-slot='), '15 ended slots folded away + one of today + fifteen of tomorrow');
+        $this->assertSame(15, substr_count($h, 'ps ended'), 'the ended ones are only inside "Earlier today"');
+        $this->assertSame(16, substr_count($h, 'data-pub-slot=') - substr_count($h, 'ps ended'), 'sixteen coming slots are on the board');
+        $this->assertStringContainsString('Thu, 3 Dec 2026', $h, 'each card says its own day');
+        $this->assertStringContainsString('href="'.url('/book/2026-12-03/1').'"', $h, 'a tomorrow slot books tomorrow, not today');
+        $this->assertStringContainsString('href="'.url('/book/2026-12-02/16').'"', $h);
+        // the heading comes after today's slot and before tomorrow's
+        $mark = strpos($h, 'class="nd-tag"');
+        $this->assertLessThan($mark, strpos($h, 'data-pub-slot="16"'), 'today\'s last slot is above the heading');
+        $this->assertNotFalse(strpos($h, 'data-pub-slot="1"', $mark), 'slot 1 of tomorrow comes after the heading');
+
+    }
+
+    public function test_early_in_the_day_or_on_another_date_there_is_no_tomorrow_block_and_a_booked_tomorrow_slot_shows_as_booked(): void
+    {
+        $this->nowIs('2026-12-02 00:20:00');                    // slot 1 is running: 16 slots are still ahead
+        $this->assertStringNotContainsString('class="nd-tag"', $this->get('/')->getContent());
+        $this->nowIs('2026-12-02 21:00:00');
+        $this->assertStringNotContainsString('class="nd-tag"', $this->get('/?date=2026-12-05')->getContent(), 'another day shows its own 16 slots only');
+        $this->bookSlot($this->staff(), '2026-12-03', 2, 500);
+        $h = $this->get('/')->getContent();
+        $tomorrow = substr($h, (int) strpos($h, 'class="nd-tag"'));
+        $this->assertMatchesRegularExpression('/SLOT 02.*?pill booked">Booked/s', $tomorrow);
+        $this->assertStringNotContainsString('Secret', $h);
+        $this->assertStringNotContainsString('KT-', $h, 'still no booking number or customer on the public page');
+    }
+
+    public function test_the_turf_in_khulna_tab_comes_after_live_and_the_home_block_is_the_themed_card(): void
+    {
+        $h = $this->get('/')->getContent();
+        $nav = substr($h, (int) strpos($h, '<nav class="public-nav"'), 1800);
+        $this->assertLessThan(strpos($nav, 'Turf in Khulna'), strpos($nav, 'LIVE') ?: strpos($nav, 'Live'));
+        $this->assertGreaterThan(strpos($nav, '>Store<'), strpos($nav, 'Turf in Khulna'));
+        $this->assertStringContainsString('class="seo-card"', $h);
+        foreach (['7-a-side', 'Floodlit', '24 hours', '16 slots'] as $tile) {
+            $this->assertStringContainsString('>'.$tile.'</b>', $h);
+        }
+        $this->assertStringContainsString('খুলনা টার্ফ', $h);
+        app(Settings::class)->set('turf_address', '40-41, M A Bari Road, 9100, Khulna,');
+        $this->assertStringContainsString('Khulna</b>', $this->get('/')->getContent());
+        $this->assertStringNotContainsString('Khulna,</b>', $this->get('/')->getContent(), 'a trailing comma is not printed');
     }
 }

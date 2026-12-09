@@ -108,7 +108,7 @@ class Settings
         $phone = trim((string) $this->get('footage_phone'));
 
         return [
-            'address' => trim((string) $this->get('turf_address')),
+            'address' => rtrim(trim((string) $this->get('turf_address')), ' ,;.'),
             'map' => $map !== '' && self::validMapLink($map) ? $map : null,
             'footage' => $phone !== '' && self::whatsappNumber($phone) !== null ? ['shown' => $phone, 'wa' => self::whatsappNumber($phone)] : null,
         ];
