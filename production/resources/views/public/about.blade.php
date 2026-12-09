@@ -13,8 +13,8 @@
     <div role="listitem"><small>NIGHT MATCHES</small><b>Floodlit pitch</b></div>
     @if (! empty($contact['phone']))<div role="listitem"><small>CALL TO BOOK</small><b><a href="tel:{{ $contact['tel'] }}">{{ $contact['phone'] }}</a></b></div>@endif
   </div>
-  <p><a class="pub-btn" href="{{ url('/') }}">See free slots and book</a>
-     @if (! empty($place['map']))<a class="pub-btn ghost" href="{{ $place['map'] }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>@endif</p>
+  <div class="about-cta"><a class="pub-btn" href="{{ url('/') }}">See free slots and book</a>
+     @if (! empty($place['map']))<a class="pub-btn ghost" href="{{ $place['map'] }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>@endif</div>
 
   <h2 class="pub-h2s">Where is Khulna Turf?</h2>
   <p>{{ ! empty($place['address']) ? $place['address'].', Khulna, Bangladesh.' : 'In Khulna, Bangladesh. The address and the map are at the bottom of this page.' }}</p>

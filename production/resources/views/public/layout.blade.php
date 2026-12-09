@@ -38,7 +38,7 @@
       <a href="{{ route('public.news') }}" class="{{ $tab === 'feed' ? 'active' : '' }}" @if($tab === 'feed') aria-current="page" @endif>Feed</a>
        <a href="{{ route('public.store') }}" class="{{ $tab === 'store' ? 'active' : '' }}" @if($tab === 'store') aria-current="page" @endif>Store</a>
       <a href="{{ route('public.live') }}" class="{{ $tab === 'live' ? 'active' : '' }}" @if($tab === 'live') aria-current="page" @endif><span class="live-dot"></span>Live @if(!empty($live)) <span class="live-tag">LIVE</span> @endif</a>
-          <a href="{{ route('public.about') }}" class="{{ $tab === 'about' ? 'active' : '' }}" @if($tab === 'about') aria-current="page" @endif>Turf in Khulna</a>
+          <a href="{{ route('public.about') }}" class="{{ $tab === 'about' ? 'active' : '' }}" @if($tab === 'about') aria-current="page" @endif>About</a>
     </nav>
   </div>
   <div class="public-main" role="main">@yield('content')</div>

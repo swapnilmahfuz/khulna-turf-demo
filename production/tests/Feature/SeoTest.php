@@ -208,4 +208,14 @@ class SeoTest extends TestCase
         $h = $this->get('http://localhost/')->getContent();
         $this->assertStringContainsString('<link rel="canonical" href="http://localhost">', $h, 'localhost stays http');
     }
+
+    public function test_the_google_maps_button_on_the_about_page_has_visible_text_without_hovering(): void
+    {
+        $css = (string) file_get_contents(public_path('css/public.css'));
+        $this->assertMatchesRegularExpression('/\.pub-btn\.ghost\{[^}]*color:#C8FF2E!important/', $css, 'beats the dark text rule of .pub-btn');
+        $this->assertMatchesRegularExpression('/a\.pub-btn\.ghost:hover\{[^}]*background:#C8FF2E/', $css);
+        $h = $this->page('/turf-in-khulna');
+        $this->assertStringContainsString('class="pub-btn ghost"', $h);
+        $this->assertStringContainsString('Open in Google Maps', $h);
+    }
 }

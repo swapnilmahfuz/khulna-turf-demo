@@ -384,7 +384,9 @@ a.ps-link{display:block;text-decoration:none;color:inherit}a.ps-link:hover .ps,a
 .pub-h2s{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:clamp(24px,4vw,32px);text-transform:uppercase;letter-spacing:.02em;margin:34px 0 8px;color:#fff}
 .about-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:22px 0}
 .about-facts div{background:#0B1B13;border:1px solid #1F4A31;border-radius:16px;padding:12px 16px}.about-facts small{display:block;color:#93A79A;letter-spacing:.14em;font-size:11px}.about-facts b{font-size:18px;color:#fff}
-.pub-btn.ghost{background:transparent;border:1.5px solid #C8FF2E;color:#C8FF2E;margin-left:8px}
+.pub-btn.ghost{background:transparent;border:1.5px solid #C8FF2E;color:#C8FF2E!important}
+a.pub-btn.ghost:hover{background:#C8FF2E;color:#07140E!important}
+.about-cta{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 4px}.about-cta .pub-btn{margin:0}
 .about-steps{padding-left:22px}.about-steps li{margin:8px 0}
 .about-faq details{background:#0B1B13;border:1px solid #1F4A31;border-radius:14px;padding:12px 16px;margin:10px 0}.about-faq summary{cursor:pointer;font-weight:700;color:#fff}.about-faq p{margin:8px 0 0}
 .about-more{margin-top:30px;color:#93A79A}
