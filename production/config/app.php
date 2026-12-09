@@ -65,6 +65,9 @@ return [
     |
     */
 
+    // Always use https:// in every address the site writes (canonical, sitemap, share tags). On by default on the live site; off on a developer's computer (R64).
+    'force_https' => (bool) env('FORCE_HTTPS', env('APP_ENV', 'production') === 'production'),
+
     'timezone' => env('APP_TIMEZONE', 'Asia/Dhaka'),
 
     /*
