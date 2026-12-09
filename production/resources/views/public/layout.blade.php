@@ -19,7 +19,11 @@
 @endforeach
 @endisset
 <meta name="theme-color" content="#07140E">
-<link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+<link rel="icon" type="image/png" href="{{ asset('img/icon-192.png') }}" sizes="192x192">
+<link rel="icon" type="image/png" href="{{ asset('img/icon-96.png') }}" sizes="96x96">
+<link rel="apple-touch-icon" href="{{ asset('img/apple-touch-icon.png') }}">
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
 <link rel="preload" href="{{ asset('fonts/barlow-condensed-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ asset('fonts/dm-sans-latin-500-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/public.css') }}">

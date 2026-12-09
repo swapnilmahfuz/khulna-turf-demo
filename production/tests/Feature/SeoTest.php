@@ -165,4 +165,25 @@ class SeoTest extends TestCase
         $this->assertStringContainsString('from ৳'.number_format($from), $this->page('/'));
         $this->assertStringContainsString('From ৳'.number_format($from), $this->page('/turf-in-khulna'));
     }
+
+    public function test_the_icon_google_shows_next_to_the_result_is_real_and_linked(): void
+    {
+        $ico = public_path('favicon.ico');
+        $this->assertGreaterThan(1000, filesize($ico), 'favicon.ico must not be an empty file');
+        $this->assertSame("\x00\x00\x01\x00", substr((string) file_get_contents($ico), 0, 4), 'a real .ico');
+        foreach (['img/icon-96.png' => 96, 'img/icon-192.png' => 192, 'img/icon-512.png' => 512, 'img/apple-touch-icon.png' => 180] as $f => $px) {
+            [$w, $h] = getimagesize(public_path($f));
+            $this->assertSame([$px, $px], [$w, $h], $f);
+        }
+        $h = $this->page('/');
+        foreach (['favicon.ico', 'img/icon-192.png', 'img/apple-touch-icon.png', 'manifest.webmanifest'] as $f) {
+            $this->assertStringContainsString(asset($f), $h, $f.' is linked');
+        }
+        $m = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('Khulna Turf', $m['name']);
+        $this->assertCount(3, $m['icons']);
+        $robots = $this->get('/robots.txt')->getContent();
+        $this->assertStringNotContainsString('Disallow: /img', $robots);
+        $this->assertStringNotContainsString('Disallow: /favicon', $robots);
+    }
 }

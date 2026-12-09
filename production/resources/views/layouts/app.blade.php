@@ -7,7 +7,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 @auth<meta name="server-now" content="{{ (int) round(microtime(true) * 1000) }}">@endauth
 <title>@yield('title', 'Khulna Turf')</title>
-<link rel="icon" href="{{ asset('img/khulna-turf-logo.png') }}">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48"><link rel="icon" type="image/png" href="{{ asset('img/icon-192.png') }}" sizes="192x192"><link rel="apple-touch-icon" href="{{ asset('img/apple-touch-icon.png') }}">
 <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/app.css') }}">
 </head>
 <body>
