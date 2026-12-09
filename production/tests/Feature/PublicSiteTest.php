@@ -335,8 +335,9 @@ class PublicSiteTest extends TestCase
     {
         $h = $this->get('/')->getContent();
         $nav = substr($h, (int) strpos($h, '<nav class="public-nav"'), 1800);
-        $this->assertLessThan(strpos($nav, 'Turf in Khulna'), strpos($nav, 'LIVE') ?: strpos($nav, 'Live'));
-        $this->assertGreaterThan(strpos($nav, '>Store<'), strpos($nav, 'Turf in Khulna'));
+        $this->assertLessThan(strpos($nav, '>About<'), strpos($nav, 'LIVE') ?: strpos($nav, 'Live'));
+        $this->assertGreaterThan(strpos($nav, '>Store<'), strpos($nav, '>About<'));
+        $this->assertStringNotContainsString('Turf in Khulna</a>', $nav, 'the short name keeps the menu on one line');
         $this->assertStringContainsString('class="seo-card"', $h);
         foreach (['7-a-side', 'Floodlit', '24 hours', '16 slots'] as $tile) {
             $this->assertStringContainsString('>'.$tile.'</b>', $h);
