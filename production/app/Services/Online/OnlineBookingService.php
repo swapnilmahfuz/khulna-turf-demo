@@ -118,7 +118,10 @@ class OnlineBookingService
         $minutes = max(1, (int) $this->settings->get('online_hold_minutes'));
         $hold = $this->holds->createForOnline($q['date'], $slot, $minutes);   // throws SLOT_TAKEN when somebody else is first
         $token = Str::random(40);
-        $tran = 'KT'.now()->format('ymdHis').strtoupper(Str::random(6));
+        // EPS wants a unique number of at least 10 digits (its guide); the other gateways keep the KT… form.
+        $tran = $this->gateway->name() === 'eps'
+            ? now()->format('ymdHis').str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT)
+            : 'KT'.now()->format('ymdHis').strtoupper(Str::random(6));
         try {
             $id = DB::table('online_checkouts')->insertGetId([
                 'turf_id' => Turf::main()->id, 'token' => $token, 'ticket_token' => Str::random(40), 'request_key' => (string) Str::uuid(), 'tran_id' => $tran, 'status' => 'pending',

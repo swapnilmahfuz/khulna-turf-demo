@@ -93,6 +93,20 @@ class EpsGatewayTest extends TestCase
         });
         $this->assertSame('hold', DB::table('slot_occupancies')->value('kind'));
         $this->assertSame(base64_encode(hash_hmac('sha512', 'abc', 'key', true)), EpsGateway::hash('abc', 'key'));
+        // the EPS guide: the transaction id is unique and at least 10 digits; every field it marks mandatory is sent
+        $this->assertMatchesRegularExpression('/^\d{12,20}$/', $c->tran_id);
+        Http::assertSent(function (Request $r) {
+            if (! str_ends_with($r->url(), '/v1/EPSEngine/InitializeEPS')) {
+                return false;
+            }
+            foreach (['merchantId', 'storeId', 'CustomerOrderId', 'merchantTransactionId', 'transactionTypeId', 'totalAmount', 'successUrl', 'failUrl', 'cancelUrl', 'customerName', 'customerEmail', 'CustomerAddress', 'CustomerCity', 'CustomerState', 'CustomerPostcode', 'CustomerCountry', 'CustomerPhone', 'productName'] as $k) {
+                if (! isset($r[$k]) || $r[$k] === '') {
+                    return false;
+                }
+            }
+
+            return true;
+        });
     }
 
     public function test_the_return_to_our_site_is_checked_with_eps_and_a_good_payment_becomes_a_booking_once(): void

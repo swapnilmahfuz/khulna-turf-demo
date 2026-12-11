@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Http;
  * OUR SERVER asks for the status (GET /v1/EPSEngine/CheckMerchantTransactionStatus) and only "Success" for OUR transaction id and the right amount counts.
  * Every call carries x-hash = Base64(HMAC-SHA512(data, hashKey)): data is the userName for the token and the merchantTransactionId for the rest.
  *
- * Written from the public community SDKs (the official EPS documentation was not available at build time) and tested with faked answers only:
- * check every field name against the EPS sandbox on the first real run (docs/11 R60). The browser callback is never trusted by itself.
+ * Checked against the official "EPS Sandbox Merchant API Integration Guide V4" (R66): endpoints, x-hash, mandatory fields and the status reply match it.
+ * Tested with faked answers only: the first real sandbox payment is still the final proof. The browser callback is never trusted by itself.
  */
 class EpsGateway implements PaymentGateway
 {
