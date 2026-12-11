@@ -26,7 +26,7 @@ class SecurityHeaders
         if (! in_array((string) $request->route()?->getName(), Seo::INDEXABLE, true)) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com https://*.bkash.com");
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com https://*.bkash.com https://eps.com.bd https://*.eps.com.bd");
 
         return $response;
     }

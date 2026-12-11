@@ -170,6 +170,10 @@ class PublicSiteTest extends TestCase
         $r = $this->get('/');
         $r->assertHeader('X-Frame-Options', 'DENY');
         $this->assertStringContainsString('frame-src https://www.youtube-nocookie.com', $r->headers->get('Content-Security-Policy'));
+        // the browser also applies form-action to the redirect after the Pay form: every gateway page must be listed or the button seems dead (EPS, Dec 2026)
+        foreach (['https://*.bkash.com', 'https://securepay.sslcommerz.com', 'https://eps.com.bd', 'https://*.eps.com.bd'] as $host) {
+            $this->assertMatchesRegularExpression('/form-action [^;]*'.preg_quote($host, '/').'/', (string) $r->headers->get('Content-Security-Policy'));
+        }
         for ($i = 0; $i < 59; $i++) {
             $this->getJson('/api/live');
         }
