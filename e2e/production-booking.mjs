@@ -283,7 +283,7 @@ try{
   assert.ok(await cust.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal scroll (ticket)');
   const [dl]=await Promise.all([cust.waitForEvent('download'),cust.click('#save-png')]);assert.match(dl.suggestedFilename(),/\.png$/);
   await cust.screenshot({path:shot('prod-12-ticket.png'),fullPage:true});
-  await p.goto(BASE+'/calendar?date='+odate);await p.getByText('Karim Test').waitFor();await p.getByText('01755555555').first().waitFor();await p.locator('.pill.ok',{hasText:'Online'}).first().waitFor();
+  await p.goto(BASE+'/calendar?date='+odate);await p.getByText('Karim Test').first().waitFor();await p.getByText('01755555555').first().waitFor();await p.locator('.pill.ok',{hasText:'Online'}).first().waitFor();
   // a second customer cancels: nothing is booked and the slot is free again
   const cust2=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();watch(cust2);
   await cust2.goto(BASE+'/?date='+odate);await cust2.locator('a.ps-link').first().click();
