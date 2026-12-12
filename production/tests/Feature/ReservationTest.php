@@ -12,6 +12,7 @@ use App\Services\Booking\ReservationService;
 use App\Services\Booking\SlotService;
 use App\Services\Ops\MaintenanceService;
 use App\Services\PriceService;
+use App\Services\Settings;
 use App\Services\Sms\LogSmsGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -231,5 +232,69 @@ class ReservationTest extends TestCase
         $html = $this->get('/slots?date=2026-12-05')->assertOk()->getContent();
         $this->assertStringContainsString('৳'.number_format($lowest), $html);
         $this->assertStringNotContainsString('FROM ৳100<', strtoupper(preg_replace('/\s+/', ' ', $html)));
+    }
+
+    public function test_the_calendar_card_of_a_reserved_slot_carries_its_reservation_id_and_the_finalise_page_has_release_and_back_to_calendar(): void
+    {
+        $staff = $this->staff();
+        $r = $this->reserve($staff);
+        $page = $this->actingAs($staff)->get('/calendar?date=2026-12-05')->assertOk()->getContent();
+        $this->assertStringContainsString('data-reservation="'.$r->id.'"', $page);
+        $this->assertStringContainsString('data-reservations-url="'.url('/reservations').'"', $page);
+        $json = $this->actingAs($staff)->getJson('/api/slots?date=2026-12-05')->json('slots');
+        $this->assertSame($r->id, $json[13]['reservation']['id']);
+        // the one reservation's own page: payment form, Release, and back to the calendar (not the held list)
+        $this->actingAs($staff)->get('/reservations/'.$r->id.'/book')->assertOk()
+            ->assertSee('Confirm booking')->assertSee('Release this slot')->assertSee('Back to calendar')
+            ->assertSee('name="back" value="calendar"', false)->assertDontSee('Back to held slots');
+    }
+
+    public function test_releasing_from_the_finalise_page_goes_back_to_that_days_calendar_and_frees_the_slot(): void
+    {
+        $staff = $this->staff();
+        $r = $this->reserve($staff);
+        $this->actingAs($staff)->post('/reservations/'.$r->id.'/release', ['back' => 'calendar'])->assertRedirect(route('calendar', ['date' => '2026-12-05']));
+        $this->assertSame('released', $r->fresh()->status);
+        $this->assertNull(DB::table('slot_occupancies')->where(['slot_date' => '2026-12-05', 'slot_no' => 14])->first());
+        // opening it again: no longer active -> back to the calendar with the reason
+        $this->actingAs($staff)->get('/reservations/'.$r->id.'/book')->assertRedirect(route('calendar', ['date' => '2026-12-05']));
+    }
+
+    public function test_the_reserved_slot_pages_are_for_logged_in_staff_only_and_the_public_site_has_no_link_to_them(): void
+    {
+        $r = $this->reserve($this->staff());
+        // a visitor who is not logged in is sent to the login page, never to the reservation
+        $this->get('/reservations/'.$r->id.'/book')->assertRedirect('/login');
+        $this->post('/reservations/'.$r->id.'/book', [])->assertRedirect('/login');
+        $this->post('/reservations/'.$r->id.'/release', ['back' => 'calendar'])->assertRedirect('/login');
+        $this->assertSame('active', $r->fresh()->status, 'nothing was released');
+        // the public pages show the word Reserved only: no id, no link, no name, no number
+        foreach (['/', '/?date=2026-12-05'] as $u) {
+            $html = $this->get($u)->assertOk()->getContent();
+            $this->assertStringNotContainsString('data-reservation', $html);
+            $this->assertStringNotContainsString('/reservations/', $html);
+            $this->assertStringNotContainsString('Karim', $html);
+            $this->assertStringNotContainsString('01811111111', $html);
+        }
+        $api = $this->get('/api/public/slots?date=2026-12-05');
+        if ($api->status() === 200) {
+            $this->assertStringNotContainsString('"reservation"', $api->getContent());
+            $this->assertStringNotContainsString('Karim', $api->getContent());
+        }
+    }
+
+    public function test_on_the_public_site_a_reserved_slot_is_locked_like_a_booked_one_nothing_to_click_not_even_the_login_page(): void
+    {
+        $this->reserve($this->staff());                                  // slot 14, Reserved
+        $this->bookSlot($this->staff(), '2026-12-05', 13, 500);          // slot 13, Booked
+        config(['payment.driver' => 'fake']);
+        app(Settings::class)->set('online_booking_enabled', true, $this->owner());   // free slots become links, so a link on a locked slot would show
+        $html = $this->get('/?date=2026-12-05')->assertOk()->getContent();
+        $this->assertStringContainsString('class="ps-link"', $html, 'free slots are links when online booking is on');
+        foreach (['reserved', 'booked'] as $c) {
+            $this->assertStringContainsString('<div class="ps '.$c, $html, $c.' is shown');
+            $this->assertDoesNotMatchRegularExpression('/<a [^>]*><div class="ps '.$c.'/', $html, $c.' is not wrapped in a link');
+        }
+        $this->assertDoesNotMatchRegularExpression('/<a [^>]*href="[^"]*(login|reservations)[^"]*"[^>]*><div class="ps/', $html);
     }
 }

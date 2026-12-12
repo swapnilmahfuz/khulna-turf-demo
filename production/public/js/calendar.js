@@ -26,6 +26,7 @@
       btn.className = 'slot ' + s.status;
       btn.dataset.status = s.status;
       if (s.booking) btn.dataset.code = s.booking.code; else delete btn.dataset.code;
+      if (s.reservation) btn.dataset.reservation = s.reservation.id; else delete btn.dataset.reservation;
       btn.querySelector('b').textContent = label(s);
       btn.querySelector('small').textContent = '৳' + s.price.toLocaleString('en-US');
       var who = s.booking || s.reservation;   // staff-only details: name and number of whoever has the slot
@@ -56,7 +57,11 @@
     var st = btn.dataset.status;
     say('');
     if (st === 'booked' && btn.dataset.code) { location.href = grid.dataset.bookingUrl + '/' + btn.dataset.code; return; }
-    if (st === 'reserved') { location.href = grid.dataset.heldUrl; return; }
+    if (st === 'reserved') {
+      // straight to THIS reservation's finalise-and-pay page (it has Release too); the whole Held list only when this person may not book
+      location.href = btn.dataset.reservation && grid.dataset.canBook === '1' ? grid.dataset.reservationsUrl + '/' + btn.dataset.reservation + '/book' : grid.dataset.heldUrl;
+      return;
+    }
     if (st === 'hold') {
       var s = last && last.slots.filter(function (x) { return String(x.slot_no) === btn.dataset.slot; })[0];
       if (s && s.hold && s.hold.mine) { location.href = grid.dataset.createUrl; return; }
