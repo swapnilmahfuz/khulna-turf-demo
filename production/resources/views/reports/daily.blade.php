@@ -11,7 +11,7 @@
   @php($r = $saved['report'])
   @if ($saved['outdated'])<div class="flash bad" role="alert">Figures changed after this report was generated. Press “Generate daily report” to update it.</div>@endif
   <div class="card wide">
-    <h2>Report of {{ $r['date'] }}</h2>
+    <h2>Report of {{ \App\Support\Fmt::numDate($r['date']) }}</h2>
     <p class="muted">Generated {{ $saved['times_generated'] }} time(s). Last: {{ $saved['generated_by'] }}, {{ \App\Support\Fmt::dateTime($saved['generated_at']) }}.</p>
     <div class="tablewrap"><table class="prices">
       <tr><td><b>Today’s collection</b> (money received − refunds)</td><td><b>৳{{ number_format($r['collection']) }}</b></td></tr>
@@ -49,7 +49,7 @@
     <p><button type="button" id="print" class="btn small grey">Print</button></p>
   </div>
 @else
-  <div class="card wide"><p class="muted">No report has been generated for {{ $date }} yet.</p></div>
+  <div class="card wide"><p class="muted">No report has been generated for {{ \App\Support\Fmt::numDate($date) }} yet.</p></div>
 @endif
 @endsection
 @push('scripts')<script src="{{ \App\Support\Assets::url('js/receipt.js') }}"></script>@endpush

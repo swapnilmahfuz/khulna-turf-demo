@@ -75,6 +75,7 @@ try{
   // The slot now shows Booked; a second hold on it is refused
   await p.goto(BASE+'/calendar?date='+new Date(Date.now()+6*864e5).toISOString().slice(0,10));
   assert.equal(await p.locator('.slot[data-slot="14"]').getAttribute('data-status'),'booked');
+  assert.match(await p.locator('.slot[data-slot="14"] .who').innerText(),/Rahim Uddin · 01711111111/,'staff see the name and number on a booked slot (R67)');
   assert.equal(await p.locator('#n-booked').innerText(),'1');
 
   // Booking page: collect the balance, entry, then void with PIN and refund

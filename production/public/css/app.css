@@ -272,6 +272,7 @@ a.whotext,a.userchip{color:inherit;text-decoration:none}
 textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:10px;font:inherit}
 .publiclink{font-size:13px;color:var(--muted)}
 
+.slot .who{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:#33403a}
 .slot .hot{align-self:flex-start;font-style:normal;font-weight:800;font-size:11px;letter-spacing:.08em;padding:1px 7px;border-radius:999px;background:#C0152B;color:#fff}
 .locked-note{border-left:4px solid #C0152B;padding:8px 12px;background:#fff5f5}
 .unlocked-note{border-left:4px solid #1F8A4C;padding:8px 12px;background:#f1fbf5}

@@ -38,7 +38,7 @@
 </form>
 
 <div class="card wide">
-  <h2>Cash checks of {{ $date }}</h2>
+  <h2>Cash checks of {{ \App\Support\Fmt::numDate($date) }}</h2>
   @forelse (array_reverse($checks) as $c)
     <p><span class="pill {{ $c['verdict'] === 'match' ? 'ok' : ($c['verdict'] === 'tolerance' ? 'warn' : 'bad') }}">{{ ucfirst($c['verdict']) }}</span>
       counted ৳{{ number_format($c['counted_cash']) }} · expected ৳{{ number_format($c['expected_cash']) }} ·

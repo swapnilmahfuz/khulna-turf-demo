@@ -32,12 +32,18 @@ class SmsTexts
         return rtrim((string) preg_replace('#^https?://#', '', (string) config('app.url')), '/').'/watch';
     }
 
+    /** The public live page (no login). Sent when the ID and password are NOT sent, so the customer still has a link to watch (R67). */
+    private function liveLink(): string
+    {
+        return rtrim((string) preg_replace('#^https?://#', '', (string) config('app.url')), '/').'/live';
+    }
+
     /** @param array{watch_id:string,password:string}|null $watch  given when the booking is already fully paid */
     public function confirmed(Booking $b, ?array $watch = null): string
     {
         $brand = config('sms.brand');
         if ($watch !== null && ! $this->withWatch()) {
-            return "{$brand} {$b->code} confirmed, fully paid. {$this->when($b)}. Thank you.";
+            return "{$brand} {$b->code} confirmed, fully paid. {$this->when($b)}. Watch live: {$this->liveLink()}";
         }
         if ($watch !== null) {
             return "{$brand} {$b->code} confirmed, fully paid. {$this->when($b)}. Watch live: {$this->watchLink()} ID {$watch['watch_id']} Pass {$watch['password']}";
@@ -51,7 +57,7 @@ class SmsTexts
     {
         $brand = config('sms.brand');
         if (! $this->withWatch()) {
-            return "{$brand} {$b->code} fully paid. {$this->when($b)}. Thank you.";
+            return "{$brand} {$b->code} fully paid. {$this->when($b)}. Watch live: {$this->liveLink()}";
         }
 
         return "{$brand} {$b->code} fully paid. Watch live {$this->when($b)} at {$this->watchLink()} ID {$watch['watch_id']} Pass {$watch['password']}";

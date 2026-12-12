@@ -40,6 +40,18 @@ final class XlsxWriter
 
     public const TOTALT = 14;
 
+    /** Day band of the register (white bold on green, left). */
+    public const DAYH = 15;
+
+    /** Real dates (sortable in Excel) shown as 13.12.2026, and date-times as 13.12.2026 7:30 pm (R67). */
+    public const D = 16;
+
+    public const D2 = 17;
+
+    public const DT = 18;
+
+    public const DT2 = 19;
+
     /** @var array<int,array{name:string,rows:array<int,string>,widths:array<int,float>,freeze:int,filter:?string,rowHeights:array<int,float>}> */
     private array $sheets = [];
 
@@ -75,6 +87,10 @@ final class XlsxWriter
             $ref = self::col($i).$this->row;
             if ($v === null || $v === '') {
                 $xml .= '<c r="'.$ref.'" s="'.$s.'"/>';
+            } elseif ($v instanceof \DateTimeInterface) {
+                // an Excel date: days since 1899-12-30, the time of day as the fraction (the clock time is kept exactly as shown in Dhaka)
+                $serial = strtotime($v->format('Y-m-d H:i:s').' UTC') / 86400 + 25569;
+                $xml .= '<c r="'.$ref.'" s="'.$s.'"><v>'.number_format($serial, 6, '.', '').'</v></c>';
             } elseif (is_int($v)) {
                 $xml .= '<c r="'.$ref.'" s="'.$s.'"><v>'.$v.'</v></c>';
             } else {
@@ -104,10 +120,12 @@ final class XlsxWriter
                     'm' => $stripe ? self::M2 : self::M,
                     'c' => $stripe ? self::C2 : self::C,
                     'x' => $stripe ? self::X2 : self::X,
+                    'd' => $stripe ? self::D2 : self::D,
+                    'g' => $stripe ? self::DT2 : self::DT,
                     default => $stripe ? self::T2 : self::T,
                 };
                 $cells[] = [$v, $style];
-                $maxLen[$i] = max($maxLen[$i] ?? 0, mb_strlen(is_int($v) ? number_format($v) : (string) $v));
+                $maxLen[$i] = max($maxLen[$i] ?? 0, $v instanceof \DateTimeInterface ? ($t === 'g' ? 19 : 10) : mb_strlen(is_int($v) ? number_format($v) : (string) $v));
             }
             $this->row($cells);
             $n++;
@@ -214,9 +232,12 @@ final class XlsxWriter
             $xf(0, 0, 0, 1, $center), $xf(0, 0, 3, 1, $center),                               // 10 centered, 11 stripe
             $xf(0, 5, 0, 1, $center), $xf(0, 5, 3, 1, $center),                               // 12 red, 13 stripe
             $xf(0, 4, 4, 1, $left),                                                            // 14 bold label
+            $xf(0, 1, 2, 1, $left),                                                            // 15 day band
+            $xf(164, 0, 0, 1, $center), $xf(164, 0, 3, 1, $center),                            // 16 date, 17 stripe
+            $xf(165, 0, 0, 1, $center), $xf(165, 0, 3, 1, $center),                            // 18 date-time, 19 stripe
         ];
 
-        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet '.$ns.'><fonts count="6">'.$fonts.'</fonts><fills count="5">'.$fills.'</fills><borders count="2">'.$borders.'</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'.count($xfs).'">'.implode('', $xfs).'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet '.$ns.'><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy\\ h:mm\\ am/pm"/></numFmts><fonts count="6">'.$fonts.'</fonts><fills count="5">'.$fills.'</fills><borders count="2">'.$borders.'</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'.count($xfs).'">'.implode('', $xfs).'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     }
 
     /** A zip file written by hand (deflate when zlib is there, otherwise stored). */
