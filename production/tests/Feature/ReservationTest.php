@@ -12,6 +12,7 @@ use App\Services\Booking\ReservationService;
 use App\Services\Booking\SlotService;
 use App\Services\Ops\MaintenanceService;
 use App\Services\PriceService;
+use App\Services\Settings;
 use App\Services\Sms\LogSmsGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -280,5 +281,20 @@ class ReservationTest extends TestCase
             $this->assertStringNotContainsString('"reservation"', $api->getContent());
             $this->assertStringNotContainsString('Karim', $api->getContent());
         }
+    }
+
+    public function test_on_the_public_site_a_reserved_slot_is_locked_like_a_booked_one_nothing_to_click_not_even_the_login_page(): void
+    {
+        $this->reserve($this->staff());                                  // slot 14, Reserved
+        $this->bookSlot($this->staff(), '2026-12-05', 13, 500);          // slot 13, Booked
+        config(['payment.driver' => 'fake']);
+        app(Settings::class)->set('online_booking_enabled', true, $this->owner());   // free slots become links, so a link on a locked slot would show
+        $html = $this->get('/?date=2026-12-05')->assertOk()->getContent();
+        $this->assertStringContainsString('class="ps-link"', $html, 'free slots are links when online booking is on');
+        foreach (['reserved', 'booked'] as $c) {
+            $this->assertStringContainsString('<div class="ps '.$c, $html, $c.' is shown');
+            $this->assertDoesNotMatchRegularExpression('/<a [^>]*><div class="ps '.$c.'/', $html, $c.' is not wrapped in a link');
+        }
+        $this->assertDoesNotMatchRegularExpression('/<a [^>]*href="[^"]*(login|reservations)[^"]*"[^>]*><div class="ps/', $html);
     }
 }
