@@ -8,6 +8,8 @@
     <input id="date" type="date" autocomplete="off" name="date" value="{{ $date }}" min="{{ $today }}" @if($max) max="{{ $max }}" @endif>
     <noscript><button class="btn small">Show</button></noscript>
   </form>
+  @php($rel = $date === $today ? 'Today' : ($date === \Illuminate\Support\Carbon::parse($today)->addDay()->format('Y-m-d') ? 'Tomorrow' : null))
+  <div class="seldate" id="seldate" role="status" aria-live="polite"><small>You are booking for</small><strong>{{ \App\Support\Fmt::longDate($date) }}</strong>@if($rel)<span class="pill ok">{{ $rel }}</span>@endif</div>
 
   <div class="daycount" id="daycount" aria-label="Slots for this date">
     <div class="dc booked"><b id="n-booked">{{ $summary['booked'] }}</b><span>Slots booked</span></div>

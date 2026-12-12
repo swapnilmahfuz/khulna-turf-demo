@@ -38,6 +38,12 @@ final class Fmt
         return $value === null || $value === '' ? '—' : Carbon::parse($value)->format('d.m.Y');
     }
 
+    /** The big "which day am I booking?" line for staff: "12th December 2026, Saturday". */
+    public static function longDate(mixed $value): string
+    {
+        return $value === null || $value === '' ? '—' : Carbon::parse(substr((string) $value, 0, 10))->format('jS F Y, l');
+    }
+
     /** A date-time or time value -> "7:30 pm" (Dhaka time). */
     public static function time(mixed $value): string
     {

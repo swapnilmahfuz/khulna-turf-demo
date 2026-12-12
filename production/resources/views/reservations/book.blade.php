@@ -6,7 +6,8 @@
   @csrf
   <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
   @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
-  <p><span class="pill violet">Reserved</span> <b>{{ \Carbon\Carbon::parse($date)->format('D j M Y') }}</b> · slot {{ $r->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · price today ৳{{ number_format($price) }}</p>
+  <div class="seldate"><small>You are booking for</small><strong>{{ \App\Support\Fmt::longDate($date) }}</strong></div>
+  <p><span class="pill violet">Reserved</span> slot {{ $r->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · price today ৳{{ number_format($price) }}</p>
   @if ($r->note)<p class="muted">Note: {{ $r->note }}</p>@endif
   <p class="muted">The price is the one at payment time. A discount can be given. The first payment must be more than ৳0.</p>
 

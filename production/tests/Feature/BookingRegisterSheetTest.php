@@ -210,4 +210,27 @@ class BookingRegisterSheetTest extends TestCase
             }
         }
     }
+
+    public function test_staff_see_a_big_clear_line_with_the_chosen_date_and_day(): void
+    {
+        $this->assertSame('12th December 2026, Saturday', Fmt::longDate('2026-12-12'));
+        $this->assertSame('1st January 2027, Friday', Fmt::longDate('2027-01-01'));
+        $this->assertSame('2nd December 2026, Wednesday', Fmt::longDate('2026-12-02'));
+        $this->assertSame('3rd December 2026, Thursday', Fmt::longDate('2026-12-03'));
+        $this->assertSame('11th December 2026, Friday', Fmt::longDate('2026-12-11'));
+        $this->assertSame('23rd December 2026, Wednesday', Fmt::longDate('2026-12-23'));
+        $staff = $this->staff();
+        $cal = $this->actingAs($staff)->get('/calendar?date=2026-12-12')->assertOk();
+        $cal->assertSee('You are booking for')->assertSee('12th December 2026, Saturday');
+        $this->actingAs($staff)->get('/calendar?date=2026-12-02')->assertSee('2nd December 2026, Wednesday')->assertSee('Today');
+        $this->actingAs($staff)->get('/calendar?date=2026-12-03')->assertSee('3rd December 2026, Thursday')->assertSee('Tomorrow');
+        $this->actingAs($staff)->get('/calendar?date=2026-12-05')->assertSee('5th December 2026, Saturday');
+        // the booking form shows it too, so the person is sure about the day when taking the money
+        $h = app(HoldService::class)->create($staff, '2026-12-12', 14);
+        $this->actingAs($staff)->get('/bookings/create')->assertOk()->assertSee('12th December 2026, Saturday');
+        // and the public site is not changed by it
+        auth()->logout();
+        $this->get('/')->assertOk()->assertDontSee('You are booking for');
+        $this->assertNotNull($h);
+    }
 }

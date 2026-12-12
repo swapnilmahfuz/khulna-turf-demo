@@ -8,7 +8,8 @@
   <input type="hidden" name="hold_id" value="{{ $hold->id }}">
   <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
   @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
-  <p><b>{{ \App\Support\Fmt::numDate($date) }}</b> · slot {{ $hold->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · list price ৳{{ number_format($price) }}</p>
+  <div class="seldate"><small>You are booking for</small><strong>{{ \App\Support\Fmt::longDate($date) }}</strong></div>
+  <p>Slot {{ $hold->slot_no }} · <b>{{ $label['start'] }} – {{ $label['end'] }}</b> · list price ৳{{ number_format($price) }}</p>
   <p class="hold-timer" id="timer" role="timer">Held for you: <b id="left">--:--</b></p>
 
   <label for="mobile">Customer mobile</label>
