@@ -30,7 +30,7 @@ class ReservationController extends Controller
     {
         $r = SlotReservation::query()->findOrFail($id);
         if ($r->status !== 'active') {
-            return redirect()->route('bookings.index', ['tab' => 'held'])->withErrors(['booking' => 'This reservation is no longer active.']);
+            return redirect()->route('calendar', ['date' => $r->slot_date->format('Y-m-d')])->withErrors(['booking' => 'This reservation is no longer active.']);
         }
         $date = $r->slot_date->format('Y-m-d');
 
@@ -54,6 +54,10 @@ class ReservationController extends Controller
     public function release(Request $request, int $id, ReservationService $reservations): RedirectResponse
     {
         $r = $reservations->release($request->user(), $id);
+        $msg = $r->status === 'released' ? 'The reservation was released. The slot is free again.' : 'This reservation was already closed.';
+        if ($request->input('back') === 'calendar') {
+            return redirect()->route('calendar', ['date' => $r->slot_date->format('Y-m-d')])->with('status', $msg);
+        }
 
         return redirect()->route('bookings.index', ['tab' => 'held'])->with('status', $r->status === 'released' ? 'The reservation was released. The slot is free again.' : 'This reservation was already closed.');
     }

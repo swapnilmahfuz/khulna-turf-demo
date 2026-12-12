@@ -32,7 +32,13 @@
   <div class="summary" id="summary" aria-live="polite">Total ৳<b id="s-total">{{ number_format($price) }}</b> · Paid ৳<b id="s-paid">0</b> · Due ৳<b id="s-due">{{ number_format($price) }}</b></div>
 
   <button class="btn" id="confirm">Confirm booking</button>
-  <a class="btn grey" href="{{ route('bookings.index', ['tab' => 'held']) }}">Back to held slots</a>
+  <a class="btn grey" href="{{ route('calendar', ['date' => $date]) }}">Back to calendar</a>
+</form>
+<form class="card" method="post" action="{{ route('reservations.release', $r->id) }}" data-confirm="Release this slot? The reservation is closed and the slot becomes free for everyone.">
+  @csrf
+  <input type="hidden" name="back" value="calendar">
+  <p class="muted">Not coming? Let the slot go without any payment.</p>
+  <button class="btn grey" id="release">Release this slot</button>
 </form>
 @endsection
 @push('scripts')<script src="{{ \App\Support\Assets::url('js/booking-form.js') }}"></script>@endpush

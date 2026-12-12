@@ -232,4 +232,30 @@ class ReservationTest extends TestCase
         $this->assertStringContainsString('৳'.number_format($lowest), $html);
         $this->assertStringNotContainsString('FROM ৳100<', strtoupper(preg_replace('/\s+/', ' ', $html)));
     }
+
+    public function test_the_calendar_card_of_a_reserved_slot_carries_its_reservation_id_and_the_finalise_page_has_release_and_back_to_calendar(): void
+    {
+        $staff = $this->staff();
+        $r = $this->reserve($staff);
+        $page = $this->actingAs($staff)->get('/calendar?date=2026-12-05')->assertOk()->getContent();
+        $this->assertStringContainsString('data-reservation="'.$r->id.'"', $page);
+        $this->assertStringContainsString('data-reservations-url="'.url('/reservations').'"', $page);
+        $json = $this->actingAs($staff)->getJson('/api/slots?date=2026-12-05')->json('slots');
+        $this->assertSame($r->id, $json[13]['reservation']['id']);
+        // the one reservation's own page: payment form, Release, and back to the calendar (not the held list)
+        $this->actingAs($staff)->get('/reservations/'.$r->id.'/book')->assertOk()
+            ->assertSee('Confirm booking')->assertSee('Release this slot')->assertSee('Back to calendar')
+            ->assertSee('name="back" value="calendar"', false)->assertDontSee('Back to held slots');
+    }
+
+    public function test_releasing_from_the_finalise_page_goes_back_to_that_days_calendar_and_frees_the_slot(): void
+    {
+        $staff = $this->staff();
+        $r = $this->reserve($staff);
+        $this->actingAs($staff)->post('/reservations/'.$r->id.'/release', ['back' => 'calendar'])->assertRedirect(route('calendar', ['date' => '2026-12-05']));
+        $this->assertSame('released', $r->fresh()->status);
+        $this->assertNull(DB::table('slot_occupancies')->where(['slot_date' => '2026-12-05', 'slot_no' => 14])->first());
+        // opening it again: no longer active -> back to the calendar with the reason
+        $this->actingAs($staff)->get('/reservations/'.$r->id.'/book')->assertRedirect(route('calendar', ['date' => '2026-12-05']));
+    }
 }
