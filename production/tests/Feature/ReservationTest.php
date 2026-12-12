@@ -258,4 +258,27 @@ class ReservationTest extends TestCase
         // opening it again: no longer active -> back to the calendar with the reason
         $this->actingAs($staff)->get('/reservations/'.$r->id.'/book')->assertRedirect(route('calendar', ['date' => '2026-12-05']));
     }
+
+    public function test_the_reserved_slot_pages_are_for_logged_in_staff_only_and_the_public_site_has_no_link_to_them(): void
+    {
+        $r = $this->reserve($this->staff());
+        // a visitor who is not logged in is sent to the login page, never to the reservation
+        $this->get('/reservations/'.$r->id.'/book')->assertRedirect('/login');
+        $this->post('/reservations/'.$r->id.'/book', [])->assertRedirect('/login');
+        $this->post('/reservations/'.$r->id.'/release', ['back' => 'calendar'])->assertRedirect('/login');
+        $this->assertSame('active', $r->fresh()->status, 'nothing was released');
+        // the public pages show the word Reserved only: no id, no link, no name, no number
+        foreach (['/', '/?date=2026-12-05'] as $u) {
+            $html = $this->get($u)->assertOk()->getContent();
+            $this->assertStringNotContainsString('data-reservation', $html);
+            $this->assertStringNotContainsString('/reservations/', $html);
+            $this->assertStringNotContainsString('Karim', $html);
+            $this->assertStringNotContainsString('01811111111', $html);
+        }
+        $api = $this->get('/api/public/slots?date=2026-12-05');
+        if ($api->status() === 200) {
+            $this->assertStringNotContainsString('"reservation"', $api->getContent());
+            $this->assertStringNotContainsString('Karim', $api->getContent());
+        }
+    }
 }
