@@ -11,7 +11,7 @@
 </form>
 @forelse ($blocks as $b)
 <div class="card wide">
-  <h2>{{ $b['date'] }} <span class="pill {{ $b['active'] ? 'warn' : 'ok' }}">{{ $b['active'] ? 'Blocked' : 'All released' }}</span></h2>
+  <h2>{{ \App\Support\Fmt::numDate($b['date']) }} <span class="pill {{ $b['active'] ? 'warn' : 'ok' }}">{{ $b['active'] ? 'Blocked' : 'All released' }}</span></h2>
   <p class="muted">{{ $b['reason'] }}</p>
   <div class="tablewrap"><table class="prices"><thead><tr><th>Slot</th><th>Time</th><th>State</th><th></th></tr></thead><tbody>
   @foreach ($b['slots'] as $s)

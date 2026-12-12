@@ -27,13 +27,15 @@
       btn.dataset.status = s.status;
       if (s.booking) btn.dataset.code = s.booking.code; else delete btn.dataset.code;
       btn.querySelector('b').textContent = label(s);
-      btn.querySelector('small').textContent = '৳' + s.price.toLocaleString('en-US') + (s.reservation ? ' · ' + s.reservation.name : '');
+      btn.querySelector('small').textContent = '৳' + s.price.toLocaleString('en-US');
+      var who = s.booking || s.reservation;   // staff-only details: name and number of whoever has the slot
+      btn.querySelector('.who').textContent = who ? who.name + ' · ' + who.mobile : '';
       btn.hidden = s.status === 'ended' && !showEnded;
     });
     var c = data.summary;
     document.getElementById('n-booked').textContent = c.booked;
     document.getElementById('n-available').textContent = c.available;
-    var parts = [date + ': ' + c.booked + ' booked · ' + c.available + ' available'];
+    var parts = [date.split('-').reverse().join('.') + ': ' + c.booked + ' booked · ' + c.available + ' available'];
     if (c.hold) parts.push(c.hold + ' on hold');
     if (c.reserved) parts.push(c.reserved + ' reserved');
     if (c.blocked) parts.push(c.blocked + ' blocked');

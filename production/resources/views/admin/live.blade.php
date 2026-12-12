@@ -28,7 +28,7 @@
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0">
     <b>{{ $d['name'] }}</b>
     <span class="pill {{ ! $d['active'] ? 'bad' : ($d['online'] ? 'ok' : 'warn') }}">{{ ! $d['active'] ? 'Switched off' : ($d['online'] ? 'Online' : 'Offline') }}</span>
-    @if ($d['last_seen_at'])<span class="muted">last seen {{ $d['last_seen_at'] }}</span>@endif
+    @if ($d['last_seen_at'])<span class="muted">last seen {{ \App\Support\Fmt::dateTime($d['last_seen_at']) }}</span>@endif
     @if ($d['status'])<span class="muted">feed {{ ($d['status']['feed_running'] ?? false) ? 'running' : 'stopped' }}@if (! empty($d['status']['last_error'])) · {{ $d['status']['last_error'] }}@endif</span>@endif
     <form method="post" action="{{ route('admin.live.device.rotate', $d['id']) }}">@csrf<button class="btn ghost">New token</button></form>
     @if ($d['active'])<form method="post" action="{{ route('admin.live.device.off', $d['id']) }}">@csrf<button class="btn ghost">Switch off</button></form>@endif
@@ -40,7 +40,7 @@
 
 <div class="card wide"><h2>Latest broadcasts</h2>
   <table class="tbl"><thead><tr><th>Date</th><th>Slot</th><th>For</th><th>State</th><th>Problem</th></tr></thead><tbody>
-  @forelse ($broadcasts as $b)<tr><td>{{ $b->slot_date }}</td><td>{{ $b->slot_no }}</td><td>{{ $b->type === 'booking' ? 'Booked customer' : 'Public' }}</td><td>{{ $b->state }} ({{ $b->privacy }})</td><td>{{ $b->last_error }}</td></tr>
+  @forelse ($broadcasts as $b)<tr><td>{{ \App\Support\Fmt::numDate($b->slot_date) }}</td><td>{{ $b->slot_no }}</td><td>{{ $b->type === 'booking' ? 'Booked customer' : 'Public' }}</td><td>{{ $b->state }} ({{ $b->privacy }})</td><td>{{ $b->last_error }}</td></tr>
   @empty<tr><td colspan="5" class="muted">Nothing yet.</td></tr>@endforelse
   </tbody></table>
 </div>

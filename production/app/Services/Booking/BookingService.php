@@ -61,6 +61,10 @@ class BookingService
             abort(403);
         }
         $payment = $this->wholeNumber($in['payment_amount'] ?? null, 'payment');
+        $note = trim((string) ($in['note'] ?? ''));
+        if (mb_strlen($note) > 200) {
+            throw BookingException::invalid('The note can be up to 200 characters.');
+        }
         $reference = Money::checkMethod((string) ($in['method'] ?? ''), $in['reference'] ?? null);
         $method = (string) $in['method'];
 
@@ -69,7 +73,7 @@ class BookingService
             return $again;
         }
 
-        $booking = DB::transaction(function () use ($user, $in, $key, $name, $mobile, $discountType, $discountValue, $payment, $method, $reference) {
+        $booking = DB::transaction(function () use ($user, $in, $key, $name, $mobile, $note, $discountType, $discountValue, $payment, $method, $reference) {
             $reservationId = (int) ($in['reservation_id'] ?? 0);
             if ($reservationId > 0) {
                 // finalise a RESERVED slot (R48): the slot is already ours, no timer
@@ -88,6 +92,7 @@ class BookingService
                 $date = substr((string) $res->slot_date, 0, 10);
                 $slot = (int) $res->slot_no;
                 $hold = (object) ['turf_id' => $res->turf_id, 'id' => null];
+                $note = $note !== '' ? $note : mb_substr(trim((string) $res->note), 0, 200);   // the reservation's note travels with it
                 $occ = DB::table('slot_occupancies')->where(['turf_id' => $res->turf_id, 'slot_date' => $date, 'slot_no' => $slot])->lockForUpdate()->first();
                 if ($occ === null || $occ->kind !== 'reserved') {
                     throw BookingException::invalid('This reservation is no longer active.');
@@ -130,7 +135,7 @@ class BookingService
             $id = DB::table('bookings')->insertGetId([
                 'turf_id' => $hold->turf_id, 'customer_id' => $customerId, 'code' => BookingCode::next((int) $hold->turf_id, $date, $slot), 'verify_token' => Str::random(32), 'request_key' => $key,
                 'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $start->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
-                'customer_name_snapshot' => $name, 'customer_mobile_snapshot' => $mobile, 'day_type' => $this->clock->dayType($date), 'base_price' => $base,
+                'customer_name_snapshot' => $name, 'customer_mobile_snapshot' => $mobile, 'note' => $note !== '' ? $note : null, 'day_type' => $this->clock->dayType($date), 'base_price' => $base,
                 'discount_type' => $d['type'], 'discount_value' => $d['value'], 'discount_amount' => $d['amount'], 'total' => $d['total'],
                 'paid_total' => $payment, 'refunded_total' => 0, 'status' => 'confirmed', 'created_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
             ]);

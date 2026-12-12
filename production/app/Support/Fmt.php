@@ -32,6 +32,12 @@ final class Fmt
         return $a.' – '.$b;
     }
 
+    /** A date (or date-time) -> "13.12.2026": day first, then month, with dots. The only numeric date style shown anywhere (R67). Text dates like "13 Dec 2026" are unchanged. */
+    public static function numDate(mixed $value): string
+    {
+        return $value === null || $value === '' ? '—' : Carbon::parse($value)->format('d.m.Y');
+    }
+
     /** A date-time or time value -> "7:30 pm" (Dhaka time). */
     public static function time(mixed $value): string
     {

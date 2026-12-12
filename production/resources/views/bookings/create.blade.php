@@ -8,7 +8,7 @@
   <input type="hidden" name="hold_id" value="{{ $hold->id }}">
   <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
   @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
-  <p><b>{{ $date }}</b> · slot {{ $hold->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · list price ৳{{ number_format($price) }}</p>
+  <p><b>{{ \App\Support\Fmt::numDate($date) }}</b> · slot {{ $hold->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · list price ৳{{ number_format($price) }}</p>
   <p class="hold-timer" id="timer" role="timer">Held for you: <b id="left">--:--</b></p>
 
   <label for="mobile">Customer mobile</label>
@@ -16,8 +16,8 @@
   <label for="name">Customer name</label>
   <input id="name" name="name" maxlength="100" value="{{ old('name') }}" required>
 
-  <label for="note">Note for a reservation (optional)</label>
-  <input id="note" name="note" maxlength="200" value="{{ old('note') }}" placeholder="e.g. regular customer, will pay at the turf">
+  <label for="note">Note (optional)</label>
+  <input id="note" name="note" maxlength="200" value="{{ old('note') }}" placeholder="e.g. with pool, discount by Rishad, will pay at the turf">
 
   @can('booking.discount')
   <div class="row2">

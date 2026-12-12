@@ -54,13 +54,13 @@ class RegisterEmailTest extends TestCase
         $names = [];
         preg_match_all('/<sheet name="([^"]+)"/', (string) $zip->getFromName('xl/workbook.xml'), $m);
         $names = $m[1];
-        $this->assertSame(['Summary', 'Daily summary', 'Bookings', 'Payments', 'Refunds and voids', 'Reserved slots', 'Shop sales', 'Expenses', 'Cash counts', 'Cash in-out'], $names);
+        $this->assertSame(['Dec 2026', 'Jan 2027', 'Feb 2027', 'Summary', 'Daily summary', 'Bookings', 'Payments', 'Refunds and voids', 'Reserved slots', 'Shop sales', 'Expenses', 'Cash counts', 'Cash in-out'], $names);
         // every part is well-formed XML
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $xml = $zip->getFromIndex($i);
             $this->assertNotFalse(simplexml_load_string($xml), $zip->getNameIndex($i).' is not valid XML');
         }
-        $sheet = (string) $zip->getFromName('xl/worksheets/sheet3.xml');       // Bookings
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet6.xml');       // Bookings (after the three month tabs and the Summary and Daily summary)
         $this->assertStringContainsString('KT-', $sheet);
         $this->assertStringContainsString('<pane ySplit="1"', $sheet, 'the header row is frozen');
         $this->assertStringContainsString('<autoFilter', $sheet);

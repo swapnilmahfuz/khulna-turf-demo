@@ -4,7 +4,8 @@
 <h1>{{ $b->code }} <span class="pill {{ $b->isVoided() ? 'bad' : ($b->due > 0 ? 'warn' : 'ok') }}">{{ $b->isVoided() ? 'Void' : ($b->due > 0 ? 'Balance due' : 'Fully paid') }}</span></h1>
 <div class="card">
   <p><b>{{ $b->customer_name_snapshot }}</b> · {{ $b->customer_mobile_snapshot }}</p>
-  <p>{{ $b->slot_date->format('Y-m-d') }} · slot {{ $b->slot_no }} · {{ $labels['start'] }} – {{ $labels['end'] }} · {{ $b->day_type }}</p>
+  <p>{{ \App\Support\Fmt::numDate($b->slot_date) }} · slot {{ $b->slot_no }} · {{ $labels['start'] }} – {{ $labels['end'] }} · {{ $b->day_type }}</p>
+  @if ($b->note)<p class="muted">Note: {{ $b->note }}</p>@endif
   <table class="prices">
     <tr><td>Price</td><td>৳{{ number_format($b->base_price) }}</td></tr>
     @if ($b->discount_amount)<tr><td>Discount</td><td>−৳{{ number_format($b->discount_amount) }}</td></tr>@endif

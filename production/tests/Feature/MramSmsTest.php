@@ -198,13 +198,19 @@ class MramSmsTest extends TestCase
         $off = DB::table('sms_outbox')->where('booking_id', $b2->id)->where('event_key', 'like', 'booking.confirmed%')->value('body');
         $this->assertStringContainsString('fully paid', $off);
         $this->assertStringNotContainsString('Pass ', $off);
-        $this->assertStringNotContainsString('/watch', $off);
+        $this->assertStringNotContainsString(' ID ', $off);
+        $this->assertStringNotContainsString('/watch', $off, 'no login page, no password');
+        $this->assertStringContainsString('Watch live: ', $off, 'the customer still gets the public live link (R67)');
+        $this->assertStringContainsString('/live', $off);
+        $this->assertLessThanOrEqual(160, strlen($off));
         // a part payment then the rest: the "fully paid" SMS is still sent, without the login
         $b3 = $this->bookSlot($staff, '2026-12-05', 12, 500);
         app(BookingService::class)->collectPayment($staff, $b3->code, ['request_key' => $this->uuid(), 'amount' => (string) ($b3->total - 500), 'method' => 'cash']);
         $fp = DB::table('sms_outbox')->where('booking_id', $b3->id)->where('event_key', 'like', 'booking.fully_paid%')->value('body');
         $this->assertStringContainsString('fully paid', (string) $fp);
         $this->assertStringNotContainsString('Pass ', (string) $fp);
+        $this->assertStringContainsString('/live', (string) $fp);
+        $this->assertLessThanOrEqual(160, strlen((string) $fp));
         $this->assertSame(2, DB::table('sms_outbox')->where('booking_id', $b3->id)->count(), 'still at most two SMS per booking');
         // tick it again
         $this->actingAs($o)->post('/settings/sms', ['sms_driver' => 'log', 'sms_sender_id' => '', 'sms_send_watch' => '1']);

@@ -36,7 +36,8 @@ class SlotService
                 if ($o->kind === 'booking') {
                     $b = $bookings->get($o->booking_id);
                     $row['status'] = 'booked';
-                    $row['booking'] = ['code' => $b->code, 'due' => $b->status === 'voided' ? 0 : max(0, $b->total - ($b->paid_total - $b->refunded_total))];
+                    // staff-only: the customer's name and number on the card (R67). PublicSlots copies fields one by one and never takes these.
+                    $row['booking'] = ['code' => $b->code, 'name' => $b->customer_name_snapshot, 'mobile' => $b->customer_mobile_snapshot, 'due' => $b->status === 'voided' ? 0 : max(0, $b->total - ($b->paid_total - $b->refunded_total))];
                 } elseif ($o->kind === 'reserved' && ($r = $reservations->get($n)) !== null) {
                     // staff-only details; PublicSlots never copies them (R24)
                     $row['status'] = 'reserved';

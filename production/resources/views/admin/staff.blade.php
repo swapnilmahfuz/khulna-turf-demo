@@ -16,7 +16,7 @@
 @foreach ($people as $p)
 <div class="card wide">
   <h2>{{ $p['name'] }} <span class="pill {{ $p['is_active'] ? 'ok' : 'bad' }}">{{ $p['is_active'] ? 'Active' : 'Switched off' }}</span></h2>
-  <p class="muted">{{ $p['login'] }} · {{ ucfirst(str_replace('_', ' ', $p['role'])) }} @if($p['last_login_at']) · last login {{ $p['last_login_at'] }} @endif</p>
+  <p class="muted">{{ $p['login'] }} · {{ ucfirst(str_replace('_', ' ', $p['role'])) }} @if($p['last_login_at']) · last login {{ \App\Support\Fmt::dateTime($p['last_login_at']) }} @endif</p>
   @if ($p['role'] !== 'owner')
   <form method="post" action="{{ route('staff.update', $p['id']) }}">@csrf
     <div class="row2"><div><label for="n{{ $p['id'] }}">Name</label><input id="n{{ $p['id'] }}" name="name" maxlength="100" value="{{ $p['name'] }}" required></div>
