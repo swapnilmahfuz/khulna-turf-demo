@@ -53,6 +53,7 @@
     <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace' : 'Staff login' }}</a>
   </div>
 </div>
+<script src="{{ \App\Support\Assets::url('js/dates.js') }}" defer></script>
 <script src="{{ \App\Support\Assets::url('js/public.js') }}"></script>
 @stack('scripts')
 </body>

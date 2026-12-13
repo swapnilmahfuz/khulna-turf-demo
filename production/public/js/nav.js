@@ -31,16 +31,10 @@
     try { history.replaceState(history.state, '', url.pathname + url.search + url.hash); } catch (e) { /* the address stays as it is */ }
   }
 
-  // A single date picker shows its day as soon as a date is chosen (no Show button to forget).
-  // A short wait avoids jumping while a date is still being typed (year 0002, 0020 ...).
-  document.querySelectorAll('form[data-autosubmit] input[type="date"]').forEach(function (input) {
-    var timer = null, shown = input.value;
-    input.addEventListener('change', function () {
-      clearTimeout(timer);
-      var v = input.value, year = Number(v.slice(0, 4));
-      if (!v || v === shown || !(year >= 2000 && year <= 2100) || !input.validity.valid) return;
-      timer = setTimeout(function () { shown = v; input.form.requestSubmit ? input.form.requestSubmit() : input.form.submit(); }, 350);
-    });
+  // A single date box shows its day as soon as a whole, valid date is chosen or typed (no Show button to forget). dates.js sends the event.
+  document.addEventListener('datecommit', function (e) {
+    var f = e.detail && e.detail.form;
+    if (f && f.hasAttribute('data-autosubmit')) { if (f.requestSubmit) f.requestSubmit(); else f.submit(); }
   });
 
   // The turf runs on the SERVER's clock (Dhaka time). If this phone or PC has a different date or time, say so (a wrong device clock

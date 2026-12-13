@@ -33,7 +33,7 @@ try{
     await w.locator('#clockwarn').waitFor({state:'visible'});
     assert.match(await w.locator('#clockwarn-text').innerText(),/This device says .*The turf \(server\) says /,'the warning names both clocks');
     await w.goto(BASE+'/calendar');
-    const day=await w.locator('#date').inputValue();assert.equal(day,serverToday,'the calendar opens on the SERVER day, not the device day');
+    const day=await w.locator('#date').inputValue();assert.equal(day,serverToday.split('-').reverse().join('/'),'the calendar opens on the SERVER day (shown DD/MM/YYYY), not the device day');
     assert.match(await w.locator('#grid').getAttribute('data-date'),/^\d{4}-\d{2}-\d{2}$/);assert.equal(await w.locator('#grid').getAttribute('data-date'),serverToday);
     await w.locator('#clockwarn-x').click();assert.equal(await w.locator('#clockwarn').isHidden(),true);
     await w.goto(BASE+'/dashboard');assert.equal(await w.locator('#clockwarn').isHidden(),true,'hidden for this visit once closed');
@@ -76,13 +76,13 @@ try{
     await p.goto(BASE+'/calendar');
     assert.equal(await p.getByRole('button',{name:'Show',exact:true}).count(),0,'no Show button on the booking calendar');
     const day=new Date(Date.now()+5*864e5).toISOString().slice(0,10);
-    await p.fill('#date',day);await p.waitForFunction(d=>document.querySelector('#grid')?.dataset.date===d,day);
+    await p.fill('#date',day.split('-').reverse().join('/'));await p.waitForFunction(d=>document.querySelector('#grid')?.dataset.date===d,day);
     assert.equal(await p.locator('#grid').getAttribute('data-date'),day,'the calendar shows the chosen day');
     assert.equal(new URL(p.url()).search,'','the chosen day is not left in the address');
     await p.reload();
-    const today=await p.locator('#date').getAttribute('min');
+    const today=await p.locator('.dpick .dp-native').getAttribute('min');
     assert.equal(await p.locator('#grid').getAttribute('data-date'),today,'a refresh starts from today again');
-    assert.equal(await p.locator('#date').inputValue(),today,'and the date box says today too (no stale value)');
+    assert.equal(await p.locator('#date').inputValue(),today.split('-').reverse().join('/'),'and the date box says today too, as DD/MM/YYYY (no stale value)');
     await p.goto(BASE+'/dashboard');
     if(width===360){
       // the Feed page: a 16:9 picture is praised, another shape is only advised against; the page does not break on a phone
