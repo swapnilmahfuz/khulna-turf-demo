@@ -1,0 +1,53 @@
+/* The popup calendar (R72). Staff = light green, public site = night field + lime. Used by public/js/dates.js. */
+.dpp{--dg9:#0f3226;--dg8:#153f32;--dg7:#1f5a45;--dg1:#e8f3e5;--dink:#17231d;--dmut:#66756c;--dline:#d6e0d8;--dwarn:#c2570c;
+  position:absolute;z-index:1000;width:320px;max-width:calc(100vw - 16px);box-sizing:border-box;border-radius:18px;background:#fff;color:var(--dink);border:1px solid var(--dline);
+  box-shadow:0 18px 50px rgba(10,30,20,.22),0 2px 8px rgba(10,30,20,.10);padding:14px 14px 12px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.2;animation:dpp-in .14s ease-out}
+.dpp *{box-sizing:border-box}
+@keyframes dpp-in{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.dpp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dpp-ttl{border:0;background:none;font:inherit;font-weight:800;font-size:17px;color:inherit;padding:6px 8px;min-height:40px;border-radius:10px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.dpp-ttl:hover,.dpp-nav button:hover:not(:disabled){background:var(--dg1)}
+.dpp-nav{display:flex;gap:4px}
+.dpp-nav button{width:40px;height:40px;border-radius:50%;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}
+.dpp-nav button:disabled{opacity:.3;cursor:default}
+.dpp-dow,.dpp-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.dpp-dow span{font-size:12px;font-weight:700;color:var(--dmut);padding:6px 0}
+.dpp-dow span.we{color:var(--dwarn)}
+.dpp-days{row-gap:2px}
+.dpp-d{width:40px;height:40px;justify-self:center;border:0;background:none;color:inherit;font:inherit;font-size:15px;font-weight:600;border-radius:50%;cursor:pointer;display:grid;place-items:center;padding:0;margin:0;min-height:0}
+.dpp-d:hover:not(:disabled):not(.sel){background:var(--dg1)}
+.dpp-d.out{opacity:.4}
+.dpp-d.we{background:rgba(194,87,12,.08)}
+.dpp-d.today{box-shadow:inset 0 0 0 2px var(--dg7)}
+.dpp-d.sel{background:var(--dg8);color:#fff;box-shadow:none;opacity:1}
+.dpp-d:disabled,.dpp-d.we:disabled{color:#bcc6bf;cursor:not-allowed;background:none;font-weight:500}
+.dpp button:focus-visible{outline:3px solid #3be07f;outline-offset:1px}
+.dpp-months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 0}
+.dpp-m{height:46px;border:0;border-radius:12px;background:#f2f6f2;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:0;min-height:0}
+.dpp-m:hover:not(:disabled){background:var(--dg1)}
+.dpp-m.sel{background:var(--dg8);color:#fff}
+.dpp-m:disabled{opacity:.35;cursor:not-allowed}
+.dpp-ft{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--dline)}
+.dpp-ft button{flex:1;height:42px;min-height:0;border-radius:12px;border:1.5px solid var(--dline);background:#fff;font:inherit;font-weight:700;color:var(--dg8);cursor:pointer;padding:0}
+.dpp-ft button:hover:not(:disabled){background:var(--dg1)}
+.dpp-ft button:disabled{opacity:.4;cursor:not-allowed}
+.dpp-bd{display:none}
+/* public site */
+.dpp-pub{background:#0e2218;color:#f3f8f1;border-color:#1f4a31;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.dpp-pub .dpp-ttl:hover,.dpp-pub .dpp-nav button:hover:not(:disabled),.dpp-pub .dpp-d:hover:not(:disabled):not(.sel),.dpp-pub .dpp-m:hover:not(:disabled),.dpp-pub .dpp-ft button:hover:not(:disabled){background:#143222}
+.dpp-pub .dpp-dow span{color:#8fa597}.dpp-pub .dpp-dow span.we{color:#ffb070}
+.dpp-pub .dpp-d.we{background:rgba(255,176,112,.09)}
+.dpp-pub .dpp-d.today{box-shadow:inset 0 0 0 2px #c8ff2e}
+.dpp-pub .dpp-d.sel,.dpp-pub .dpp-m.sel{background:#c8ff2e;color:#0b1a11}
+.dpp-pub .dpp-d:disabled,.dpp-pub .dpp-d.we:disabled{color:#4b6354;background:none}
+.dpp-pub .dpp-m{background:#143222}
+.dpp-pub .dpp-ft{border-top-color:#1f4a31}
+.dpp-pub .dpp-ft button{background:#0e2218;border-color:#1f4a31;color:#c8ff2e}
+@media (max-width:640px){
+  .dpp{position:fixed;left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-width:none;border-radius:22px 22px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));animation:dpp-up .18s ease-out}
+  @keyframes dpp-up{from{transform:translateY(30%);opacity:.4}to{transform:none;opacity:1}}
+  .dpp-bd{display:block;position:fixed;inset:0;background:rgba(5,15,10,.5);z-index:999}
+  .dpp-d{width:46px;height:46px;font-size:16px}
+  .dpp-ttl{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){.dpp{animation:none}}
