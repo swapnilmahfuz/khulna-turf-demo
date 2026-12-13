@@ -123,7 +123,7 @@ try{
     assert.equal(await d.locator('.pub-days input').count(),0,'nothing hides at the end of the sliding chips');
     const todayText=await d.locator('.pub-h2').innerText();
     const later=new Date(Date.now()+6*864e5).toISOString().slice(0,10);
-    await d.fill('#pub-date',later);await d.waitForFunction(t=>document.querySelector('.pub-h2').innerText!==t,todayText);
+    await d.fill('#pub-date',later.split('-').reverse().join('/'));await d.waitForFunction(t=>document.querySelector('.pub-h2').innerText!==t,todayText);
     await d.waitForTimeout(400);
     assert.notEqual(await d.locator('.pub-h2').innerText(),todayText,'the picked day shows');
     const cardDate=(await d.locator('.ps .d').first().innerText()).trim();assert.ok(cardDate.length>6,'each slot card carries its date: '+cardDate);

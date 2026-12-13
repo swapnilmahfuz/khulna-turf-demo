@@ -90,6 +90,7 @@
 @else
 <main class="auth">@yield('content')</main>
 @endauth
+<script src="{{ \App\Support\Assets::url('js/dates.js') }}" defer></script>
 <script src="{{ \App\Support\Assets::url('js/confirm.js') }}" defer></script>
 <script src="{{ \App\Support\Assets::url('js/nav.js') }}" defer></script>
 <script src="{{ \App\Support\Assets::url('js/help.js') }}" defer></script>

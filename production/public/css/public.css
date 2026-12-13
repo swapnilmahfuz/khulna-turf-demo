@@ -413,3 +413,11 @@ a.pub-btn.ghost:hover{background:#C8FF2E;color:#07140E!important}
 .seo-tiles b{font-size:26px;color:#fff;line-height:1.1;margin-top:8px}.seo-tiles small{color:#93A79A;font-size:14px}
 @media (max-width:820px){.seo-card{grid-template-columns:1fr;padding:24px 20px}}
 @media (prefers-reduced-motion:reduce){.seo-tiles li{transition:none}.seo-tiles li:hover{transform:none}}
+
+/* the date box reads DD/MM/YYYY on every phone and computer (R70) */
+.pub-pickrow .dpick{flex:1 1 210px;display:flex;align-items:center;gap:8px;position:relative}
+.pub-pickrow .dpick input[data-dp-text]{flex:1 1 130px;min-width:0}
+.pub-pickrow .dpick input.dp-bad{border-color:#FF8A8A}
+.pub-pickrow .dp-btn{flex:none;min-height:44px;min-width:44px;padding:0;border-radius:10px;border:1.5px solid #1F4A31;background:#0E2218;color:#C8FF2E;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pub-pickrow .dp-btn:focus-visible{outline:3px solid #3BE07F;outline-offset:2px}
+.pub-pickrow .dpick input.dp-native{position:absolute;right:0;bottom:0;flex:none;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}

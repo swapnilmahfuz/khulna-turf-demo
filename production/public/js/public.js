@@ -5,8 +5,7 @@
     try { var u = new URL(location.href); u.searchParams.delete('date'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* the address stays */ }
   }
   // the date box submits by itself
-  var pd = document.getElementById('pub-date');
-  if (pd) pd.addEventListener('change', function () { if (pd.value) pd.form.submit(); });
+  document.addEventListener('datecommit', function (e) { var f = e.detail && e.detail.form; if (f && f.classList.contains('pub-pickrow')) f.submit(); });
   // the Live page asks every 30 s whether the stream started or stopped (the link is only sent while it is public)
   var pl = document.getElementById('player');
   if (pl) setInterval(function () {

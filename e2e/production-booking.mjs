@@ -45,6 +45,16 @@ try{
   await p.getByText('Slots booked').waitFor();await p.getByText('Slots available').waitFor();
   assert.equal(await p.locator('#n-available').innerText(),'16');
   await p.screenshot({path:shot('prod-1-calendar.png'),fullPage:true});
+  // the date box always reads DD/MM/YYYY, whatever the browser's language is (R70)
+  assert.match(await p.locator('#date').inputValue(),/^\d{2}\/\d{2}\/\d{4}$/);
+  assert.equal(await p.locator('#date').getAttribute('placeholder'),'DD/MM/YYYY');
+  assert.match(await p.locator('#seldate strong').innerText(),/\d{1,2}(st|nd|rd|th) \w+ 20\d\d, \w+day/);
+  await p.fill('#date','31/02/2027');await p.locator('#date').blur();
+  assert.equal(await p.locator('#date').evaluate(e=>e.classList.contains('dp-bad')),true,'an impossible date turns red and nothing is sent');
+  const wantDay=new Date(Date.now()+8*864e5).toISOString().slice(0,10);
+  await p.fill('#date','');await p.type('#date',wantDay.split('-').reverse().join(''));   // typing only the digits: the slashes come by themselves
+  await p.waitForURL(u=>new URL(u).pathname==='/calendar');await p.waitForFunction(d=>document.querySelector('#grid')?.dataset.date===d,wantDay);
+  await p.goto(BASE+'/calendar?date='+new Date(Date.now()+6*864e5).toISOString().slice(0,10));
 
   // Pick a slot: a hold is created and the booking form opens
   await p.locator('.slot[data-slot="14"]').click();
@@ -217,7 +227,7 @@ try{
   await p.setInputFiles('#photo',{name:'ball.png',mimeType:'image/png',buffer:png});await p.check('input[name=show_on_site] >> nth=0');await p.getByRole('button',{name:'Add product'}).click();await p.getByText('Product added.').waitFor();
   await p.goto(BASE+'/maintenance');
   const mdate=new Date(Date.now()+9*864e5).toISOString().slice(0,10);
-  await p.fill('#date',mdate);await p.fill('#reason','Grass care');await p.getByRole('button',{name:'Block the day'}).click();
+  await p.fill('#date',mdate.split('-').reverse().join('/'));await p.fill('#reason','Grass care');await p.getByRole('button',{name:'Block the day'}).click();
   await p.getByText('16 slots blocked, 0 conflicts.').waitFor();
   await p.goto(BASE+'/staff');
   await p.fill('#name','Karim');await p.fill('#login','01733445566');await p.fill('#password','long-password-1');await p.getByRole('button',{name:'Add',exact:true}).click();
