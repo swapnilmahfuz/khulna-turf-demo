@@ -292,3 +292,15 @@ textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:1
 .ba-body{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:200px;flex:1}
 .chipbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.chipl{padding:6px 14px;border-radius:999px;border:1.5px solid var(--border,#c9d4c6);text-decoration:none;color:inherit;font-weight:600;font-size:14px}.chipl.on{background:#153f32;color:#fff;border-color:#153f32}
 .card[id]{scroll-margin-top:80px}.card:target{box-shadow:0 0 0 2px #2d7a58}
+
+/* Date boxes always read DD/MM/YYYY (R70); dates.js builds them */
+.dpick{display:flex;align-items:center;gap:6px;position:relative;max-width:100%;min-width:0}
+.row2>*{min-width:0}
+.dpick input[data-dp-text]{flex:1 1 9em;min-width:0;width:auto;font-variant-numeric:tabular-nums}
+.dpick input.dp-bad{border-color:#c0152b;background:#fff4f4}
+.dp-btn{flex:none;min-height:44px;min-width:44px;padding:0;border:1.5px solid #cfd9d1;border-radius:10px;background:#fff;color:#153f32;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.dp-btn:hover{background:#e8f3e5}
+.dp-btn:focus-visible{outline:3px solid #3be07f;outline-offset:2px}
+.dpick .dp-native{position:absolute;right:0;bottom:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
+.datebar .dpick{flex:0 0 auto}.datebar .dpick input[data-dp-text]{flex:none;width:9.6em}
+@media (max-width:640px){.datebar .dpick{flex:1 1 100%}.datebar .dpick input[data-dp-text]{flex:1 1 auto;width:auto}}
