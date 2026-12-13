@@ -13,7 +13,7 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            'slot_date' => 'date:Y-m-d', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'entry_authorized_at' => 'datetime',
+            'slot_date' => 'date:Y-m-d', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'entry_authorized_at' => 'datetime', 'late_entry' => 'boolean',
             'total' => 'integer', 'paid_total' => 'integer', 'refunded_total' => 'integer', 'base_price' => 'integer',
             'discount_amount' => 'integer', 'discount_value' => 'integer', 'slot_no' => 'integer', 'receipt_print_count' => 'integer',
         ];

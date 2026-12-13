@@ -5,6 +5,7 @@
 <nav class="tabs2" aria-label="Register">
   <a href="{{ route('bookings.index') }}" class="{{ $tab === 'all' ? 'on' : '' }}">All bookings</a>
   <a href="{{ route('bookings.index', ['tab' => 'held']) }}" class="{{ $tab === 'held' ? 'on' : '' }}">Held slots ({{ $held->count() }})</a>
+  @can('booking.late')<a href="{{ route('bookings.late') }}" title="The match is over and the customer paid afterwards">Paid later</a>@endcan
 </nav>
 @if ($tab === 'held')
 <div class="card wide">
@@ -60,7 +61,7 @@
       <td>{{ $b->customer_name_snapshot }}<br><small class="muted">{{ $b->customer_mobile_snapshot }}</small></td>
       <td><a href="{{ route('bookings.show', $b->code) }}">{{ $b->code }}</a>@if($b->source === 'online') <span class="pill ok">Online</span>@endif</td>
       <td>৳{{ number_format($b->total) }}</td><td>৳{{ number_format($b->paid_total) }}</td><td><b>৳{{ number_format($b->due) }}</b></td>
-      <td>{{ $b->isVoided() ? 'Void' : ($b->due > 0 ? 'Balance due' : 'Fully paid') }}@if($b->entry_authorized_at) <small class="muted">· entered</small>@endif</td>
+      <td>{{ $b->isVoided() ? 'Void' : ($b->due > 0 ? 'Balance due' : 'Fully paid') }}@if($b->late_entry) <small class="pill warn">Paid later</small>@elseif($b->entry_authorized_at) <small class="muted">· entered</small>@endif</td>
       <td>@if(! $b->isVoided() && $b->due > 0)@can('booking.collect')<a class="btn small" href="{{ route('bookings.show', $b->code) }}#amount">Collect ৳{{ number_format($b->due) }}</a>@endcan
           @elseif(! $b->isVoided() && ! $b->entry_authorized_at)@can('entry.authorize')<a class="btn small" href="{{ route('bookings.show', $b->code) }}">Entry</a>@endcan @endif</td>
     </tr>

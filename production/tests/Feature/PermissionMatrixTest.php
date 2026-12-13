@@ -22,6 +22,7 @@ class PermissionMatrixTest extends TestCase
         'booking.book_far' => ['y', 'n', 'n'],
         'booking.discount' => ['y', 'y', 'n'],
         'booking.collect' => ['y', 'y', 'n'],
+        'booking.late' => ['y', 'y', 'n'],
         'booking.refund' => ['y', 'y', 'n'],
         'booking.void' => ['k', 'k', 'n'],
         'receipt.print' => ['y', 'y', 'n'],

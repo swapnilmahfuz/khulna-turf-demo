@@ -5,6 +5,7 @@
 <div class="card">
   <p><b>{{ $b->customer_name_snapshot }}</b> · {{ $b->customer_mobile_snapshot }}</p>
   <p>{{ \App\Support\Fmt::numDate($b->slot_date) }} · slot {{ $b->slot_no }} · {{ $labels['start'] }} – {{ $labels['end'] }} · {{ $b->day_type }}</p>
+  @if ($b->late_entry)<p><span class="pill warn">Paid later</span> <span class="muted">written after the match was over{{ $b->late_reason ? ': '.$b->late_reason : '' }}</span></p>@endif
   @if ($b->note)<p class="muted">Note: {{ $b->note }}</p>@endif
   <table class="prices">
     <tr><td>Price</td><td>৳{{ number_format($b->base_price) }}</td></tr>

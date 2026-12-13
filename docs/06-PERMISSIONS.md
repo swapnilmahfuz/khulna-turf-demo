@@ -12,6 +12,7 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | Book > 2 months ahead | ✅ | — | — | — |
 | Give discount (total stays > 0) | ✅ | ✅ | — | — |
 | Collect booking payment | ✅ | ✅ | — | — |
+| "Paid later": record a booking for a slot that already ended (last 7 days, no SMS; Staff must write a reason) | ✅ | ✅ | — | — |
 | Refund a booking (only during its void, once, any amount ≤ paid) | ✅ | ✅ | — | — |
 | Void booking | 🔑 | 🔑 | — | — |
 | Print / reprint receipt | ✅ | ✅ | — | — |

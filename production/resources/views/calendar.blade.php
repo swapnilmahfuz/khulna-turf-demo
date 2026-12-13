@@ -21,7 +21,7 @@
 
   <div id="grid" class="slot-grid"
        data-date="{{ $date }}" data-slots-url="{{ route('api.slots') }}" data-hold-url="{{ route('api.holds') }}" data-create-url="{{ route('bookings.create') }}"
-       data-booking-url="{{ url('/bookings') }}" data-held-url="{{ route('bookings.index', ['tab' => 'held']) }}" data-reservations-url="{{ url('/reservations') }}" data-can-book="{{ $canBook ? '1' : '0' }}">
+       data-booking-url="{{ url('/bookings') }}" data-held-url="{{ route('bookings.index', ['tab' => 'held']) }}" data-reservations-url="{{ url('/reservations') }}" data-can-book="{{ $canBook ? '1' : '0' }}" @can('booking.late') data-late-url="{{ url('/bookings/late') }}" @endcan>
     @foreach ($slots as $s)
       @php($cls = $s['status'])
       <button type="button" class="slot {{ $cls }}" data-slot="{{ $s['slot_no'] }}" data-status="{{ $s['status'] }}" @if($s['status']==='ended') hidden @endif @if($s['booking']) data-code="{{ $s['booking']['code'] }}" @endif @if($s['reservation']) data-reservation="{{ $s['reservation']['id'] }}" @endif>
@@ -36,6 +36,7 @@
   <div class="ended-bar" id="ended-bar" @if(!$summary['ended']) hidden @endif>
     <span class="muted" id="ended-note">{{ $summary['ended'] }} ended slot(s) are hidden.</span>
     <button type="button" class="btn small grey" id="toggle-ended" aria-pressed="false">Show ended slots ({{ $summary['ended'] }})</button>
+    @can('booking.late')<small class="muted">Tap an ended slot to write a payment that came later ("Paid later").</small>@endcan
   </div>
   <p class="muted">The 16 slots cover the whole day, 12:00 am to 12:00 am. A selected slot is held for a few minutes. Slots that have ended are hidden and cannot be booked. @if($max) Staff can book up to {{ app(\App\Services\Settings::class)->get('staff_advance_days') }} days ahead. @endif</p>
   <p id="slot-msg" class="flash bad" role="alert" hidden></p>

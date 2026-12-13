@@ -68,6 +68,7 @@
       say('This slot is on hold by someone else.');
       return;
     }
+    if (st === 'ended' && grid.dataset.lateUrl) { location.href = grid.dataset.lateUrl + '/' + date + '/' + btn.dataset.slot; return; }   // "Paid later": the match is over, the customer paid afterwards (R71)
     if (st !== 'available' || grid.dataset.canBook !== '1') { say('This slot cannot be booked.'); return; }
     fetch(grid.dataset.holdUrl, {
       method: 'POST', credentials: 'same-origin',
