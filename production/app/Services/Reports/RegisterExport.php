@@ -106,7 +106,7 @@ class RegisterExport
                     if ($b = $day->get($n)) {
                         $list = $payments->get($b->id, collect());
                         $methods = $list->pluck('method')->unique()->map(fn ($mm) => $this->method($mm))->implode(' + ');
-                        $remarks = array_filter([(string) $b->note, (int) $b->discount_amount > 0 ? 'Discount ৳'.number_format((int) $b->discount_amount) : '', $b->source === 'online' ? 'Online booking' : '']);
+                        $remarks = array_filter([$b->late_entry ? 'Paid later'.($b->late_reason ? ': '.$b->late_reason : '') : '', (string) $b->note, (int) $b->discount_amount > 0 ? 'Discount ৳'.number_format((int) $b->discount_amount) : '', $b->source === 'online' ? 'Online booking' : '']);
                         $row = [['Confirm', $c], [$b->customer_name_snapshot, $t], [$b->customer_mobile_snapshot, $c], [(int) $b->total, $mo], [(int) ($list->first()->amount ?? 0), $mo],
                             [max(0, (int) $b->total - ((int) $b->paid_total - (int) $b->refunded_total)), $mo], [$methods, $c], [implode(' · ', $remarks), $t]];
                     } elseif ($r = $res->get($n)) {

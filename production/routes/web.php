@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HelpController;
+use App\Http\Controllers\LateBookingController;
 use App\Http\Controllers\LiveAdminController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsAdminController;
@@ -141,6 +142,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/reservations/{id}/book', [ReservationController::class, 'book'])->whereNumber('id')->name('reservations.book');
         Route::post('/reservations/{id}/book', [ReservationController::class, 'finalise'])->whereNumber('id')->name('reservations.finalise');
         Route::post('/reservations/{id}/release', [ReservationController::class, 'release'])->whereNumber('id')->name('reservations.release');
+    });
+    // "Paid later" for an ended slot (R71): before /bookings/{code}, or "late" would be read as a booking code
+    Route::middleware('can:booking.late')->group(function () {
+        Route::get('/bookings/late', [LateBookingController::class, 'index'])->name('bookings.late');
+        Route::get('/bookings/late/{date}/{slot}', [LateBookingController::class, 'form'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'slot' => '\d{1,2}'])->name('bookings.late.form');
+        Route::post('/bookings/late', [LateBookingController::class, 'store'])->name('bookings.late.store');
     });
     Route::get('/bookings/{code}', [BookingController::class, 'show'])->middleware('can:booking.view')->name('bookings.show');
     Route::post('/bookings/{code}/payments', [BookingController::class, 'pay'])->middleware('can:booking.collect')->name('bookings.pay');

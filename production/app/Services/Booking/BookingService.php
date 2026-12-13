@@ -17,7 +17,9 @@ use App\Services\VoidPin;
 use App\Services\Watch\WatchCredentials;
 use App\Support\BookingCode;
 use App\Support\BusinessClock;
+use App\Support\Fmt;
 use App\Support\Phone;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -201,8 +203,8 @@ class BookingService
             DB::table('bookings')->where('id', $row->id)->update(['paid_total' => $row->paid_total + $amount, 'updated_at' => now()]);
             $booking = Booking::findOrFail($row->id);
             $this->audit->record('booking.payment', $booking, ['paid' => $row->paid_total], ['paid' => $booking->paid_total, 'amount' => $amount, 'method' => $method], $user);
-            if ($booking->due === 0) {
-                // the first time it is fully paid: watch login + the one "fully paid" SMS (never a second)
+            if ($booking->due === 0 && ! $booking->late_entry) {
+                // the first time it is fully paid (never for a "Paid later" booking: its match is over): watch login + the one "fully paid" SMS (never a second)
                 $watch = $this->watch->issue($booking);
                 $this->sms->queue("booking.fully_paid:{$booking->id}", $booking, $this->texts->fullyPaid($booking, $watch));
             }
@@ -336,6 +338,131 @@ class BookingService
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * "Paid later" (R71): the match is over, nobody turned the slot into a booking (a hold or a reserved slot ended by itself), and the customer paid afterwards.
+     * Staff and Owner may write it for the last 7 days; Staff must give the reason. The money is received NOW (today's cash), the match date stays the old day.
+     * No SMS and no live-watch login (the match is over). The primary key of slot_occupancies still makes a double booking impossible.
+     *
+     * @param  array{date:string,slot:int|string,request_key:string,mobile:string,name:string,payment_amount:int|string,method:string,reference?:?string,discount_type?:string,discount_value?:int|string,note?:?string,reason?:?string}  $in
+     */
+    public function confirmLate(User $user, array $in): Booking
+    {
+        abort_unless($this->permissions->can($user, 'booking.late') && $this->permissions->can($user, 'booking.collect'), 403);
+        $key = $this->requestKey($in['request_key'] ?? null);
+        $name = trim((string) ($in['name'] ?? ''));
+        $mobile = Phone::normalize((string) ($in['mobile'] ?? '')) ?? '';
+        if ($name === '' || mb_strlen($name) > 100) {
+            throw BookingException::invalid('Enter the customer name (up to 100 characters).');
+        }
+        if (! preg_match('/^01[3-9]\d{8}$/', $mobile)) {
+            throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX or +8801XXXXXXXXX).');
+        }
+        $date = (string) ($in['date'] ?? '');
+        $slot = (int) ($in['slot'] ?? 0);
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4)) || $slot < 1 || $slot > 16) {
+            throw BookingException::invalid('Choose the day and the slot again.');
+        }
+        $reason = trim((string) ($in['reason'] ?? ''));
+        if (mb_strlen($reason) > 200) {
+            throw BookingException::invalid('The reason can be up to 200 characters.');
+        }
+        if ($user->role !== 'owner' && mb_strlen($reason) < 3) {
+            throw BookingException::invalid('Write why this is entered late (for example: paid after the match).');
+        }
+        $note = trim((string) ($in['note'] ?? ''));
+        if (mb_strlen($note) > 200) {
+            throw BookingException::invalid('The note can be up to 200 characters.');
+        }
+        $discountType = (string) ($in['discount_type'] ?? 'none');
+        $discountValue = $this->wholeNumber($in['discount_value'] ?? 0, 'discount');
+        if ($discountValue > 0 && ! $this->permissions->can($user, 'booking.discount')) {
+            abort(403);
+        }
+        $payment = $this->wholeNumber($in['payment_amount'] ?? null, 'payment');
+        $reference = Money::checkMethod((string) ($in['method'] ?? ''), $in['reference'] ?? null);
+        $method = (string) $in['method'];
+
+        if ($again = $this->replay($key)) {
+            return $again;
+        }
+
+        $booking = DB::transaction(function () use ($user, $key, $name, $mobile, $date, $slot, $reason, $note, $discountType, $discountValue, $payment, $method, $reference) {
+            $now = $this->clock->now();
+            $today = $this->clock->today();
+            $oldest = $this->clock->addDays($today, -7);
+            if ($date > $today || $date < $oldest) {
+                throw BookingException::invalid('A "Paid later" booking can be written for the last 7 days only (from '.Fmt::numDate($oldest).' to today).');
+            }
+            if (! $this->clock->isEnded($date, $slot, $now)) {
+                throw BookingException::invalid('This slot has not ended yet. Book it in the normal way.');
+            }
+            $turfId = (int) DB::table('turfs')->value('id');
+            $pk = ['turf_id' => $turfId, 'slot_date' => $date, 'slot_no' => $slot];
+            $occ = DB::table('slot_occupancies')->where($pk)->lockForUpdate()->first();
+            $reservation = null;
+            if ($occ !== null) {
+                if ($occ->kind === 'booking') {
+                    throw BookingException::invalid('This slot already has a booking. Open it from the booking register to collect the rest of the money.');
+                }
+                if ($occ->kind === 'block') {
+                    throw BookingException::invalid('This slot was blocked (maintenance). It cannot be booked.');
+                }
+                if ($occ->kind === 'reserved') {
+                    // the slot was only kept for this customer and the time passed: finalise that reservation
+                    $reservation = DB::table('slot_reservations')->where($pk)->where('status', 'active')->lockForUpdate()->first();
+                }
+            }
+
+            $base = $this->prices->forDate($turfId, $date, $slot);
+            $d = Money::discount($base, $discountType, $discountValue);
+            if ($payment < 1 || $payment > $d['total']) {
+                throw BookingException::paymentInvalid();
+            }
+            $note = $note !== '' ? $note : ($reservation !== null ? mb_substr(trim((string) $reservation->note), 0, 200) : '');
+
+            $customerId = $this->upsertCustomer($turfId, $name, $mobile);
+            $id = DB::table('bookings')->insertGetId([
+                'turf_id' => $turfId, 'customer_id' => $customerId, 'code' => BookingCode::next($turfId, $date, $slot), 'verify_token' => Str::random(32), 'request_key' => $key,
+                'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $this->clock->slotStart($date, $slot)->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
+                'customer_name_snapshot' => $name, 'customer_mobile_snapshot' => $mobile, 'note' => $note !== '' ? $note : null, 'late_entry' => true, 'late_reason' => $reason !== '' ? $reason : null,
+                'day_type' => $this->clock->dayType($date), 'base_price' => $base, 'discount_type' => $d['type'], 'discount_value' => $d['value'], 'discount_amount' => $d['amount'], 'total' => $d['total'],
+                'paid_total' => $payment, 'refunded_total' => 0, 'status' => 'confirmed', 'created_by' => $user->id,
+                'entry_authorized_at' => $now->format('Y-m-d H:i:s'), 'entry_authorized_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('booking_payments')->insert([
+                'booking_id' => $id, 'amount' => $payment, 'method' => $method, 'reference' => $reference, 'kind' => 'advance', 'received_by' => $user->id,
+                'received_at' => $now->format('Y-m-d H:i:s'), 'request_key' => $key, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('booking_status_history')->insert(['booking_id' => $id, 'from_status' => null, 'to_status' => 'confirmed', 'user_id' => $user->id, 'created_at' => now()]);
+
+            // the slot: whatever was left on it goes, and the booking takes it (the primary key decides if two people try at once)
+            if ($occ !== null) {
+                if ($occ->slot_hold_id !== null) {
+                    DB::table('slot_occupancies')->where($pk)->update(['kind' => 'booking', 'booking_id' => $id, 'slot_hold_id' => null, 'expires_at' => null, 'updated_at' => now()]);
+                    DB::table('slot_holds')->where('id', $occ->slot_hold_id)->delete();
+                } else {
+                    DB::table('slot_occupancies')->where($pk)->update(['kind' => 'booking', 'booking_id' => $id, 'expires_at' => null, 'updated_at' => now()]);
+                }
+            } else {
+                try {
+                    DB::table('slot_occupancies')->insert($pk + ['kind' => 'booking', 'booking_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+                } catch (QueryException $e) {
+                    throw BookingException::slotTaken();   // somebody booked it in the same moment
+                }
+            }
+            if ($reservation !== null) {
+                DB::table('slot_reservations')->where('id', $reservation->id)->update(['status' => 'converted', 'booking_id' => $id, 'updated_at' => now()]);
+                $this->audit->record('reservation.convert', ['SlotReservation', (int) $reservation->id], ['status' => 'active'], ['status' => 'converted', 'booking_id' => $id], $user);
+            }
+            $booking = Booking::findOrFail($id);
+            $this->audit->record('booking.late', $booking, null, ['slot' => "{$date} #{$slot}", 'total' => $booking->total, 'paid' => $payment, 'method' => $method, 'reason' => $reason], $user);
+
+            return $booking;   // no SMS and no watch login: the match is over
+        }, 3);
+
+        return $booking;
     }
 
     private function replay(string $key): ?Booking

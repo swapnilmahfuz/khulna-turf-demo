@@ -16,6 +16,7 @@ final class Capabilities
         'booking.book_far' => ['Book more than 60 days ahead', true, false, false],
         'booking.discount' => ['Give a discount (total stays above 0)', true, true, false],
         'booking.collect' => ['Collect a booking payment', true, true, false],
+        'booking.late' => ['Record a "Paid later" booking for a slot that has already ended (last 7 days; Staff must write the reason)', true, true, false],
         'booking.refund' => ['Refund a booking (only inside its void, once, any amount up to paid)', true, true, false],
         'booking.void' => ['Void a booking (needs the void PIN for Owner and Staff, R18)', 'pin', 'pin', false],
         'receipt.print' => ['Print / reprint a receipt', true, true, false],
