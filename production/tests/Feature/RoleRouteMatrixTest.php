@@ -37,6 +37,7 @@ class RoleRouteMatrixTest extends TestCase
     {
         $uri = preg_replace('/\{code\}/', 'KT-000001', $uri);
         $uri = preg_replace('/\{token\}/', str_repeat('a', 32), $uri);
+        $uri = preg_replace('/\{date\}/', '2026-12-09', $uri);
 
         return '/'.ltrim(preg_replace('/\{[a-z]+\}/', '1', $uri), '/');
     }

@@ -56,7 +56,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, User::query()->where('role', 'owner')->count());
         $this->assertSame(32, DB::table('slot_prices')->count());
         $this->assertSame(16, DB::table('slot_definitions')->count());
-        $this->assertSame(34, DB::table('permissions')->count());
+        $this->assertSame(35, DB::table('permissions')->count());
         $this->assertTrue(Hash::check('changed-by-owner-1', $this->owner()->password));
         $this->assertSame(7, (int) DB::table('system_settings')->where('key', 'hold_minutes')->value('value'));
     }
@@ -78,7 +78,7 @@ class SeederTest extends TestCase
     public function test_role_defaults_are_loaded(): void
     {
         $this->seedBase();
-        $this->assertSame(34, DB::table('role_permissions')->where('role', 'owner')->count());
+        $this->assertSame(35, DB::table('role_permissions')->where('role', 'owner')->count());
         $this->assertSame(2, DB::table('role_permissions')->where('role', 'pos_operator')->count());
     }
 }
