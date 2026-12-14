@@ -27,6 +27,7 @@
 <link rel="preload" href="{{ asset('fonts/barlow-condensed-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ asset('fonts/dm-sans-latin-500-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/public.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\Assets::url('css/datepop.css') }}">
 </head>
 <body class="public-mode">
 @php($tab = $tab ?? 'slots')

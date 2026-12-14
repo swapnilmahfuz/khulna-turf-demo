@@ -9,6 +9,7 @@
 <title>@yield('title', 'Khulna Turf')</title>
 <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48"><link rel="icon" type="image/png" href="{{ asset('img/icon-192.png') }}" sizes="192x192"><link rel="apple-touch-icon" href="{{ asset('img/apple-touch-icon.png') }}">
 <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/app.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\Assets::url('css/datepop.css') }}">
 </head>
 <body>
 @auth
