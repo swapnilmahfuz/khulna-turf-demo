@@ -25,7 +25,7 @@
   var L = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   var R = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   var CH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  var pop = null, backdrop = null, openFor = null;
+  var pop = null, backdrop = null, openFor = null, openBtn = null;
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function isoOf(y, m, d) { return y + '-' + p2(m + 1) + '-' + p2(d); }     // m is 0-11
@@ -48,12 +48,12 @@
     if (pop) { pop.remove(); pop = null; }
     if (backdrop) { backdrop.remove(); backdrop = null; }
     document.removeEventListener('keydown', onKey, true);
-    document.removeEventListener('mousedown', onAway, true);
+    document.removeEventListener('pointerdown', onAway, true);
     window.removeEventListener('resize', closePop);
-    var f = openFor; openFor = null;
-    if (f && f.focus) { try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    var f = openBtn; openFor = null; openBtn = null;
+    if (f && f.focus) { try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }   // the button, not the text box: on an iPhone that would open the keyboard
   }
-  function onAway(e) { if (pop && !pop.contains(e.target) && !(openFor && openFor.parentNode && openFor.parentNode.contains(e.target))) closePop(); }
+  function onAway(e) { if (backdrop) return; if (pop && !pop.contains(e.target) && !(openFor && openFor.parentNode && openFor.parentNode.contains(e.target))) closePop(); }
   function onKey(e) {
     if (!pop) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); return; }
@@ -79,9 +79,9 @@
     pop = document.createElement('div');
     pop.className = 'dpp' + (isPublic ? ' dpp-pub' : '');
     pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a date');
-    openFor = cfg.txt;
+    openFor = cfg.txt; openBtn = cfg.btn;
     var phone = window.matchMedia && window.matchMedia('(max-width:640px)').matches;
-    if (phone) { backdrop = document.createElement('div'); backdrop.className = 'dpp-bd' + (isPublic ? ' dpp-pub' : ''); backdrop.addEventListener('click', closePop); document.body.appendChild(backdrop); }
+    if (phone) { backdrop = document.createElement('div'); backdrop.className = 'dpp-bd' + (isPublic ? ' dpp-pub' : ''); backdrop.addEventListener('click', function (e) { e.preventDefault(); closePop(); }); document.body.appendChild(backdrop); }   // the sheet closes on the click itself, so the tap never reaches what is underneath
     document.body.appendChild(pop);
 
     function el(tag, cls, html) { var x = document.createElement(tag); if (cls) x.className = cls; if (html) x.innerHTML = html; if (tag === 'button') x.type = 'button'; return x; }
@@ -153,7 +153,7 @@
       window.addEventListener('resize', closePop);
     }
     document.addEventListener('keydown', onKey, true);
-    document.addEventListener('mousedown', onAway, true);
+    document.addEventListener('pointerdown', onAway, true);
   }
 
   function enhance(src) {

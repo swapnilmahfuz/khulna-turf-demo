@@ -31,7 +31,8 @@
 .dpp-ft button{flex:1;height:42px;min-height:0;border-radius:12px;border:1.5px solid var(--dline);background:#fff;font:inherit;font-weight:700;color:var(--dg8);cursor:pointer;padding:0}
 .dpp-ft button:hover:not(:disabled){background:var(--dg1)}
 .dpp-ft button:disabled{opacity:.4;cursor:not-allowed}
-.dpp-bd{display:none}
+.dpp-bd{display:none;-webkit-tap-highlight-color:transparent}
+.dpp button{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 /* public site */
 .dpp-pub{background:#0e2218;color:#f3f8f1;border-color:#1f4a31;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .dpp-pub .dpp-ttl:hover,.dpp-pub .dpp-nav button:hover:not(:disabled),.dpp-pub .dpp-d:hover:not(:disabled):not(.sel),.dpp-pub .dpp-m:hover:not(:disabled),.dpp-pub .dpp-ft button:hover:not(:disabled){background:#143222}
@@ -46,7 +47,7 @@
 @media (max-width:640px){
   .dpp{position:fixed;left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-width:none;border-radius:22px 22px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));animation:dpp-up .18s ease-out}
   @keyframes dpp-up{from{transform:translateY(30%);opacity:.4}to{transform:none;opacity:1}}
-  .dpp-bd{display:block;position:fixed;inset:0;background:rgba(5,15,10,.5);z-index:999}
+  .dpp-bd{display:block;position:fixed;top:0;right:0;bottom:0;left:0;cursor:pointer;background:rgba(5,15,10,.5);z-index:999}
   .dpp-d{width:46px;height:46px;font-size:16px}
   .dpp-ttl{font-size:18px}
 }

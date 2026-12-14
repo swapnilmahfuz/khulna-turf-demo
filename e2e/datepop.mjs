@@ -11,9 +11,9 @@ const errors=[];
 const DMY=iso=>iso.split('-').reverse().join('/');
 const addDays=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 try{
-  for(const [name,vp] of [['computer',{width:1280,height:900}],['phone',{width:390,height:800}]]){
+  for(const [name,vp] of [['computer',{width:1280,height:900}],['phone',{width:390,height:800,hasTouch:true,isMobile:true,deviceScaleFactor:3}]]){
     // ---- staff
-    const ctx=await browser.newContext({viewport:vp});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+    const ctx=await browser.newContext({viewport:{width:vp.width,height:vp.height},hasTouch:!!vp.hasTouch,isMobile:!!vp.isMobile,deviceScaleFactor:vp.deviceScaleFactor||1});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
     await p.goto(BASE+'/login');await p.fill('#login',LOGIN);await p.fill('#password',PASS);await p.click('button.btn');await p.waitForURL('**/dashboard');
     await p.goto(BASE+'/calendar');
     const today=await p.locator('#grid').getAttribute('data-date');
@@ -42,14 +42,14 @@ try{
     await p.keyboard.press('Escape');assert.equal(await p.locator('.dpp').count(),0,name+': Esc closes it');
     // no sideways scroll
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,name+': no sideways scroll');
-    if(name==='phone'){await p.locator('.dpick .dp-btn').click();const b=await p.locator('.dpp').boundingBox();assert.ok(b.y+b.height>=790&&b.width>=388,'the phone shows a bottom sheet');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/datepop-staff-phone.png'});await p.keyboard.press('Escape');}
+    if(name==='phone'){await p.locator('.dpick .dp-btn').tap();const b=await p.locator('.dpp').boundingBox();assert.ok(b.y+b.height>=790&&b.width>=388,'the phone shows a bottom sheet');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/datepop-staff-phone.png'});await p.touchscreen.tap(195,60);assert.equal(await p.locator('.dpp').count(),0,'a tap outside closes the sheet');assert.notEqual(await p.evaluate(()=>document.activeElement&&document.activeElement.tagName),'INPUT','the text box is not focused (no keyboard pops up on an iPhone)');assert.equal(new URL(p.url()).pathname,'/calendar','the tap that closed the sheet did not click anything underneath');}
     else{await p.locator('.dpick .dp-btn').click();await p.waitForTimeout(400);await p.screenshot({path:'/tmp/datepop-staff.png'});await p.keyboard.press('Escape');}
     // a date box with no limits (audit): old days can be chosen
     await p.goto(BASE+'/audit');await p.locator('.dpick .dp-btn').first().click();
     assert.equal(await p.locator('.dpp-d:not(.out):not(:disabled)').count()>=28,true,name+': a date box with no limits has every day open');
     await ctx.close();
     // ---- public
-    const pc=await browser.newContext({viewport:vp});const q=await pc.newPage();q.on('pageerror',e=>errors.push(e.message));
+    const pc=await browser.newContext({viewport:{width:vp.width,height:vp.height},hasTouch:!!vp.hasTouch,isMobile:!!vp.isMobile,deviceScaleFactor:vp.deviceScaleFactor||1});const q=await pc.newPage();q.on('pageerror',e=>errors.push(e.message));
     await q.goto(BASE+'/');
     const ptoday=await q.locator('#pub-date').getAttribute('data-dp-text')!==null?DMY(await q.evaluate(()=>document.querySelector('.pub-pickrow input[type=hidden]').value)):'';
     await q.locator('.pub-pickrow .dp-btn').click();
