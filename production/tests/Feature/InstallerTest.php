@@ -162,9 +162,17 @@ class InstallerTest extends TestCase
         $pre = $this->php(['artisan', 'app:preflight']);
         $this->assertStringContainsString('[OK  ] Cron', $pre->getOutput(), $pre->getOutput());
 
+        // an older update left a new permission without its row (found live, R74): the update step must add it back
+        $lateId = (int) $q('SELECT id FROM '.self::DB.'.permissions WHERE `key` = "booking.late"')[0]['id'];
+        $this->root->exec('DELETE FROM '.self::DB.'.role_permissions WHERE permission_id = '.$lateId);
+        $this->root->exec('DELETE FROM '.self::DB.'.permissions WHERE id = '.$lateId);
+        $this->assertSame(0, (int) $q('SELECT COUNT(*) c FROM '.self::DB.'.permissions WHERE `key` = "booking.late"')[0]['c']);
+
         // update mode: wrong key does nothing, right key runs the migrations again safely
         $this->assertStringNotContainsString('Updated.', $this->page(['do' => 'update', 'install_key' => 'nope']));
         $this->assertStringContainsString('Updated.', $this->page(['do' => 'update', 'install_key' => 'secretkey1234567890secretkey1234567890']));
+        $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM '.self::DB.'.permissions WHERE `key` = "booking.late"')[0]['c'], 'Update adds the missing permission');
+        $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM '.self::DB.'.role_permissions rp JOIN '.self::DB.'.permissions p ON p.id = rp.permission_id WHERE p.`key` = "booking.late" AND rp.role = "staff"')[0]['c'], 'and the Staff default for it');
     }
 
     public function test_an_uploaded_release_zip_is_put_over_the_app_without_touching_env_storage_or_the_key(): void
