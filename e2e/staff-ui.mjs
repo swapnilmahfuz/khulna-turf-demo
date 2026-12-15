@@ -83,6 +83,10 @@ try{
     const today=await p.locator('.dpick .dp-native').getAttribute('min');
     assert.equal(await p.locator('#grid').getAttribute('data-date'),today,'a refresh starts from today again');
     assert.equal(await p.locator('#date').inputValue(),today.split('-').reverse().join('/'),'and the date box says today too, as DD/MM/YYYY (no stale value)');
+    // a booked slot shows name and number: a long one must wrap inside its card, never push the grid wider than the phone
+    {const t2=new Date(Date.now()+2*864e5).toISOString().slice(0,10);await p.fill('#date',t2.split('-').reverse().join('/'));await p.waitForFunction(d=>document.querySelector('#grid')?.dataset.date===d,t2);}   // a day ahead, so no slot is hidden as ended
+    const gw=await p.evaluate(()=>{const v=[...document.querySelectorAll('#grid .slot')].filter(e=>e.offsetParent);v[0].querySelector('.who').textContent='Very Long Group Name Here · 01407505404';return [document.documentElement.scrollWidth,window.innerWidth,Math.max(...v.map(e=>e.getBoundingClientRect().right))];});   // set and measured in one step, so a screen refresh cannot reset it
+    assert.ok(gw[0]<=width+1&&gw[2]<=width+1,`the slot cards stay inside the screen (page ${gw[0]}, cards end at ${Math.round(gw[2])}) at ${width}px`);   // against the phone's real width: a phone widens its own view when something sticks out
     await p.goto(BASE+'/dashboard');
     if(width===360){
       // the Feed page: a 16:9 picture is praised, another shape is only advised against; the page does not break on a phone
