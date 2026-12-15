@@ -275,4 +275,23 @@ class OwnerControlsTest extends TestCase
         $this->post('/login', ['login' => '01712340000', 'password' => 'long-password-1'])->assertRedirect();
         $this->assertAuthenticated();
     }
+
+    /** Found live (2026-12-15): an update whose database step was not finished left the new permission "booking.late" without its row, and saving a person's tick list gave a 500. It now adds what is missing and saves. */
+    public function test_saving_the_tick_list_still_works_when_a_new_permission_row_is_missing(): void
+    {
+        $o = $this->owner();
+        $s = $this->staff();
+        $id = DB::table('permissions')->where('key', 'booking.late')->value('id');
+        DB::table('role_permissions')->where('permission_id', $id)->delete();
+        DB::table('permissions')->where('id', $id)->delete();   // what a half-finished update leaves
+        $ticks = array_values(array_filter(StaffService::tickable(), fn ($k) => Capabilities::roleHasByDefault('staff', $k) && $k !== 'booking.late'));
+        $form = ['name' => $s->name, 'role' => 'staff', 'ticks_sent' => '1'];
+        foreach ($ticks as $k) {
+            $form['perm_'.str_replace('.', '_', $k)] = '1';
+        }
+        $this->actingAs($o)->post("/staff/{$s->id}", $form)->assertSessionHas('status');
+        $this->assertNotNull(DB::table('permissions')->where('key', 'booking.late')->value('id'), 'the missing row is back');
+        $this->assertFalse($this->perm()->can($s->fresh(), 'booking.late'), 'and the person\'s "off" was saved');
+        $this->assertTrue($this->perm()->can($this->staff(), 'booking.create'), 'role defaults are intact');
+    }
 }

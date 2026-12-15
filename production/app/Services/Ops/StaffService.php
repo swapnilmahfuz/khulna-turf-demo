@@ -8,6 +8,7 @@ use App\Services\Audit;
 use App\Services\PermissionService;
 use App\Support\Capabilities;
 use App\Support\Phone;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\DB;
 
 /** Staff management (Owner only): create people, set their role, switch them off, reset passwords, grant the gear (⚙) permissions. */
@@ -108,6 +109,10 @@ class StaffService
             throw BookingException::invalid('The Owner already has everything.');
         }
         $on = array_flip(array_intersect($ticks, self::tickable()));
+        if (DB::table('permissions')->count() < count(Capabilities::ALL)) {
+            app(PermissionSeeder::class)->run();   // a permission row is missing (an unfinished update): add it, then go on
+            $this->permissions->flush();
+        }
         foreach (self::tickable() as $key) {
             $default = Capabilities::roleHasByDefault($u->role, $key);
             $want = isset($on[$key]);
