@@ -294,4 +294,21 @@ class OwnerControlsTest extends TestCase
         $this->assertFalse($this->perm()->can($s->fresh(), 'booking.late'), 'and the person\'s "off" was saved');
         $this->assertTrue($this->perm()->can($this->staff(), 'booking.create'), 'role defaults are intact');
     }
+
+    /** R75: Settings is split into tabs. Every card still exists on the one page (so a browser without scripts sees them all, as before); each card names its tab. */
+    public function test_the_settings_page_names_a_tab_for_every_card(): void
+    {
+        $html = $this->actingAs($this->owner())->get('/settings')->assertOk()->getContent();
+        foreach (['General', 'Public site', 'Online payment', 'SMS', 'Email', 'Prices'] as $label) {
+            $this->assertStringContainsString('>'.$label.'<', $html, "tab: $label");
+        }
+        preg_match_all('/<form class="card" data-tab="([a-z]+)"/', $html, $m);
+        $this->assertSame(11, count($m[1]), 'every settings card belongs to a tab');
+        $tabs = array_values(array_unique($m[1]));
+        sort($tabs);
+        $this->assertSame(['email', 'general', 'payment', 'public', 'sms'], $tabs);
+        $this->assertStringContainsString('ticked in the <b>General</b> tab', $html);
+        // somebody who may not manage settings never sees the page
+        $this->actingAs($this->staff())->get('/settings')->assertForbidden();
+    }
 }

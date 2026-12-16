@@ -11,10 +11,11 @@ const errors=[];
 const DMY=iso=>iso.split('-').reverse().join('/');
 const addDays=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 try{
+  // one sign-in for the whole run (the login box allows only a few tries a minute)
+  let STATE;{const bc=await browser.newContext();const bp=await bc.newPage();await bp.goto(BASE+'/login');await bp.fill('#login',LOGIN);await bp.fill('#password',PASS);await bp.click('button.btn');await bp.waitForURL('**/dashboard');STATE=await bc.storageState();await bc.close();}
   for(const [name,vp] of [['computer',{width:1280,height:900}],['phone',{width:390,height:800,hasTouch:true,isMobile:true,deviceScaleFactor:3}]]){
     // ---- staff
-    const ctx=await browser.newContext({viewport:{width:vp.width,height:vp.height},hasTouch:!!vp.hasTouch,isMobile:!!vp.isMobile,deviceScaleFactor:vp.deviceScaleFactor||1});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(BASE+'/login');await p.fill('#login',LOGIN);await p.fill('#password',PASS);await p.click('button.btn');await p.waitForURL('**/dashboard');
+    const ctx=await browser.newContext({storageState:STATE,viewport:{width:vp.width,height:vp.height},hasTouch:!!vp.hasTouch,isMobile:!!vp.isMobile,deviceScaleFactor:vp.deviceScaleFactor||1});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
     await p.goto(BASE+'/calendar');
     const today=await p.locator('#grid').getAttribute('data-date');
     await p.locator('.dpick .dp-btn').click();
