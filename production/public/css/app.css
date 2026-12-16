@@ -304,3 +304,12 @@ textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:1
 .dpick .dp-native{position:absolute;right:0;bottom:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
 .datebar .dpick{flex:0 0 auto}.datebar .dpick input[data-dp-text]{flex:none;width:9.6em}
 @media (max-width:640px){.datebar .dpick{flex:1 1 100%}.datebar .dpick input[data-dp-text]{flex:1 1 auto;width:auto}}
+
+/* Settings tabs (R75) */
+.settabs{display:flex;gap:8px;overflow-x:auto;max-width:100%;margin:0 0 16px;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.settab{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--border);background:#fff;color:#153f32;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.settab:hover{background:#e8f3e5}
+.settab[aria-selected="true"]{background:#153f32;color:#fff;border-color:#153f32}
+.settab:focus-visible{outline:3px solid #3be07f;outline-offset:2px}
+body:not(.settabs-on) .settabs button{display:none}
+body.settabs-on form.card[data-tab]:not(.on){display:none}

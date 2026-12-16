@@ -12,7 +12,7 @@ try{
   // ---- the Owner writes the cloud message in Settings ----
   const octx=await browser.newContext({viewport:{width:1100,height:900}});const o=await octx.newPage();watch(o);
   await o.goto(BASE+'/login');await o.fill('#login',LOGIN);await o.fill('#password',PASS);await o.click('button.btn');await o.waitForURL('**/dashboard');
-  await o.goto(BASE+'/settings');
+  await o.goto(BASE+'/settings');await o.locator('#settabs .settab',{hasText:'Public site'}).click();
   assert.equal(await o.locator('#offer_text').getAttribute('maxlength'),'20','the box stops typing at 20');
   await o.locator('#offer_text').pressSequentially('Cup entry open');
   assert.equal(await o.locator('#offer_count').innerText(),'14','the live count');

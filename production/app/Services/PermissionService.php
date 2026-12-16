@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Support\Capabilities;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -49,6 +50,12 @@ class PermissionService
         abort_unless(array_key_exists($key, Capabilities::ALL), 422);
         DB::transaction(function () use ($by, $target, $key, $allow) {
             $permissionId = DB::table('permissions')->where('key', $key)->value('id');
+            if ($permissionId === null) {
+                // an update whose database step was not finished can leave a new permission without its row: add what is missing instead of failing (the seeder is safe to repeat)
+                app(PermissionSeeder::class)->run();
+                $this->flush();
+                $permissionId = DB::table('permissions')->where('key', $key)->value('id');
+            }
             $before = DB::table('user_permissions')->where('user_id', $target->id)->where('permission_id', $permissionId)->value('allow');
             DB::table('user_permissions')->where('user_id', $target->id)->where('permission_id', $permissionId)->delete();
             if ($allow !== null) {

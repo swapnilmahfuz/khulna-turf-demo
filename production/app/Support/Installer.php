@@ -280,11 +280,11 @@ class Installer
         return ['ok' => true, 'message' => "New files are in ({$count} files).", 'version' => $version];
     }
 
-    /** Update after a new zip was uploaded: run the new migrations and rebuild the caches. Needs the install key. */
+    /** Update after a new zip was uploaded: run the new migrations, add any new permissions (R74: this step was missing, so a new permission never got its row), and rebuild the caches. Needs the install key. */
     public function update(): array
     {
         try {
-            $this->callArtisan(['migrate' => ['--force' => true], 'optimize:clear' => [], 'optimize' => []]);
+            $this->callArtisan(['migrate' => ['--force' => true], 'db:seed' => ['--class' => 'Database\\Seeders\\PermissionSeeder', '--force' => true], 'optimize:clear' => [], 'optimize' => []]);
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => mb_substr($e->getMessage(), 0, 300)];
         }
