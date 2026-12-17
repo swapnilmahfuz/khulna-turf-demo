@@ -2,16 +2,18 @@
 @section('title', 'Slots · Khulna Turf')
 @section('content')
 @if (session('public_notice'))<p class="pub-notice" role="alert">{{ session('public_notice') }}</p>@endif
+@if (! empty($payOpen))@include('public._open', ['open' => $payOpen])@endif
 @php
   $icons = ['moon' => '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', 'sunrise' => '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8"/>', 'sun' => '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>', 'bolt' => '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'];
   $groups = [['Night', '12:00 am – 6:00 am', 'moon', 1], ['Morning', '6:00 am – 12:00 pm', 'sunrise', 5], ['Afternoon', '12:00 pm – 6:00 pm', 'sun', 9], ['Evening · prime time', '6:00 pm – 12:00 am · floodlights on', 'bolt', 13]];
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
-  $bookUrl = fn ($x) => ($onlineOpen ?? false) && $x['status'] === 'Available' ? url('/book/'.($x['date'] ?? $date).'/'.$x['slot_no']) : null;
-  $card = function ($x, $i) use ($bookUrl, $date) {
+  $isMine = fn ($x) => array_key_exists(($x['date'] ?? $date).'#'.$x['slot_no'], $mine ?? []);
+  $bookUrl = fn ($x) => ($onlineOpen ?? false) && ($x['status'] === 'Available' || ($x['status'] === 'In progress' && $isMine($x))) ? url('/book/'.($x['date'] ?? $date).'/'.$x['slot_no']) : null;
+  $card = function ($x, $i) use ($bookUrl, $isMine, $date) {
       $dshort = \Carbon\CarbonImmutable::parse($x['date'] ?? $date)->format('D, j M Y');
-      $c = strtolower($x['status']); $prime = ! empty($x['hot']) && $c !== 'ended';
-      $html = '<div class="ps '.$c.($prime ? ' pc' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div><div class="d">'.e($dshort).'</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
+      $c = str_replace(' ', '', strtolower($x['status'])); $prime = ! empty($x['hot']) && $c !== 'ended'; $yours = $c === 'inprogress' && $isMine($x);
+      $html = '<div class="ps '.$c.($prime ? ' pc' : '').($yours ? ' yours' : '').'" data-pub-slot="'.$x['slot_no'].'" style="--i:'.$i.'">'.($prime ? '<span class="prime">HOT</span>' : '').($yours ? '<span class="prime yours-tag">YOURS</span>' : '').'<div class="srow"><span class="n">SLOT '.str_pad($x['slot_no'], 2, '0', STR_PAD_LEFT).'</span><b class="pill '.$c.'">'.e($x['status']).'</b></div><div><div class="t">'.e($x['start']).'</div><div class="e">to '.e($x['end']).' · 90 min</div><div class="d">'.e($dshort).'</div></div><div class="srow"><span class="p">৳'.number_format($x['price']).'</span><small>per slot</small></div></div>';
       return ($u = $bookUrl($x)) ? '<a class="ps-link" href="'.e($u).'" aria-label="Book slot '.e($x['start']).'">'.$html.'</a>' : $html;
   };
   $dt = \Carbon\CarbonImmutable::parse($date);
@@ -29,7 +31,7 @@
 @include('public._offers', ['banners' => $banners ?? []])
 <section class="pub-section">
   <div class="pub-datehead"><div><h2 class="disp pub-h2">{{ $dt->format('l, j F Y') }}</h2><p class="pub-sub">{{ $free }} of 16 slots available on this day · pick a day, you can look up to {{ $publicDays }} {{ $publicDays === 1 ? 'day' : 'days' }} ahead.</p></div>
-    <div class="pub-legendrow">@foreach (['Available', 'Booked', 'Reserved', 'Unavailable', 'Ended'] as $x)<b class="pill {{ strtolower($x) }}">{{ $x }}</b>@endforeach</div></div>
+    <div class="pub-legendrow">@foreach (['Available', 'In progress', 'Booked', 'Reserved', 'Unavailable', 'Ended'] as $x)<b class="pill {{ str_replace(' ', '', strtolower($x)) }}">{{ $x }}</b>@endforeach</div></div>
   <div class="pub-days">
     @foreach ($days as $d)@php
       $di = \Carbon\CarbonImmutable::parse($d); $wk = in_array((int) $di->format('N'), [5, 6], true);
@@ -82,4 +84,4 @@
   </div>
 </section>
 @endsection
-@push('scripts')<script src="{{ \App\Support\Assets::url('js/hero.js') }}" defer></script>@if (! empty($banners))<script src="{{ \App\Support\Assets::url('js/offers.js') }}" defer></script>@endif @endpush
+@push('scripts')<script src="{{ \App\Support\Assets::url('js/hero.js') }}" defer></script>@if (! empty($payOpen))<script src="{{ \App\Support\Assets::url('js/open-payments.js') }}" defer></script>@endif @if (! empty($banners))<script src="{{ \App\Support\Assets::url('js/offers.js') }}" defer></script>@endif @endpush

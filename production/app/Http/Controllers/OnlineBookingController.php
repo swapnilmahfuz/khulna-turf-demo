@@ -8,6 +8,7 @@ use App\Services\Online\OnlineBookingService;
 use App\Services\Online\PaymentSettings;
 use App\Services\Settings;
 use App\Support\BusinessClock;
+use App\Support\OpenPayments;
 use App\Support\Qr;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -26,8 +27,14 @@ class OnlineBookingController extends Controller
         return ['phone' => $phone, 'tel' => preg_replace('/[^0-9+]/', '', $phone)];
     }
 
-    public function form(string $date, int $slot, OnlineBookingService $online, Settings $settings): View|RedirectResponse
+    public function form(Request $request, string $date, int $slot, OnlineBookingService $online, Settings $settings): View|Response|RedirectResponse
     {
+        // R77: pressed Back from the payment page? This slot is held for THIS browser's own open payment: show it, with Continue and Cancel, instead of "taken".
+        foreach ($online->openList(OpenPayments::tokens($request)) as $c) {
+            if ($c->slot_date === $date && (int) $c->slot_no === $slot) {
+                return response()->view('online.open', ['c' => $c, 'contact' => $this->contact($settings), 'live' => false])->header('Cache-Control', 'no-store, private');
+            }
+        }
         $a = $online->availability();
         try {
             $q = $a['open'] ? $online->quote($date, $slot) : null;
@@ -35,7 +42,7 @@ class OnlineBookingController extends Controller
             return redirect('/')->with('public_notice', $e->getMessage());
         }
 
-        return view('online.form', ['a' => $a, 'q' => $q, 'contact' => $this->contact($settings), 'live' => false]);
+        return response()->view('online.form', ['a' => $a, 'q' => $q, 'contact' => $this->contact($settings), 'live' => false])->header('Cache-Control', 'no-store, private');
     }
 
     public function start(Request $request, OnlineBookingService $online): RedirectResponse
@@ -44,13 +51,45 @@ class OnlineBookingController extends Controller
             return redirect('/');
         }
         $data = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'slot' => ['required', 'integer', 'between:1,16'], 'name' => ['required', 'string', 'max:100'], 'mobile' => ['required', 'string', 'max:20'], 'amount' => ['required', 'integer', 'min:1']]);
+        $own = OpenPayments::tokens($request);
         try {
-            $r = $online->start($data, (string) $request->ip());
+            $r = $online->start($data, (string) $request->ip(), $own);
         } catch (BookingException $e) {
             return back()->withErrors(['online' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->away($r['redirect_url']);
+        return redirect()->away($r['redirect_url'])->withCookie(OpenPayments::cookie(array_merge([$r['token']], $own)));
+    }
+
+    /** R77: "my slots": whatever this browser has open, so a customer who pressed Back and forgot which slot he chose can find it again. */
+    public function mine(Request $request): Response
+    {
+        return response()->view('online.mine', ['open' => OpenPayments::list($request), 'live' => false])->header('Cache-Control', 'no-store, private')->header('X-Robots-Tag', 'noindex');
+    }
+
+    /** R77: back to the payment page of a payment that is still open (the Continue button). The secret token in the link is the proof. */
+    public function continue(string $token, OnlineBookingService $online): RedirectResponse
+    {
+        $c = $online->byToken($token);
+        abort_if($c === null, 404);
+        $url = $online->continueUrl($c);
+        if ($url === null) {
+            return redirect('/')->with('public_notice', 'That payment is not open any more. Please choose a slot again.');
+        }
+
+        return redirect()->away($url)->header('Cache-Control', 'no-store, private');
+    }
+
+    /** R77: the customer changed his mind: let the slot go at once. If the payment page is still open in another tab and he pays there, the late payment is handled as always (booked if the slot is still free, else paid back). */
+    public function release(Request $request, string $token, OnlineBookingService $online): RedirectResponse
+    {
+        $c = $online->byToken($token);
+        abort_if($c === null, 404);
+        $wasOpen = $c->status === 'pending';
+        $online->fail($c, 'cancelled');
+        $rest = array_values(array_diff(OpenPayments::tokens($request), [$token]));
+
+        return redirect('/')->with('public_notice', $wasOpen ? 'Cancelled. Nothing was charged and the slot is free again.' : 'That payment was already finished.')->withCookie(OpenPayments::cookie($rest));
     }
 
     /** The gateway sends the customer back here (success / fail / cancel). The page itself proves nothing: the server asks the gateway. */

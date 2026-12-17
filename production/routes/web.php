@@ -52,6 +52,9 @@ Route::middleware('throttle:public')->group(function () {
 Route::middleware('throttle:public')->group(function () {
     Route::get('/book/{date}/{slot}', [OnlineBookingController::class, 'form'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'slot' => '\d{1,2}'])->name('online.form');
     Route::post('/book', [OnlineBookingController::class, 'start'])->name('online.start');
+    Route::get('/my-slots', [OnlineBookingController::class, 'mine'])->name('pay.mine');   // R77: "my slot cart": the slots this browser has open
+    Route::get('/pay/continue/{token}', [OnlineBookingController::class, 'continue'])->name('pay.continue');   // R77: back to the gateway page of the payment that is still open
+    Route::post('/pay/release/{token}', [OnlineBookingController::class, 'release'])->name('pay.release');   // R77: let the slot go now
     Route::get('/pay/result/{token}', [OnlineBookingController::class, 'result'])->name('pay.result');
     Route::get('/ticket/{token}', [OnlineBookingController::class, 'ticket'])->name('ticket');
     Route::get('/ticket/{token}/image.svg', [OnlineBookingController::class, 'ticketImage'])->name('ticket.image');

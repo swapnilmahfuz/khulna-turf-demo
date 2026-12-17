@@ -14,6 +14,7 @@ use App\Services\Online\PaymentGateway;
 use App\Services\Online\SslCommerzGateway;
 use App\Services\Settings;
 use App\Services\Sms\LogSmsGateway;
+use App\Support\OpenPayments;
 use App\Support\Preflight;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,12 +117,12 @@ class OnlineBookingTest extends TestCase
         $hold = DB::table('slot_holds')->first();
         $this->assertNull($hold->user_id);
         $this->assertSame('hold', DB::table('slot_occupancies')->value('kind'));
-        $this->assertSame('Booked', $this->getJson('/api/public/slots?date=2026-12-05')->json('13.status'), 'the public sees it as taken');
+        $this->assertSame('In progress', $this->getJson('/api/public/slots?date=2026-12-05')->json('13.status'), 'the public sees it as being paid for (R77), not as booked');
         $this->assertSame('hold', collect(app(SlotService::class)->forDate('2026-12-05'))->firstWhere('slot_no', 14)['status']);
         $this->get(route('pay.fake', $c->token))->assertOk()->assertSee('FAKE payment gateway');
         // nobody else can take it, staff included
         $this->assertSame('SLOT_TAKEN', $this->code(fn () => app(HoldService::class)->create($this->staff(), '2026-12-05', 14)));
-        $this->assertSame('SLOT_TAKEN', $this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 14, 'name' => 'Other', 'mobile' => '01822222222', 'amount' => 500], '198.51.100.9')));
+        $this->assertSame('SLOT_HELD', $this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 14, 'name' => 'Other', 'mobile' => '01822222222', 'amount' => 500], '198.51.100.9')), 'somebody else is paying for it');
     }
 
     public function test_the_amount_must_be_between_the_minimum_advance_and_the_price(): void
@@ -150,22 +151,143 @@ class OnlineBookingTest extends TestCase
         $this->assertSame(0, DB::table('online_checkouts')->count(), 'the hidden field filled = a robot');
     }
 
-    public function test_one_open_payment_per_mobile_and_per_address_and_three_an_hour(): void
+    public function test_up_to_three_open_payments_per_customer_and_a_count_per_hour(): void
+    {
+        $svc = fn (int $slot, string $mobile = '01711111111', string $ip = '203.0.113.5') => $this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => $slot, 'name' => 'X', 'mobile' => $mobile, 'amount' => 500], $ip));
+        $a = $this->checkout();                       // slot 14
+        $this->assertNull($svc(15), 'a second window is fine (R77)');
+        $this->assertNull($svc(16), 'and a third');
+        $this->assertSame('PAYMENT_OPEN', $svc(12), 'a 4th open one is refused (same mobile)');
+        $this->assertSame(3, DB::table('online_checkouts')->where('status', 'pending')->count());
+        $this->press($a, 'cancel');
+        $this->assertNull($svc(12), 'a window is free again after a cancel');
+        // an address shared by many people (a phone network) allows more than one customer
+        $this->assertNull($svc(11, '01833333333', '203.0.113.5'), 'another customer from the same address');
+    }
+
+    public function test_the_hourly_count_stops_a_robot_but_not_a_customer_who_changes_his_mind(): void
+    {
+        $svc = fn (int $slot) => $this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => $slot, 'name' => 'X', 'mobile' => '01711111111', 'amount' => 500], '203.0.113.5'));
+        foreach ([14, 15, 16, 13, 12, 11] as $slot) {
+            $this->assertNull($svc($slot), "start #$slot");
+            $this->press(DB::table('online_checkouts')->orderByDesc('id')->first(), 'cancel');
+        }
+        $this->assertSame('TOO_MANY', $svc(10), 'the 7th start within the hour');
+        Carbon::setTestNow(now()->addMinutes(61));
+        $this->assertNull($svc(10), 'fine again an hour later');
+    }
+
+    /** The cookie the browser keeps (what the server set on the first Pay), to send with later requests. */
+    private function withOwn(array $tokens): static
+    {
+        return $this->withCookie(OpenPayments::COOKIE, json_encode($tokens));
+    }
+
+    /** A different browser: no cookie (the test case keeps default cookies between requests, a real stranger would not have ours). */
+    private function stranger(): static
+    {
+        $this->defaultCookies = [];
+
+        return $this;
+    }
+
+    public function test_pressing_pay_gives_the_browser_a_cookie_with_its_open_payment(): void
+    {
+        $r = $this->start();
+        $c = DB::table('online_checkouts')->first();
+        $r->assertCookie(OpenPayments::COOKIE);
+        $this->assertNotEmpty($c->redirect_url, 'the payment page address is kept, so Continue can go back to it');
+    }
+
+    public function test_back_from_the_payment_page_the_customer_sees_his_own_open_payment_and_can_continue_or_cancel(): void
     {
         $c = $this->checkout();
-        $this->assertSame('PAYMENT_OPEN', $this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 15, 'name' => 'X', 'mobile' => '01711111111', 'amount' => 500], '198.51.100.1')), 'same mobile');
-        $this->assertSame('PAYMENT_OPEN', $this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 15, 'name' => 'X', 'mobile' => '01833333333', 'amount' => 500], '203.0.113.5')), 'same address');
-        $this->press($c, 'cancel');
-        $this->assertNull($this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 15, 'name' => 'X', 'mobile' => '01711111111', 'amount' => 500], '203.0.113.5')), 'free again after a cancel');
-        DB::table('online_checkouts')->orderByDesc('id')->first();
-        $second = DB::table('online_checkouts')->orderByDesc('id')->first();
-        $this->press($second, 'fail');
-        $third = $this->checkout(['slot' => 16]);
-        $this->press($third, 'cancel');
-        $this->assertSame('TOO_MANY', $this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 12, 'name' => 'X', 'mobile' => '01711111111', 'amount' => 500], '203.0.113.5')), 'a 4th start within the hour');
-        $this->nowIs('2026-12-02 10:00:00');
-        Carbon::setTestNow(now()->addMinutes(61));
-        $this->assertNull($this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 12, 'name' => 'X', 'mobile' => '01711111111', 'amount' => 500], '203.0.113.5')));
+        // the same browser: the slot page says so at the top, marks the slot as "yours" and keeps it linked
+        $page = $this->withOwn([$c->token])->get('/?date=2026-12-05')->assertOk();
+        $page->assertSee('Your slot in progress')->assertSee('Continue payment')->assertSee('Cancel')->assertSee('yours-tag', false)->assertSee(route('pay.continue', $c->token), false);
+        $page->assertSee('My slots');
+        $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
+        $this->assertStringContainsString('class="pill inprogress"', $page->getContent(), 'the legend has the new colour');
+        // a stranger sees only "In progress": no banner, no token, no name, no amount
+        $other = $this->stranger()->get('/?date=2026-12-05')->assertOk();
+        $other->assertDontSee('Your slot in progress')->assertDontSee('yours-tag', false)->assertDontSee($c->token)->assertDontSee('Rahim Uddin')->assertDontSee('My slots');
+        $this->assertStringContainsString('In progress', $other->getContent());
+        // pressing the slot (Back, then tap) shows the open payment instead of "taken"
+        $this->withOwn([$c->token])->get('/book/2026-12-05/14')->assertOk()->assertSee('Your payment is')->assertSee('Continue payment')->assertSee('Cancel this payment');
+        // Continue goes back to the very same payment page
+        $this->get(route('pay.continue', $c->token))->assertRedirect(route('pay.fake', $c->token));
+        // a stranger pressing the same slot is told somebody is paying
+        $this->stranger()->get('/book/2026-12-05/14')->assertRedirect('/')->assertSessionHas('public_notice', fn ($m) => str_contains($m, 'Someone is paying for this slot right now'));
+    }
+
+    public function test_my_slots_lists_what_this_browser_has_open_and_nothing_else(): void
+    {
+        $a = $this->checkout();
+        $b = $this->checkout(['slot' => 15, 'name' => 'Other Name'], '203.0.113.5');
+        $this->stranger()->get('/my-slots')->assertOk()->assertSee('You have no payment open right now')->assertDontSee($a->token);
+        $r = $this->withOwn([$a->token, $b->token])->get('/my-slots')->assertOk()->assertSee('Your slots in progress')->assertSee(route('pay.continue', $a->token), false)->assertSee(route('pay.continue', $b->token), false)->assertSee('MY SLOTS');
+        $this->assertStringContainsString('no-store', (string) $r->headers->get('Cache-Control'));
+        $this->assertStringContainsString('noindex', (string) $r->headers->get('X-Robots-Tag'));
+        // somebody else's token in my cookie shows nothing for it once it is not open
+        $this->press($a, 'cancel');
+        $this->withOwn([$a->token, $b->token])->get('/my-slots')->assertDontSee(route('pay.continue', $a->token), false)->assertSee(route('pay.continue', $b->token), false);
+        // a made-up cookie is ignored
+        $this->withOwn(['nope', str_repeat('x', 40)])->get('/my-slots')->assertOk()->assertSee('You have no payment open right now');
+    }
+
+    public function test_pressing_pay_again_for_the_same_slot_goes_back_to_the_same_payment(): void
+    {
+        $c = $this->checkout();
+        $this->assertSame(1, DB::table('slot_holds')->count());
+        // the same browser (its cookie), even with another mobile typed
+        $r = $this->withOwn([$c->token])->withServerVariables(['REMOTE_ADDR' => '198.51.100.77'])->post('/book', ['date' => '2026-12-05', 'slot' => 14, 'name' => 'Rahim', 'mobile' => '01955555555', 'amount' => 500, 'website' => '']);
+        $r->assertRedirect(route('pay.fake', $c->token));
+        // no cookie, but the same mobile from the same address
+        $this->stranger()->start()->assertRedirect(route('pay.fake', $c->token));
+        $this->assertSame(1, DB::table('online_checkouts')->count(), 'no second payment');
+        $this->assertSame(1, DB::table('slot_holds')->count(), 'no second hold');
+        // another person is refused
+        $this->stranger()->withServerVariables(['REMOTE_ADDR' => '198.51.100.9'])->post('/book', ['date' => '2026-12-05', 'slot' => 14, 'name' => 'Other', 'mobile' => '01822222222', 'amount' => 500, 'website' => ''])->assertSessionHasErrors('online');
+        $this->assertSame(1, DB::table('slot_holds')->count());
+    }
+
+    public function test_cancel_lets_the_slot_go_at_once_and_it_can_be_taken_by_anybody(): void
+    {
+        $c = $this->checkout();
+        $this->withOwn([$c->token])->post(route('pay.release', $c->token))->assertRedirect('/')->assertSessionHas('public_notice', fn ($m) => str_contains($m, 'Cancelled'));
+        $this->assertSame('cancelled', DB::table('online_checkouts')->where('id', $c->id)->value('status'));
+        $this->assertSame(0, DB::table('slot_holds')->count());
+        $this->assertSame('Available', $this->getJson('/api/public/slots?date=2026-12-05')->json('13.status'));
+        // somebody else can book it now
+        $this->assertNull($this->code(fn () => app(OnlineBookingService::class)->start(['date' => '2026-12-05', 'slot' => 14, 'name' => 'Other', 'mobile' => '01822222222', 'amount' => 500], '198.51.100.9')));
+        // Continue on a payment that is not open any more goes home with a note
+        $this->get(route('pay.continue', $c->token))->assertRedirect('/')->assertSessionHas('public_notice');
+        // a paid booking is never touched by a Cancel press
+        $p = $this->checkout(['slot' => 3, 'mobile' => '01933333333'], '198.51.100.20');
+        FakeGateway::press($p->tran_id, 'success');
+        $this->get(route('pay.success', $p->token));
+        $this->assertSame('paid', DB::table('online_checkouts')->where('id', $p->id)->value('status'));
+        $this->post(route('pay.release', $p->token));
+        $this->assertSame('paid', DB::table('online_checkouts')->where('id', $p->id)->value('status'));
+        $this->assertSame(1, DB::table('bookings')->where('slot_no', 3)->count());
+    }
+
+    public function test_a_payment_that_ran_out_of_time_is_not_open_and_shows_nowhere(): void
+    {
+        $c = $this->checkout();
+        Carbon::setTestNow(now()->addMinutes(6));
+        $this->withOwn([$c->token])->get('/?date=2026-12-05')->assertOk()->assertDontSee('Your slot in progress')->assertDontSee('My slots');
+        $this->get(route('pay.continue', $c->token))->assertRedirect('/');
+        $this->assertSame('Available', $this->getJson('/api/public/slots?date=2026-12-05')->json('13.status'), 'the slot is free again');
+    }
+
+    public function test_the_public_page_data_still_holds_no_customer_details_with_open_payments(): void
+    {
+        $c = $this->checkout(['name' => 'Rahim Uddin']);
+        $json = $this->getJson('/api/public/slots?date=2026-12-05')->getContent();
+        foreach (['Rahim', '01711111111', $c->token, 'KT'] as $needle) {
+            $this->assertStringNotContainsString($needle, $json, "the public slot list never carries $needle");
+        }
     }
 
     public function test_a_gateway_that_cannot_open_leaves_no_hold_behind(): void

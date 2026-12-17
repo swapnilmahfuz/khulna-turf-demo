@@ -31,6 +31,7 @@
 </head>
 <body class="public-mode">
 @php($tab = $tab ?? 'slots')
+@php($myOpen = count(\App\Support\OpenPayments::list(request())))
 <div class="public fresh">
   <div class="public-top" role="banner">
     <a class="pub-brand" href="{{ url('/') }}"><img src="{{ asset('img/khulna-turf-logo.png') }}" alt="Khulna Turf logo, football turf in Khulna" width="46" height="46"><span><b class="disp">Khulna Turf</b><small>OPEN 24 HOURS</small></span></a>
@@ -54,6 +55,7 @@
     <a class="public-staff" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Staff workspace' : 'Staff login' }}</a>
   </div>
 </div>
+@if ($myOpen > 0 && $tab !== 'mine')<a class="pub-cart" href="{{ route('pay.mine') }}" aria-label="My slots: {{ $myOpen }} in progress"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>My slots</span><b class="mine-n">{{ $myOpen }}</b></a>@endif
 <script src="{{ \App\Support\Assets::url('js/dates.js') }}" defer></script>
 <script src="{{ \App\Support\Assets::url('js/public.js') }}"></script>
 @stack('scripts')

@@ -286,7 +286,7 @@ try{
   await cust.fill('#name','Karim Test');await cust.fill('#mobile','01755555555');await cust.fill('#amount','600');
   await cust.getByRole('button',{name:'Pay securely'}).click();
   await cust.getByText('FAKE payment gateway').waitFor();
-  assert.equal(await p.request.get(BASE+'/api/public/slots?date='+odate).then(r=>r.json()).then(a=>a.filter(x=>x.status==='Booked').length),1,'at the payment page the slot is held');
+  assert.equal(await p.request.get(BASE+'/api/public/slots?date='+odate).then(r=>r.json()).then(a=>a.filter(x=>x.status==='In progress').length),1,'at the payment page the slot is held and shows as In progress (not Booked)');
   await cust.getByRole('button',{name:'Pay successfully'}).click();
   await cust.getByRole('heading',{name:/ticket/i}).waitFor();
   await cust.waitForFunction(()=>{const i=document.getElementById('ticket-img');return i&&i.complete&&i.naturalWidth>0;});

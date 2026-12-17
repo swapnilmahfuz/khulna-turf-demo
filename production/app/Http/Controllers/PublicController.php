@@ -14,9 +14,11 @@ use App\Services\Public\NewsService;
 use App\Services\Public\PublicSlots;
 use App\Services\Settings;
 use App\Support\BusinessClock;
+use App\Support\OpenPayments;
 use App\Support\Seo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -30,7 +32,7 @@ class PublicController extends Controller
         return ['phone' => $phone, 'tel' => preg_replace('/[^0-9+]/', '', $phone)];
     }
 
-    public function slots(Request $request, PublicSlots $public, BusinessClock $clock, NewsService $news, Settings $settings): View
+    public function slots(Request $request, PublicSlots $public, BusinessClock $clock, NewsService $news, Settings $settings): View|Response
     {
         $today = $clock->today();
         $max = $public->maxDate();
@@ -61,14 +63,23 @@ class PublicController extends Controller
             }
         }
         $latest = $news->published()[0] ?? null;
+        // R77: this browser's own open payments (from its cookie): shown on top, and their slots are marked. Nobody else ever sees them.
+        $open = app(OnlineBookingService::class)->openList(OpenPayments::tokens($request));
+        $mine = [];
+        foreach ($open as $c) {
+            $mine[$c->slot_date.'#'.$c->slot_no] = $c;
+        }
 
-        return view('public.slots', [
+        $page = view('public.slots', [
+            'payOpen' => $open, 'mine' => $mine,
             'more' => $more,
             'date' => $date, 'today' => $today, 'max' => $max, 'publicDays' => (int) $settings->get('public_slots_days'), 'list' => $list, 'days' => $days, 'free' => count(array_filter($list, fn ($s) => $s['status'] === 'Available')),
             'todayFree' => $todayFree, 'nextFree' => $todayFree[0] ?? null, 'fromPrice' => app(PriceService::class)->regularLowest(Turf::main()->id), 'latest' => $latest,
             'contact' => $this->contact($settings), 'live' => app(LiveService::class)->publicState()['live'],
             'onlineOpen' => app(OnlineBookingService::class)->availability()['open'], 'offer' => $settings->offer(), 'banners' => app(OfferBanners::class)->visible(),
         ]);
+
+        return $open === [] ? $page : response($page)->header('Cache-Control', 'no-store, private');
     }
 
     /** "Football turf in Khulna": the facts a person (and Google) looks for: where, how much, when, how to book (R63). Everything comes from the real settings. */
