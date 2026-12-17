@@ -119,6 +119,10 @@ jobs:
         run: node e2e/datepop.mjs
         env:
           BASE_URL: http://127.0.0.1:8000
+      - name: Open online payments (Back, My slots, Continue, Cancel) in a real browser
+        run: node e2e/online-resume.mjs
+        env:
+          BASE_URL: http://127.0.0.1:8000
       - name: Settings tabs in a real browser
         run: node e2e/settings-tabs.mjs
         env:

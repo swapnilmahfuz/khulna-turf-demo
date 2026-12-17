@@ -115,11 +115,11 @@ class PublicSiteTest extends TestCase
         $s = $this->staff();
         $this->setPin();
         $b = $this->bookSlot($s, '2026-12-05', 14, 500);                                    // Booked
-        app(HoldService::class)->create($this->staff(), '2026-12-05', 15);   // held shows as Booked
+        app(HoldService::class)->create($this->staff(), '2026-12-05', 15);   // held shows as "In progress" (R77)
         $m = app(MaintenanceService::class)->blockDay($this->owner(), '2026-12-05', 'pitch care');  // 16 + 14,15 conflicts
         $rows = collect($this->getJson('/api/public/slots?date=2026-12-05')->json())->keyBy('slot_no');
         $this->assertSame('Booked', $rows[14]['status']);
-        $this->assertSame('Booked', $rows[15]['status'], 'a held slot shows as Booked');
+        $this->assertSame('In progress', $rows[15]['status'], 'a held slot shows as In progress, not Booked (R77)');
         $this->assertSame('Unavailable', $rows[1]['status'], 'maintenance');
         $this->assertSame('Unavailable', $rows[16]['status']);
         $today = collect($this->getJson('/api/public/slots?date=2026-12-02')->json())->keyBy('slot_no');

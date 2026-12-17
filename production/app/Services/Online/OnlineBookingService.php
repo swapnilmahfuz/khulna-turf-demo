@@ -30,6 +30,15 @@ use Illuminate\Support\Str;
  */
 class OnlineBookingService
 {
+    /** R77: one customer may keep up to 3 payment windows open at the same time (to try another slot without waiting), and every start is counted per hour. */
+    public const MAX_OPEN_PER_MOBILE = 3;
+
+    public const MAX_OPEN_PER_IP = 6;      // phone networks share one address between many people, so this is wider than the mobile limit
+
+    public const MAX_STARTED_PER_HOUR_MOBILE = 6;
+
+    public const MAX_STARTED_PER_HOUR_IP = 12;
+
     public function __construct(
         private PaymentGateway $gateway,
         private HoldService $holds,
@@ -79,6 +88,9 @@ class OnlineBookingService
         if ($row['ended']) {
             throw BookingException::pastSlot();
         }
+        if ($row['status'] === 'hold') {
+            throw new BookingException('SLOT_HELD', 'Someone is paying for this slot right now. If they do not finish, it opens again in a few minutes.', 409);
+        }
         if ($row['status'] !== 'available') {
             throw BookingException::slotTaken();
         }
@@ -91,9 +103,10 @@ class OnlineBookingService
 
     /**
      * @param  array{date:string,slot:int|string,name:string,mobile:string,amount:int|string}  $in
-     * @return array{token:string,redirect_url:string}
+     * @param  array<int,string>  $ownTokens  the open payments this browser already holds (its cookie)
+     * @return array{token:string,redirect_url:string,resumed:bool}
      */
-    public function start(array $in, string $ip): array
+    public function start(array $in, string $ip, array $ownTokens = []): array
     {
         $a = $this->availability();
         if (! $a['open']) {
@@ -108,12 +121,18 @@ class OnlineBookingService
             throw BookingException::invalid('Enter a valid mobile number (01XXXXXXXXX or +8801XXXXXXXXX).');
         }
         $slot = (int) ($in['slot'] ?? 0);
+        // R77: the same customer pressing Pay again for the slot he is already paying for (Back button, a double tap, a reload) goes back to THAT payment:
+        // no second hold, no second payment. Only this browser's own payment, or the same mobile from the same address, counts as "the same customer".
+        $again = $this->openFor((string) ($in['date'] ?? ''), $slot, $mobile, $ip, $ownTokens);
+        if ($again !== null && $again->redirect_url !== null && $again->redirect_url !== '') {
+            return ['token' => $again->token, 'redirect_url' => $again->redirect_url, 'resumed' => true];
+        }
         $q = $this->quote((string) ($in['date'] ?? ''), $slot);
         if (! preg_match('/^\d{1,7}$/', (string) ($in['amount'] ?? '')) || (int) $in['amount'] < $q['min'] || (int) $in['amount'] > $q['price']) {
             throw BookingException::invalid("Pay at least ৳{$q['min']} and at most ৳{$q['price']}.");
         }
         $amount = (int) $in['amount'];
-        $this->guard($mobile, $ip);
+        $this->guard($mobile, $ip, $ownTokens);
 
         $minutes = max(1, (int) $this->settings->get('online_hold_minutes'));
         $hold = $this->holds->createForOnline($q['date'], $slot, $minutes);   // throws SLOT_TAKEN when somebody else is first
@@ -140,23 +159,68 @@ class OnlineBookingService
             }
             throw new BookingException('GATEWAY_ERROR', 'The payment page could not be opened. Please try again in a minute.', 502);
         }
-        DB::table('online_checkouts')->where('id', $id)->update(['gateway_session_key' => $g['session_key'], 'updated_at' => now()]);
+        DB::table('online_checkouts')->where('id', $id)->update(['gateway_session_key' => $g['session_key'], 'redirect_url' => mb_substr((string) $g['redirect_url'], 0, 2000), 'updated_at' => now()]);
         $this->audit->record('online.checkout', ['online_checkouts', $id], null, ['slot' => "{$q['date']} #{$slot}", 'amount' => $amount, 'total' => $q['price']], $this->systemUser());
 
-        return ['token' => $token, 'redirect_url' => $g['redirect_url']];
+        return ['token' => $token, 'redirect_url' => $g['redirect_url'], 'resumed' => false];
     }
 
-    /** One open payment per mobile and per address, and at most 3 started per hour (nobody can lock up the whole day). */
-    private function guard(string $mobile, string $ip): void
+    /** An open (pending, not yet expired) payment of this customer for exactly this slot, or null. */
+    private function openFor(string $date, int $slot, string $mobile, string $ip, array $ownTokens): ?object
     {
         $now = $this->clock->now()->format('Y-m-d H:i:s');
-        $open = DB::table('online_checkouts')->where('status', 'pending')->where('expires_at', '>', $now)->where(fn ($q) => $q->where('customer_mobile', $mobile)->orWhere('client_ip', $ip))->count();
-        if ($open > 0) {
-            throw new BookingException('PAYMENT_OPEN', 'You already have a payment open. Finish it, or wait a few minutes and try again.', 429);
+
+        return DB::table('online_checkouts')->where('status', 'pending')->where('expires_at', '>', $now)->where('slot_date', $date)->where('slot_no', $slot)
+            ->where(fn ($q) => $q->whereIn('token', $ownTokens === [] ? ['-'] : $ownTokens)->orWhere(fn ($w) => $w->where('customer_mobile', $mobile)->where('client_ip', $ip)))
+            ->orderByDesc('id')->first();
+    }
+
+    /**
+     * The open payments this browser holds (the tokens in its cookie), soonest to run out first. The tokens are secrets only this browser has.
+     *
+     * @param  array<int,string>  $tokens
+     * @return array<int,object>
+     */
+    public function openList(array $tokens): array
+    {
+        $tokens = array_values(array_filter(array_unique($tokens), fn ($t) => is_string($t) && preg_match('/^[A-Za-z0-9]{40}$/', $t) === 1));
+        if ($tokens === []) {
+            return [];
+        }
+        $now = $this->clock->now();
+
+        return DB::table('online_checkouts')->whereIn('token', array_slice($tokens, 0, 6))->where('status', 'pending')->where('expires_at', '>', $now->format('Y-m-d H:i:s'))
+            ->orderBy('expires_at')->get()->map(function ($c) use ($now) {
+                $c->left = max(0, (int) $now->diffInSeconds($c->expires_at, false));
+                $c->slot_date = substr((string) $c->slot_date, 0, 10);
+
+                return $c;
+            })->all();
+    }
+
+    /** Where "Continue payment" goes: the gateway page of this very payment, while it is still open. */
+    public function continueUrl(object $c): ?string
+    {
+        $row = DB::table('online_checkouts')->where('id', $c->id)->first();
+        if ($row === null || $row->status !== 'pending' || $row->expires_at <= $this->clock->now()->format('Y-m-d H:i:s') || (string) $row->redirect_url === '') {
+            return null;
+        }
+
+        return (string) $row->redirect_url;
+    }
+
+    /** Up to 3 open payments per customer (R77), a wider limit per address, and a count per hour (nobody can lock up the whole day). */
+    private function guard(string $mobile, string $ip, array $ownTokens = []): void
+    {
+        $now = $this->clock->now()->format('Y-m-d H:i:s');
+        $open = fn ($col, $val) => DB::table('online_checkouts')->where('status', 'pending')->where('expires_at', '>', $now)->where($col, $val)->count();
+        $own = $ownTokens === [] ? 0 : DB::table('online_checkouts')->where('status', 'pending')->where('expires_at', '>', $now)->whereIn('token', array_slice($ownTokens, 0, 6))->count();
+        if ($open('customer_mobile', $mobile) >= self::MAX_OPEN_PER_MOBILE || $own >= self::MAX_OPEN_PER_MOBILE || $open('client_ip', $ip) >= self::MAX_OPEN_PER_IP) {
+            throw new BookingException('PAYMENT_OPEN', 'You already have '.self::MAX_OPEN_PER_MOBILE.' payments open. Finish or cancel one of them, or wait a few minutes, then try again.', 429);
         }
         $hour = now()->subHour();
-        $recent = DB::table('online_checkouts')->where('created_at', '>=', $hour)->where(fn ($q) => $q->where('customer_mobile', $mobile)->orWhere('client_ip', $ip))->count();
-        if ($recent >= 3) {
+        $started = fn ($col, $val) => DB::table('online_checkouts')->where('created_at', '>=', $hour)->where($col, $val)->count();
+        if ($started('customer_mobile', $mobile) >= self::MAX_STARTED_PER_HOUR_MOBILE || $started('client_ip', $ip) >= self::MAX_STARTED_PER_HOUR_IP) {
             throw new BookingException('TOO_MANY', 'Too many tries. Please wait a while, or call the turf.', 429);
         }
     }
