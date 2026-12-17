@@ -8,6 +8,8 @@ const LOGIN=process.env.OWNER_LOGIN,PASS=process.env.OWNER_PASSWORD;
 assert.ok(LOGIN&&PASS,'set OWNER_LOGIN and OWNER_PASSWORD');
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
 const errors=[];
+// the public pages allow 60 requests a minute per address and the scripts before this one used some of them: in CI start in a fresh minute
+if(process.env.CI)await new Promise(r=>setTimeout(r,62000));
 const day=new Date(Date.now()+25*864e5).toISOString().slice(0,10);
 const api=async(p)=>p.request.get(BASE+'/api/public/slots?date='+day).then(r=>r.json());
 try{
