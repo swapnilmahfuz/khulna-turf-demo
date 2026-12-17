@@ -453,7 +453,7 @@ class OnlineBookingService
 
     public function markRefunded(User $owner, int $id, string $reference): void
     {
-        abort_unless($owner->role === 'owner' && $owner->is_active, 403);
+        abort_unless($owner->isOwnerLike() && $owner->is_active, 403);
         $reference = trim($reference);
         if ($reference === '' || mb_strlen($reference) > 100) {
             throw BookingException::invalid('Write the refund reference from the gateway panel (up to 100 characters).');

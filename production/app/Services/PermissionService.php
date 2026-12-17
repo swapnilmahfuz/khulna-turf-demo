@@ -27,6 +27,9 @@ class PermissionService
         if ($user->role === 'owner') {
             return true;
         }
+        if ($user->role === 'partner') {
+            return $key !== 'pin.set';   // R78: everything the Owner has, except setting the void PIN
+        }
         $overrides = $this->userCache[$user->id] ??= DB::table('user_permissions')
             ->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')
             ->where('user_permissions.user_id', $user->id)
@@ -46,7 +49,7 @@ class PermissionService
     /** Owner grants or denies one permission to one user (e.g. Staff gets prices.edit). null removes the override. */
     public function setUserOverride(User $by, User $target, string $key, ?bool $allow): void
     {
-        abort_unless($by->role === 'owner', 403);
+        abort_unless($by->isOwnerLike(), 403);
         abort_unless(array_key_exists($key, Capabilities::ALL), 422);
         DB::transaction(function () use ($by, $target, $key, $allow) {
             $permissionId = DB::table('permissions')->where('key', $key)->value('id');

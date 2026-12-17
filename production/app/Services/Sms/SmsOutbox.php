@@ -88,7 +88,7 @@ class SmsOutbox
     /** Owner presses "Retry same SMS" on a failed row (O10): same row, same event, never a second successful send. */
     public function retryFailed(User $owner, int $id): bool
     {
-        abort_unless($owner->role === 'owner', 403);
+        abort_unless($owner->isOwnerLike(), 403);
         $n = DB::table('sms_outbox')->where('id', $id)->where('status', 'failed')
             ->update(['status' => 'retry', 'attempts' => 0, 'next_attempt_at' => $this->clock->now()->format('Y-m-d H:i:s'), 'updated_at' => now()]);
         if ($n === 1) {

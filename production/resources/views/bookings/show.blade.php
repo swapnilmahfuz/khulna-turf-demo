@@ -75,7 +75,7 @@
 <div class="card"><h2>SMS</h2>
   @forelse ($sms as $m)
     <p>{{ $m->event_key }} · <b>{{ $m->status }}</b>@if($m->last_error) <span class="muted">({{ $m->last_error }})</span>@endif
-    @if ($m->status === 'failed' && auth()->user()->role === 'owner')<form method="post" action="{{ route('sms.retry', $m->id) }}" class="inline">@csrf<button class="link">Retry same SMS</button></form>@endif</p>
+    @if ($m->status === 'failed' && auth()->user()->isOwnerLike())<form method="post" action="{{ route('sms.retry', $m->id) }}" class="inline">@csrf<button class="link">Retry same SMS</button></form>@endif</p>
   @empty <p class="muted">No SMS.</p> @endforelse
 </div>
 @push('scripts')<script src="{{ \App\Support\Assets::url('js/booking-show.js') }}"></script>@endpush

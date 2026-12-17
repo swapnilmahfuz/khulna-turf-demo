@@ -44,7 +44,7 @@ class LateBookingController extends Controller
             return $back->withErrors(['booking' => $row['status'] === 'booked' ? 'This slot already has a booking. Open it from the register to collect the rest of the money.' : 'Only a slot that has already ended can be written here.']);
         }
 
-        return view('bookings.late_form', ['date' => $date, 'slot' => $slot, 'label' => $clock->slotLabels($slot), 'price' => $prices->forDate((int) Turf::main()->id, $date, $slot), 'requestKey' => (string) Str::uuid(), 'mustGiveReason' => $request->user()->role !== 'owner']);
+        return view('bookings.late_form', ['date' => $date, 'slot' => $slot, 'label' => $clock->slotLabels($slot), 'price' => $prices->forDate((int) Turf::main()->id, $date, $slot), 'requestKey' => (string) Str::uuid(), 'mustGiveReason' => ! $request->user()->isOwnerLike()]);
     }
 
     public function store(Request $request, BookingService $bookings): RedirectResponse

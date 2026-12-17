@@ -31,6 +31,11 @@ class UserFactory extends Factory
         return $this->state(['role' => 'staff']);
     }
 
+    public function partner(): static
+    {
+        return $this->state(['role' => 'partner']);
+    }
+
     public function pos(): static
     {
         return $this->state(['role' => 'pos_operator']);

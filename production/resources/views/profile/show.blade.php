@@ -5,7 +5,17 @@
 <div class="card profile">
   <div class="pavatar" id="pavatar">@include('partials.avatar', ['user' => $u, 'big' => true])</div>
   <h2>{{ $u->name }}</h2>
-  <p class="muted">{{ ucfirst(str_replace('_', ' ', $u->role)) }} · {{ $u->login }}</p>
+  <p class="muted">{{ \App\Models\User::roleLabel($u->role) }} · {{ $u->login }}</p>
+
+  @if ($u->isOwnerLike())
+  <form method="post" action="{{ route('profile.name') }}" class="pform">
+    @csrf
+    <label for="name">Name shown for this login</label>
+    <input id="name" name="name" maxlength="100" value="{{ old('name', $u->name) }}" required autocomplete="off">
+    @error('name')<p class="err" role="alert">{{ $message }}</p>@enderror
+    <button class="btn small">Save name</button>
+  </form>
+  @endif
 
   <form method="post" action="{{ route('profile.photo') }}" enctype="multipart/form-data" id="photo-form" class="pform">
     @csrf

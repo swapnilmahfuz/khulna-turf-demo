@@ -15,7 +15,7 @@ final class StaffNav
     public static function groups(User $u): array
     {
         $can = static fn (string $key): bool => Gate::forUser($u)->allows($key);
-        $isStaffSide = in_array($u->role, ['owner', 'staff'], true);
+        $isStaffSide = in_array($u->role, ['owner', 'partner', 'staff'], true);
 
         $g = [
             'Workspace' => [
@@ -44,7 +44,7 @@ final class StaffNav
                 ['Staff', 'staff', 'users', ['staff*'], $can('staff.manage')],
                 ['Prices', 'prices', 'tag', ['prices'], $can('prices.edit')],
                 ['Audit', 'audit', 'shield', ['audit'], $can('audit.view')],
-                ['Health', 'admin.health', 'pulse', ['admin.health'], $u->role === 'owner'],
+                ['Health', 'admin.health', 'pulse', ['admin.health'], $u->isOwnerLike()],
                 ['Settings', 'settings', 'gear', ['settings'], $can('settings.manage')],
             ],
         ];

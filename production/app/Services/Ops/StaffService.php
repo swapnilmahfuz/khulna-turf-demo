@@ -19,6 +19,9 @@ class StaffService
 
     public const ROLES = ['staff', 'pos_operator'];
 
+    /** R78: the roles a new person can be added as. A Managing partner is added here too, but afterwards NOBODY can change, switch off or reset one in the app. */
+    public const CREATE_ROLES = ['staff', 'pos_operator', 'partner'];
+
     /** Everything the Owner can tick on or off for a person. Only adding people and roles (staff.manage) stays with the Owner alone. */
     public static function tickable(): array
     {
@@ -64,13 +67,19 @@ class StaffService
         return $name;
     }
 
-    private function cleanRole(string $role): string
+    private function cleanRole(string $role, bool $creating = false): string
     {
-        if (! in_array($role, self::ROLES, true)) {
-            throw BookingException::invalid('Choose Staff or POS Operator.');
+        if (! in_array($role, $creating ? self::CREATE_ROLES : self::ROLES, true)) {
+            throw BookingException::invalid($creating ? 'Choose Staff, POS Operator or Managing partner.' : 'Choose Staff or POS Operator.');
         }
 
         return $role;
+    }
+
+    /** The Owner and the Managing partners are never changed by anybody in the app (R78). */
+    private function isProtected(User $u): bool
+    {
+        return in_array($u->role, ['owner', 'partner'], true);
     }
 
     public function create(User $by, string $name, string $login, string $role, string $password, ?array $ticks = null): int
@@ -78,7 +87,7 @@ class StaffService
         $this->owner($by);
         $name = $this->cleanName($name);
         $login = $this->cleanLogin($login);
-        $role = $this->cleanRole($role);
+        $role = $this->cleanRole($role, true);
         $password = $this->cleanPassword($password);
 
         return DB::transaction(function () use ($by, $name, $login, $role, $password, $ticks) {
@@ -87,7 +96,7 @@ class StaffService
             }
             $u = User::create(['name' => $name, 'login' => $login, 'password' => $password, 'role' => $role, 'is_active' => true]);
             $this->audit->record('staff.create', $u, null, ['name' => $name, 'login' => $login, 'role' => $role], $by);
-            if ($ticks !== null) {
+            if ($ticks !== null && $role !== 'partner') {
                 $this->applyTicks($by, $u->id, $ticks);
             }
 
@@ -105,8 +114,8 @@ class StaffService
     {
         $this->owner($by);
         $u = User::findOrFail($id);
-        if ($u->role === 'owner') {
-            throw BookingException::invalid('The Owner already has everything.');
+        if ($this->isProtected($u)) {
+            throw BookingException::invalid('The Owner and a Managing partner already have everything.');
         }
         $on = array_flip(array_intersect($ticks, self::tickable()));
         if (DB::table('permissions')->count() < count(Capabilities::ALL)) {
@@ -138,8 +147,8 @@ class StaffService
         $role = $this->cleanRole($role);
         DB::transaction(function () use ($by, $id, $name, $role) {
             $u = User::query()->lockForUpdate()->findOrFail($id);
-            if ($u->role === 'owner') {
-                throw BookingException::invalid('The Owner account cannot be changed here.');
+            if ($this->isProtected($u)) {
+                throw BookingException::invalid('The Owner and a Managing partner cannot be changed here.');
             }
             $before = ['name' => $u->name, 'role' => $u->role];
             $u->update(['name' => $name, 'role' => $role]);
@@ -154,8 +163,8 @@ class StaffService
         $this->owner($by);
         DB::transaction(function () use ($by, $id, $active) {
             $u = User::query()->lockForUpdate()->findOrFail($id);
-            if ($u->id === $by->id || $u->role === 'owner') {
-                throw BookingException::invalid('You cannot switch off the Owner account.');
+            if ($u->id === $by->id || $this->isProtected($u)) {
+                throw BookingException::invalid('The Owner and a Managing partner cannot be switched off here.');
             }
             $u->update(['is_active' => $active]);
             if (! $active) {
@@ -171,8 +180,8 @@ class StaffService
         $password = $this->cleanPassword($password);
         DB::transaction(function () use ($by, $id, $password) {
             $u = User::query()->lockForUpdate()->findOrFail($id);
-            if ($u->role === 'owner' && $u->id !== $by->id) {
-                throw BookingException::invalid('Only the Owner can change the Owner password.');
+            if ($this->isProtected($u) && $u->id !== $by->id) {
+                throw BookingException::invalid('Only that person can change the password of the Owner or of a Managing partner.');
             }
             $u->update(['password' => $password, 'pin_failed_count' => 0, 'pin_locked_until' => null]);
             DB::table('sessions')->where('user_id', $u->id)->delete();   // they must log in again with the new password
@@ -188,8 +197,8 @@ class StaffService
             throw BookingException::invalid('That permission cannot be given one by one.');
         }
         $u = User::findOrFail($id);
-        if ($u->role === 'owner') {
-            throw BookingException::invalid('The Owner already has everything.');
+        if ($this->isProtected($u)) {
+            throw BookingException::invalid('The Owner and a Managing partner already have everything.');
         }
         $this->permissions->setUserOverride($by, $u, $key, $allow ? true : null);
     }
@@ -197,8 +206,8 @@ class StaffService
     /** @return array<int,array<string,mixed>> */
     public function all(): array
     {
-        return DB::table('users')->where('is_system', false)->orderByRaw("FIELD(role,'owner','staff','pos_operator')")->orderBy('name')->get()
+        return DB::table('users')->where('is_system', false)->orderByRaw("FIELD(role,'owner','partner','staff','pos_operator')")->orderBy('name')->get()
             ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'login' => $u->login, 'role' => $u->role, 'is_active' => (bool) $u->is_active, 'last_login_at' => $u->last_login_at,
-                'ticks' => $u->role === 'owner' ? [] : $this->ticksOf(User::findOrFail($u->id))])->all();
+                'ticks' => in_array($u->role, ['owner', 'partner'], true) ? [] : $this->ticksOf(User::findOrFail($u->id))])->all();
     }
 }

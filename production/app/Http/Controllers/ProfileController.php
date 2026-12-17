@@ -17,6 +17,23 @@ class ProfileController extends Controller
         return view('profile.show', ['u' => $request->user()]);
     }
 
+    /** R78: the Owner and a Managing partner can change THEIR OWN display name (for example the Owner account is called "Khulna Turf"). Nobody can change another person's. */
+    public function name(Request $request, Audit $audit): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isOwnerLike(), 403);
+        $d = $request->validate(['name' => ['required', 'string', 'max:100']], ['name.required' => 'Write the name.']);
+        $name = trim($d['name']);
+        if ($name === '') {
+            return back()->withErrors(['name' => 'Write the name.']);
+        }
+        $old = $user->name;
+        $user->forceFill(['name' => $name])->save();
+        $audit->record('profile.name_set', $user, ['name' => $old], ['name' => $name], $user);
+
+        return redirect()->route('profile')->with('status', 'Your name was saved.');
+    }
+
     public function photo(Request $request, FeedImages $images, Audit $audit): RedirectResponse
     {
         $request->validate(

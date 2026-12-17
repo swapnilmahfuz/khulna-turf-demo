@@ -6,6 +6,7 @@
     var box = f.querySelector('[data-ticks]');
     if (!role || !box || !f.querySelector('input[name=login]')) return;   // only the "Add a person" form
     role.addEventListener('change', function () {
+      box.hidden = role.value === 'partner';   // a Managing partner has everything the Owner has: nothing to tick
       var k = role.value === 'pos_operator' ? 'defPos' : 'defStaff';
       box.querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = c.dataset[k] === '1'; });
     });

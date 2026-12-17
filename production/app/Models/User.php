@@ -43,6 +43,22 @@ class User extends Authenticatable
         return $this->role === 'owner';
     }
 
+    /** The Owner or a Managing partner: both can do everything except set the void PIN (R78). */
+    public function isOwnerLike(): bool
+    {
+        return in_array($this->role, ['owner', 'partner'], true);
+    }
+
+    /** The name a screen shows for a role. */
+    public static function roleLabel(string $role): string
+    {
+        return match ($role) {
+            'partner' => 'Managing partner',
+            'pos_operator' => 'POS operator',
+            default => ucfirst($role),
+        };
+    }
+
     public function isStaff(): bool
     {
         return $this->role === 'staff';

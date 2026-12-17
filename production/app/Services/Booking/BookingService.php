@@ -368,7 +368,7 @@ class BookingService
         if (mb_strlen($reason) > 200) {
             throw BookingException::invalid('The reason can be up to 200 characters.');
         }
-        if ($user->role !== 'owner' && mb_strlen($reason) < 3) {
+        if (! $user->isOwnerLike() && mb_strlen($reason) < 3) {
             throw BookingException::invalid('Write why this is entered late (for example: paid after the match).');
         }
         $note = trim((string) ($in['note'] ?? ''));
