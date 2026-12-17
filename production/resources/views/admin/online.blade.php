@@ -10,7 +10,7 @@
     <tr><td>{{ \App\Support\Fmt::dateTime($d->created_at) }}</td><td>{{ $d->customer_mobile }}</td><td>৳{{ number_format($d->amount) }}</td>
       <td>{{ ['late_slot_lost' => 'Paid, but the slot was gone', 'amount_mismatch' => 'Gateway took a different amount', 'void' => 'Booking voided (refund)'][$d->reason] ?? $d->reason }}</td><td>{{ $d->gateway_ref }}</td>
       <td>@if($d->status === 'done')<span class="pill ok">Paid back</span> <small class="muted">{{ $d->done_reference }}</small>
-        @elseif(auth()->user()->role === 'owner')<form method="post" action="{{ route('online.refund.done', $d->id) }}" style="display:flex;gap:6px">@csrf<input name="reference" placeholder="Refund reference" maxlength="100" required><button class="btn small">Paid back</button></form>
+        @elseif(auth()->user()->isOwnerLike())<form method="post" action="{{ route('online.refund.done', $d->id) }}" style="display:flex;gap:6px">@csrf<input name="reference" placeholder="Refund reference" maxlength="100" required><button class="btn small">Paid back</button></form>
         @else<span class="pill warn">To pay back</span>@endif</td></tr>
   @empty<tr><td colspan="6" class="muted">Nothing to pay back.</td></tr>@endforelse
   </tbody></table></div></div>

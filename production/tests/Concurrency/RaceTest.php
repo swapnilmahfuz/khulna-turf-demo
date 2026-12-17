@@ -247,7 +247,10 @@ class RaceTest extends TestCase
         }
         $r = ParallelRunner::run($jobs);
         $this->assertCount(1, $this->ok($r), json_encode($r));
-        $this->assertSame(array_fill(0, 7, 'SLOT_TAKEN'), $this->codes($r), json_encode($r));
+        // the seven others are refused cleanly: "taken" if they lost the race itself, "held" (somebody is paying right now, R77) if they came a moment after the winner
+        $codes = $this->codes($r);
+        $this->assertCount(7, $codes, json_encode($r));
+        $this->assertSame([], array_values(array_diff($codes, ['SLOT_TAKEN', 'SLOT_HELD'])), json_encode($r));
         $this->assertSame([1, 1, 1], [DB::table('slot_holds')->count(), DB::table('slot_occupancies')->count(), DB::table('online_checkouts')->where('status', 'pending')->count()]);
         $this->assertSame(1, DB::table('slot_holds')->whereNull('user_id')->count());
     }

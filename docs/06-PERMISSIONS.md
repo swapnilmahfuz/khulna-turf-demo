@@ -4,6 +4,8 @@
 
 All checks are server-side (policies + middleware). Hiding buttons in the UI is convenience only.
 
+**Managing partner (R78):** a fifth role with everything the **Owner** column allows, **except** "Set / change the void PIN" (Owner only). Nobody in the app can switch off, change, rename, reset the password of, or edit the permissions of the Owner or a Managing partner; the Owner or a Managing partner can add a new Managing partner.
+
 | Action | Owner | Staff | POS Operator | Public |
 |---|---|---|---|---|
 | Log in | ✅ | ✅ | ✅ | — |

@@ -76,6 +76,7 @@ final class Capabilities
         }
         $v = match ($role) {
             'owner' => $row[1],
+            'partner' => $key === 'pin.set' ? false : $row[1],   // R78: a Managing partner has what the Owner has, but cannot set the void PIN
             'staff' => $row[2],
             'pos_operator' => $row[3],
             default => false,
@@ -93,7 +94,7 @@ final class Capabilities
         }
 
         return match ($role) {
-            'owner' => $row[1],
+            'owner', 'partner' => $row[1],
             'staff' => $row[2],
             'pos_operator' => $row[3],
             default => false,

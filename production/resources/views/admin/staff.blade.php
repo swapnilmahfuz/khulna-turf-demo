@@ -7,7 +7,7 @@
   <div class="row2">
     <div><label for="name">Name</label><input id="name" name="name" maxlength="100" value="{{ old('name') }}" required></div>
     <div><label for="login">Login (mobile or email)</label><input id="login" name="login" maxlength="100" value="{{ old('login') }}" required autocomplete="off"></div>
-    <div><label for="role">Role</label><select id="role" name="role"><option value="staff">Staff</option><option value="pos_operator" @selected(old('role') === 'pos_operator')>POS Operator (shop only)</option></select></div>
+    <div><label for="role">Role</label><select id="role" name="role"><option value="staff">Staff</option><option value="pos_operator" @selected(old('role') === 'pos_operator')>POS Operator (shop only)</option><option value="partner" @selected(old('role') === 'partner')>Managing partner (everything the Owner can do, except setting the void PIN)</option></select></div>
     <div><label for="password">Password (8 or more characters)</label><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
   </div>
   @include('admin._ticks', ['groups' => $groups, 'defaults' => $defaults, 'on' => $defaults['staff']])
@@ -16,8 +16,8 @@
 @foreach ($people as $p)
 <div class="card wide">
   <h2>{{ $p['name'] }} <span class="pill {{ $p['is_active'] ? 'ok' : 'bad' }}">{{ $p['is_active'] ? 'Active' : 'Switched off' }}</span></h2>
-  <p class="muted">{{ $p['login'] }} · {{ ucfirst(str_replace('_', ' ', $p['role'])) }} @if($p['last_login_at']) · last login {{ \App\Support\Fmt::dateTime($p['last_login_at']) }} @endif</p>
-  @if ($p['role'] !== 'owner')
+  <p class="muted">{{ $p['login'] }} · {{ \App\Models\User::roleLabel($p['role']) }} @if($p['last_login_at']) · last login {{ \App\Support\Fmt::dateTime($p['last_login_at']) }} @endif</p>
+  @if (! in_array($p['role'], ['owner', 'partner'], true))
   <form method="post" action="{{ route('staff.update', $p['id']) }}">@csrf
     <div class="row2"><div><label for="n{{ $p['id'] }}">Name</label><input id="n{{ $p['id'] }}" name="name" maxlength="100" value="{{ $p['name'] }}" required></div>
     <div><label for="r{{ $p['id'] }}">Role</label><select id="r{{ $p['id'] }}" name="role"><option value="staff" @selected($p['role'] === 'staff')>Staff</option><option value="pos_operator" @selected($p['role'] === 'pos_operator')>POS Operator</option></select></div></div>

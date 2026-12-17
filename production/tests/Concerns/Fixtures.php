@@ -30,6 +30,11 @@ trait Fixtures
         return User::factory()->staff()->create($attrs);
     }
 
+    protected function partner(array $attrs = []): User
+    {
+        return User::factory()->partner()->create($attrs);
+    }
+
     protected function pos(array $attrs = []): User
     {
         return User::factory()->pos()->create($attrs);

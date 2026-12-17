@@ -123,6 +123,10 @@ jobs:
         run: node e2e/online-resume.mjs
         env:
           BASE_URL: http://127.0.0.1:8000
+      - name: Managing partner in a real browser
+        run: node e2e/partner.mjs
+        env:
+          BASE_URL: http://127.0.0.1:8000
       - name: Settings tabs in a real browser
         run: node e2e/settings-tabs.mjs
         env:

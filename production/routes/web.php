@@ -100,6 +100,7 @@ Route::middleware('auth')->group(function () {
     // my own profile picture (everybody who is logged in; there is no id in the address, so nobody can reach another person's)
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::post('/profile/photo', [ProfileController::class, 'photo'])->middleware('throttle:20,1')->name('profile.photo');
+    Route::post('/profile/name', [ProfileController::class, 'name'])->middleware('role:owner')->name('profile.name');
     Route::post('/profile/photo/remove', [ProfileController::class, 'remove'])->middleware('throttle:20,1')->name('profile.photo.remove');
 
     Route::middleware('can:settings.manage')->group(function () {

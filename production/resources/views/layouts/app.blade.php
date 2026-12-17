@@ -18,7 +18,7 @@
     $navGroups = \App\Support\StaffNav::groups($me);
     $navTabs = \App\Support\StaffNav::tabs($me);
     $heading = trim(\Illuminate\Support\Str::before($__env->yieldContent('title') ?: 'Khulna Turf', ' ·'));
-    $roleName = ucfirst(str_replace('_', ' ', $me->role));
+    $roleName = \App\Models\User::roleLabel($me->role);
     $isOn = fn (array $patterns): bool => request()->routeIs(...$patterns);
     $tabOn = collect($navTabs)->contains(fn ($t) => $isOn($t['active']));
 @endphp

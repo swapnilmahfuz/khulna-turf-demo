@@ -18,8 +18,8 @@ final class Faq
     {
         $can = static fn (?string $need): bool => match (true) {
             $need === null => true,
-            $need === 'owner' => $user->role === 'owner',
-            $need === 'staffside' => in_array($user->role, ['owner', 'staff'], true),
+            $need === 'owner' => $user->isOwnerLike(),
+            $need === 'staffside' => in_array($user->role, ['owner', 'partner', 'staff'], true),
             default => Gate::forUser($user)->allows($need),
         };
         $out = [];
