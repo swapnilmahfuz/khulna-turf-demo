@@ -84,6 +84,18 @@ try{
   await c.goto(BASE+'/my-slots');
   assert.equal(await c.locator('.pub-open-row').count(),1,'the paid one is not "open" any more');
   await c.locator('.pub-open-row').first().getByRole('button',{name:'Cancel'}).click();await c.getByText('Cancelled').waitFor();
+  // 8. R79: the Owner switches online booking OFF with his own words: a pressed slot opens the card
+  await o.goto(BASE+'/settings');await o.fill('#contact_phone','01407505404');
+  await o.fill('#online_closed_message','Due to a cyber security issue with online payments, online booking is temporarily off. Please call 01407505404 and book your slot.');
+  await o.uncheck('[name=online_booking_enabled]');await o.getByRole('button',{name:'Save settings'}).click();await o.getByText('Settings saved').waitFor();
+  const k=await (await browser.newContext({viewport:{width:390,height:844}})).newPage();k.on('pageerror',e=>errors.push(e.message));
+  await k.goto(BASE+'/?date='+day);await k.locator('a.ps-link').first().click();
+  await k.getByText('Online booking is paused').waitFor();await k.getByText('cyber security issue with online payments').waitFor();
+  assert.equal(await k.locator('a[href="tel:01407505404"]').count()>=1,true,'a Call button');
+  assert.equal(await k.evaluate(()=>document.documentElement.scrollWidth<=390+1),true,'no sideways scroll on the card');
+  await k.screenshot({path:'/tmp/closed-card.png'});
+  // and back on again, so the next scripts find online booking open
+  await o.goto(BASE+'/settings');await o.check('[name=online_booking_enabled]');await o.getByRole('button',{name:'Save settings'}).click();await o.getByText('Settings saved').waitFor();
   assert.deepEqual(errors,[],'no page errors');
   console.log('online resume OK');
 }finally{await browser.close();}

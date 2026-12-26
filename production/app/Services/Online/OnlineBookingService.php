@@ -63,14 +63,25 @@ class OnlineBookingService
     /** @return array{open:bool,reason:?string} */
     public function availability(): array
     {
-        if (! $this->settings->get('online_booking_enabled')) {
-            return ['open' => false, 'reason' => 'Online booking is closed right now. Please call the turf.'];
-        }
-        if (PaymentSettings::driver() === 'none' || ! $this->gateway->configured()) {
-            return ['open' => false, 'reason' => 'Online payment is not ready yet. Please call the turf.'];
+        if (! $this->settings->get('online_booking_enabled') || PaymentSettings::driver() === 'none' || ! $this->gateway->configured()) {
+            return ['open' => false, 'reason' => $this->closedMessage()];
         }
 
         return ['open' => true, 'reason' => null];
+    }
+
+    public const CLOSED_MAX = 400;
+
+    /** R79: what a customer reads when online booking is off (switched off, or the payment service is not ready): the Owner's own text, or the standard one with the turf's phone number. */
+    public function closedMessage(): string
+    {
+        $own = trim((string) $this->settings->get('online_closed_message'));
+        if ($own !== '') {
+            return mb_substr($own, 0, self::CLOSED_MAX);
+        }
+        $phone = trim((string) $this->settings->get('contact_phone'));
+
+        return 'Online booking is temporarily off. '.($phone !== '' ? "Please call {$phone} and book your slot." : 'Please call the turf and book your slot.');
     }
 
     /** @return array{date:string,slot_no:int,start:string,end:string,price:int,min:int,hot:bool} */

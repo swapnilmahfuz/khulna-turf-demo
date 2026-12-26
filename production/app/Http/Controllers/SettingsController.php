@@ -48,7 +48,7 @@ class SettingsController extends Controller
             'holdMinutes' => $settings->get('hold_minutes'),
             'footer' => $settings->get('receipt_footer'),
             'phone' => $settings->get('contact_phone'), 'turfAddress' => (string) $settings->get('turf_address'), 'mapLink' => (string) $settings->get('map_link'), 'footagePhone' => (string) $settings->get('footage_phone'), 'offerOn' => (bool) $settings->get('offer_enabled'), 'offerText' => (string) $settings->get('offer_text'),
-            'onlineOn' => (bool) $settings->get('online_booking_enabled'), 'minAdvance' => $settings->get('online_min_advance'), 'onlineHold' => $settings->get('online_hold_minutes'),
+            'onlineOn' => (bool) $settings->get('online_booking_enabled'), 'closedMessage' => (string) $settings->get('online_closed_message'), 'minAdvance' => $settings->get('online_min_advance'), 'onlineHold' => $settings->get('online_hold_minutes'),
         ]);
     }
 
@@ -60,12 +60,13 @@ class SettingsController extends Controller
             'hold_minutes' => ['required', 'integer', 'min:1', 'max:30'],
             'receipt_footer' => ['nullable', 'string', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:20'],
-            'online_booking_enabled' => ['nullable', 'boolean'], 'online_min_advance' => ['required', 'integer', 'min:1', 'max:1000000'], 'online_hold_minutes' => ['required', 'integer', 'min:2', 'max:15'],
+            'online_booking_enabled' => ['nullable', 'boolean'], 'online_closed_message' => ['nullable', 'string', 'max:400'], 'online_min_advance' => ['required', 'integer', 'min:1', 'max:1000000'], 'online_hold_minutes' => ['required', 'integer', 'min:2', 'max:15'],
         ]);
         $settings->set('online_booking_enabled', $request->boolean('online_booking_enabled'), $request->user());
         foreach (['staff_advance_days', 'public_slots_days', 'hold_minutes', 'online_min_advance', 'online_hold_minutes'] as $k) {
             $settings->set($k, (int) $data[$k], $request->user());
         }
+        $settings->set('online_closed_message', trim((string) ($data['online_closed_message'] ?? '')), $request->user());
         foreach (['receipt_footer', 'contact_phone'] as $k) {
             $settings->set($k, (string) ($data[$k] ?? ''), $request->user());
         }

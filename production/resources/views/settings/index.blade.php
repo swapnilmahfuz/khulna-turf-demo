@@ -19,6 +19,9 @@
   <input id="contact_phone" name="contact_phone" maxlength="20" value="{{ old('contact_phone', $phone) }}">
   <h2>Online booking</h2>
   <label class="check"><input type="checkbox" name="online_booking_enabled" value="1" @checked(old('online_booking_enabled', $onlineOn))> Customers can book and pay on the public site</label>
+  <label for="online_closed_message">Message customers read when online booking is off</label>
+  <textarea id="online_closed_message" name="online_closed_message" maxlength="400" rows="3" placeholder="Online booking is temporarily off. Please call {{ $phone ?: 'the turf' }} and book your slot.">{{ old('online_closed_message', $closedMessage) }}</textarea>
+  <p class="muted small">Shown in a card when a customer presses a free slot while the box above is NOT ticked (or the payment service is not ready). Write it in your own words, for example the reason and the phone number to call. You can change it any time. Leave it empty to use the standard text. Up to 400 characters.</p>
   <label for="online_min_advance">The least a customer pays online (৳)</label>
   <input id="online_min_advance" name="online_min_advance" type="number" min="1" max="1000000" value="{{ old('online_min_advance', $minAdvance) }}" required>
   <label for="online_hold_minutes">A slot is held while the customer is on the payment page (minutes)</label>

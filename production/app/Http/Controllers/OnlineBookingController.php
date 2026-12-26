@@ -42,7 +42,14 @@ class OnlineBookingController extends Controller
             return redirect('/')->with('public_notice', $e->getMessage());
         }
 
-        return response()->view('online.form', ['a' => $a, 'q' => $q, 'contact' => $this->contact($settings), 'live' => false])->header('Cache-Control', 'no-store, private');
+        // R79: online booking is off: the card says why and whom to call; it also names the slot the customer pressed, so he can tell it on the phone
+        $picked = null;
+        if (! $a['open'] && $slot >= 1 && $slot <= 16 && date('Y-m-d', strtotime($date)) === $date) {
+            $l = app(BusinessClock::class)->slotLabels($slot);
+            $picked = ['date' => CarbonImmutable::parse($date)->format('l, j F Y'), 'start' => $l['start'], 'end' => $l['end']];
+        }
+
+        return response()->view('online.form', ['a' => $a, 'q' => $q, 'picked' => $picked, 'contact' => $this->contact($settings), 'live' => false])->header('Cache-Control', 'no-store, private');
     }
 
     public function start(Request $request, OnlineBookingService $online): RedirectResponse
