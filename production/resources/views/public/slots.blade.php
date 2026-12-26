@@ -9,7 +9,7 @@
   $ended = array_values(array_filter($list, fn ($s) => $s['status'] === 'Ended'));
   $open = array_values(array_filter($list, fn ($s) => $s['status'] !== 'Ended'));
   $isMine = fn ($x) => array_key_exists(($x['date'] ?? $date).'#'.$x['slot_no'], $mine ?? []);
-  $bookUrl = fn ($x) => ($onlineOpen ?? false) && ($x['status'] === 'Available' || ($x['status'] === 'In progress' && $isMine($x))) ? url('/book/'.($x['date'] ?? $date).'/'.$x['slot_no']) : null;
+  $bookUrl = fn ($x) => ($x['status'] === 'Available' || (($onlineOpen ?? false) && $x['status'] === 'In progress' && $isMine($x))) ? url('/book/'.($x['date'] ?? $date).'/'.$x['slot_no']) : null;
   $card = function ($x, $i) use ($bookUrl, $isMine, $date) {
       $dshort = \Carbon\CarbonImmutable::parse($x['date'] ?? $date)->format('D, j M Y');
       $c = str_replace(' ', '', strtolower($x['status'])); $prime = ! empty($x['hot']) && $c !== 'ended'; $yours = $c === 'inprogress' && $isMine($x);

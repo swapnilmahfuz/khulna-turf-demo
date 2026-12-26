@@ -80,12 +80,46 @@ class OnlineBookingTest extends TestCase
     public function test_online_booking_is_closed_until_the_owner_switches_it_on_and_a_gateway_is_set(): void
     {
         app(Settings::class)->set('online_booking_enabled', false, $this->owner());
-        $this->get('/book/2026-12-05/14')->assertOk()->assertSee('closed right now');
+        $this->get('/book/2026-12-05/14')->assertOk()->assertSee('Online booking is paused')->assertSee('temporarily off');
         $this->start()->assertSessionHasErrors('online');
         app(Settings::class)->set('online_booking_enabled', true, $this->owner());
         config(['payment.driver' => 'none']);
-        $this->get('/book/2026-12-05/14')->assertSee('not ready');
+        $this->get('/book/2026-12-05/14')->assertSee('Online booking is paused');
         $this->assertSame(0, DB::table('online_checkouts')->count());
+    }
+
+    /** R79: while online booking is off (an attack on the payment gateway, say) a free slot is still pressable and opens a card with the Owner's own words. */
+    public function test_when_online_booking_is_off_a_pressed_slot_opens_the_card_with_the_owners_text(): void
+    {
+        $s = app(Settings::class);
+        $s->set('contact_phone', '01407505404', $this->owner());
+        $s->set('online_booking_enabled', false, $this->owner());
+        // the standard text names the turf's phone number
+        $page = $this->get('/?date=2026-12-05')->assertOk();
+        $this->assertStringContainsString('href="'.url('/book/2026-12-05/14').'"', $page->getContent(), 'a free slot can still be pressed');
+        $this->get('/book/2026-12-05/14')->assertOk()->assertSee('Online booking is paused')->assertSee('Please call 01407505404 and book your slot.')->assertSee('tel:01407505404', false)->assertSee('Saturday, 5 December 2026')->assertSee('7:30 pm');
+        // the Owner's own words, changed at any time in Settings, line breaks kept, nothing run as code
+        $text = "Due to a cyber security issue with online payments, online booking is temporarily off.\nPlease call 01407505404 and book your slot. <script>alert(1)</script>";
+        $this->actingAs($this->owner())->post('/settings/general', ['staff_advance_days' => 60, 'public_slots_days' => 60, 'hold_minutes' => 5, 'online_min_advance' => 500, 'online_hold_minutes' => 5, 'online_closed_message' => $text, 'contact_phone' => '01407505404'])->assertSessionHas('status');
+        auth()->logout();
+        $html = $this->get('/book/2026-12-05/14')->assertOk()->assertSee('cyber security issue with online payments')->assertSee('Please call 01407505404 and book your slot.')->getContent();
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+        $this->assertStringContainsString('<br />', $html);
+        $this->actingAs($this->owner())->post('/settings/general', ['staff_advance_days' => 60, 'public_slots_days' => 60, 'hold_minutes' => 5, 'online_min_advance' => 500, 'online_hold_minutes' => 5, 'online_closed_message' => 'Back on Monday.'])->assertSessionHas('status');
+        auth()->logout();
+        $this->get('/book/2026-12-05/14')->assertSee('Back on Monday.')->assertDontSee('cyber security');
+        // too long a text is refused; an empty one goes back to the standard words
+        $this->actingAs($this->owner())->post('/settings/general', ['staff_advance_days' => 60, 'public_slots_days' => 60, 'hold_minutes' => 5, 'online_min_advance' => 500, 'online_hold_minutes' => 5, 'online_closed_message' => str_repeat('x', 401)])->assertSessionHasErrors('online_closed_message');
+        $this->actingAs($this->owner())->post('/settings/general', ['staff_advance_days' => 60, 'public_slots_days' => 60, 'hold_minutes' => 5, 'online_min_advance' => 500, 'online_hold_minutes' => 5, 'online_closed_message' => ''])->assertSessionHas('status');
+        auth()->logout();
+        $this->get('/book/2026-12-05/14')->assertSee('temporarily off');
+        // nobody can book while it is off, whatever the form says
+        $this->start()->assertSessionHasErrors('online');
+        $this->assertSame(0, DB::table('online_checkouts')->count());
+        // the Owner's settings page shows the box; Staff cannot reach it
+        $this->actingAs($this->owner())->get('/settings')->assertOk()->assertSee('Message customers read when online booking is off');
+        $this->actingAs($this->staff())->post('/settings/general', ['online_closed_message' => 'x'])->assertForbidden();
     }
 
     public function test_looking_at_a_slot_and_filling_the_form_holds_nothing(): void

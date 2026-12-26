@@ -3,7 +3,11 @@
 @section('content')
 <section class="pub-section"><div class="pub-eyebrow"><i></i>BOOK ONLINE</div><h1 class="pub-h1 small" style="margin-bottom:28px"><span>Book your</span><span class="lime">slot.</span></h1>
 @if (! $a['open'])
-  <div class="pub-side"><p>{{ $a['reason'] }}</p>@include('public._contact', ['cls' => ''])<p><a class="pub-btn static" href="{{ url('/') }}">Back to slots</a></p></div>
+  <div class="pub-side pub-closed" style="max-width:560px" role="alert">
+    <h2 class="disp" style="margin:0 0 10px;color:#FFB347">Online booking is paused</h2>
+    @if (! empty($picked))<p class="muted" style="margin:0 0 10px">You pressed: <b>{{ $picked['date'] }}, {{ $picked['start'] }} – {{ $picked['end'] }}</b></p>@endif
+    <p style="font-size:20px;line-height:1.5">{!! nl2br(e($a['reason'])) !!}</p>
+    @include('public._contact', ['cls' => ''])<p><a class="pub-btn static" href="{{ url('/') }}">Back to slots</a></p></div>
 @else
 <form class="pub-side" method="post" action="{{ route('online.start') }}" style="max-width:480px" autocomplete="on">@csrf
   <input type="hidden" name="date" value="{{ $q['date'] }}"><input type="hidden" name="slot" value="{{ $q['slot_no'] }}">

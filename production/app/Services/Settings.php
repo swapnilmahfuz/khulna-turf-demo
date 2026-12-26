@@ -16,6 +16,7 @@ class Settings
         'cash_tolerance' => 100,              // R21
         'public_slots_days' => 60,            // R24
         'online_booking_enabled' => false,    // R37: the Owner switches online booking on
+        'online_closed_message' => '',        // R79: what a customer reads when he presses a slot while online booking is off; empty = the standard text. Up to 400 characters.
         'online_min_advance' => 500,          // R37: the least a customer pays online (taka)
         'online_hold_minutes' => 5,           // R37: how long a slot is held while the customer is at the payment page
         'offer_enabled' => false,             // R44: the cloud message on the public Slots page (the Owner can switch it off)

@@ -139,7 +139,7 @@ class BkashGatewayTest extends TestCase
             config(["payment.bkash.{$k}" => 'x']);
         }
         config(['payment.bkash.password' => '']);
-        $this->get('/book/2026-12-05/14')->assertSee('not ready');
+        $this->get('/book/2026-12-05/14')->assertSee('Online booking is paused');
         $this->assertSame('fail', collect(app(Preflight::class)->checks())->firstWhere('label', 'Online payment')['level']);
         config(['payment.bkash.password' => 'x']);
         $this->assertSame('warn', collect(app(Preflight::class)->checks())->firstWhere('label', 'Online payment')['level'], 'sandbox = test money');
