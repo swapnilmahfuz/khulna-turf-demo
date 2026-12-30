@@ -16,7 +16,7 @@ try{
     const ctx=await browser.newContext({...opts,storageState:STATE});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
     await p.goto(BASE+'/settings');
     const labels=await p.locator('#settabs .settab').allInnerTexts();
-    assert.deepEqual(labels,['General','Public site','Online payment','SMS','Email','Prices'],name+': the tabs');
+    assert.deepEqual(labels,['General','Public site','Online payment','SMS','Email','Prices','Offers'],name+': the tabs');
     // General is the first tab: its two cards (settings + void PIN), nothing else
     assert.deepEqual(await shown(p),['general','pin'],name+': General shows its own cards only');
     assert.equal(await p.locator('#settabs .settab[aria-selected=true]').innerText(),'General');
