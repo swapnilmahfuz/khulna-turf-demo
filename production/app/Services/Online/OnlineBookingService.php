@@ -105,9 +105,9 @@ class OnlineBookingService
         if ($row['status'] !== 'available') {
             throw BookingException::slotTaken();
         }
-        $min = min($row['price'], max(1, (int) $this->settings->get('online_min_advance')));
+        $min = min($row['price'], max(1, (int) $this->settings->get('online_min_advance')));   // "price" is what the customer pays: after an offer (R80)
 
-        return ['date' => $date, 'slot_no' => $slot, 'start' => $row['start'], 'end' => $row['end'], 'price' => $row['price'], 'min' => $min, 'hot' => (bool) $row['hot']];
+        return ['date' => $date, 'slot_no' => $slot, 'start' => $row['start'], 'end' => $row['end'], 'price' => $row['price'], 'list_price' => $row['list_price'], 'offer' => $row['offer'], 'offer_name' => $row['offer_name'], 'min' => $min, 'hot' => (bool) $row['hot']];
     }
 
     // ---------------- Pay pressed ----------------
@@ -156,7 +156,7 @@ class OnlineBookingService
             $id = DB::table('online_checkouts')->insertGetId([
                 'turf_id' => Turf::main()->id, 'token' => $token, 'ticket_token' => Str::random(40), 'request_key' => (string) Str::uuid(), 'tran_id' => $tran, 'status' => 'pending',
                 'slot_date' => $q['date'], 'slot_no' => $slot, 'customer_name' => $name, 'customer_mobile' => $mobile, 'client_ip' => mb_substr($ip, 0, 45),
-                'total' => $q['price'], 'amount' => $amount, 'slot_hold_id' => $hold['hold_id'], 'gateway' => $this->gateway->name(), 'expires_at' => $hold['expires_at'],
+                'total' => $q['price'], 'offer_amount' => $q['offer'], 'offer_name' => $q['offer_name'], 'amount' => $amount, 'slot_hold_id' => $hold['hold_id'], 'gateway' => $this->gateway->name(), 'expires_at' => $hold['expires_at'],
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $g = $this->gateway->init([
@@ -387,8 +387,8 @@ class OnlineBookingService
             $id = DB::table('bookings')->insertGetId([
                 'turf_id' => $c->turf_id, 'customer_id' => $customerId, 'code' => BookingCode::next((int) $c->turf_id, $date, $slot), 'verify_token' => Str::random(32), 'request_key' => $c->request_key,
                 'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $this->clock->slotStart($date, $slot)->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
-                'customer_name_snapshot' => $c->customer_name, 'customer_mobile_snapshot' => $c->customer_mobile, 'day_type' => $this->clock->dayType($date), 'base_price' => $total,
-                'discount_type' => 'none', 'discount_value' => 0, 'discount_amount' => 0, 'total' => $total, 'paid_total' => (int) $c->amount, 'refunded_total' => 0,
+                'customer_name_snapshot' => $c->customer_name, 'customer_mobile_snapshot' => $c->customer_mobile, 'day_type' => $this->clock->dayType($date), 'base_price' => $total + (int) $c->offer_amount,
+                'discount_type' => 'none', 'discount_value' => 0, 'discount_amount' => 0, 'offer_amount' => (int) $c->offer_amount, 'offer_name' => $c->offer_name, 'total' => $total, 'paid_total' => (int) $c->amount, 'refunded_total' => 0,
                 'status' => 'confirmed', 'source' => 'online', 'created_by' => $system->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('booking_payments')->insert([

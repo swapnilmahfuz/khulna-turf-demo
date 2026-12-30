@@ -2,7 +2,7 @@
 @section('title', 'Settings · Khulna Turf')
 @section('content')
 <h1>Settings</h1>
-<nav class="settabs" id="settabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" class="settab" data-tab="general" aria-selected="false">General</button><button type="button" role="tab" class="settab" data-tab="public" aria-selected="false">Public site</button><button type="button" role="tab" class="settab" data-tab="payment" aria-selected="false">Online payment</button><button type="button" role="tab" class="settab" data-tab="sms" aria-selected="false">SMS</button><button type="button" role="tab" class="settab" data-tab="email" aria-selected="false">Email</button>@can('prices.edit')<a class="settab" href="{{ route('prices') }}">Prices</a>@endcan</nav>
+<nav class="settabs" id="settabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" class="settab" data-tab="general" aria-selected="false">General</button><button type="button" role="tab" class="settab" data-tab="public" aria-selected="false">Public site</button><button type="button" role="tab" class="settab" data-tab="payment" aria-selected="false">Online payment</button><button type="button" role="tab" class="settab" data-tab="sms" aria-selected="false">SMS</button><button type="button" role="tab" class="settab" data-tab="email" aria-selected="false">Email</button>@can('prices.edit')<a class="settab" href="{{ route('prices') }}">Prices</a><a class="settab" href="{{ route('offers') }}">Offers</a>@endcan</nav>
 <form class="card" data-tab="general" method="post" action="{{ route('settings.general') }}">
   @csrf
   <h2>General</h2>

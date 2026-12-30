@@ -15,6 +15,7 @@ use App\Http\Controllers\LiveAdminController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsAdminController;
 use App\Http\Controllers\OfferBannerController;
+use App\Http\Controllers\OfferController;
 use App\Http\Controllers\OnlineAdminController;
 use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PosController;
@@ -127,6 +128,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/prices/exceptions', [SettingsController::class, 'addException'])->name('prices.exception.add');
         Route::post('/prices/exceptions/remove', [SettingsController::class, 'removeException'])->name('prices.exception.remove');
         Route::post('/prices/hot', [SettingsController::class, 'updateHot'])->name('prices.hot');
+        Route::get('/offers', [OfferController::class, 'index'])->name('offers');
+        Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+        Route::post('/offers/{id}/toggle', [OfferController::class, 'toggle'])->whereNumber('id')->name('offers.toggle');
+        Route::post('/offers/{id}/remove', [OfferController::class, 'remove'])->whereNumber('id')->name('offers.remove');
     });
 
     // booking (docs/07)

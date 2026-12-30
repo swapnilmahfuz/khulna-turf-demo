@@ -432,3 +432,7 @@ a.pub-btn.ghost:hover{background:#C8FF2E;color:#07140E!important}
 @media (max-width:560px){.pub-open-act{width:100%}.pub-open-act .pub-btn,.pub-open-act form{flex:1 1 100%}.pub-open-act .pub-btn{width:100%;text-align:center;box-sizing:border-box}}
 .pub-cart{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 18px;border-radius:999px;background:#4FC3F7;color:#02202E;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 10px 28px rgba(0,0,0,.45)}.pub-cart:hover{background:#7AD4F9}.pub-cart:focus-visible{outline:3px solid #C8FF2E;outline-offset:2px}.pub-cart .mine-n{background:#02202E;color:#4FC3F7}
 .mine-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#4FC3F7;color:#02202E;font-size:12px;font-weight:800}
+
+/* R80: an offer on a slot: the old price struck through, the new price beside it, an OFF tag */
+.ps .p .was{font-size:.72em;font-weight:600;color:#9FB3A6;text-decoration:line-through;text-decoration-thickness:2px;margin-right:2px}
+.offtag{display:inline-block;background:#FF7A1A;color:#1A0A00;font-weight:800;font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:6px}

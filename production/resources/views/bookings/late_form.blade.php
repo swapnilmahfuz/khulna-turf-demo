@@ -9,7 +9,7 @@
   <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
   @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
   <div class="seldate"><small>The match was on</small><strong>{{ \App\Support\Fmt::longDate($date) }}</strong></div>
-  <p><span class="pill warn">Paid later</span> slot {{ $slot }} · <b>{{ $label['start'] }} – {{ $label['end'] }}</b> · price ৳{{ number_format($price) }}</p>
+  <p><span class="pill warn">Paid later</span> slot {{ $slot }} · <b>{{ $label['start'] }} – {{ $label['end'] }}</b> · @if ($offer > 0)<s>৳{{ number_format($listPrice) }}</s> <b>৳{{ number_format($price) }}</b> <span class="pill warn">{{ $offerName ?: 'Offer' }}: ৳{{ number_format($offer) }} off</span>@else price ৳{{ number_format($price) }}@endif</p>
   <p class="muted">The slot has ended. This writes the booking now and takes the payment now (it goes into today's cash). No SMS is sent. The first payment must be more than ৳0.</p>
 
   <label for="mobile">Customer mobile</label>

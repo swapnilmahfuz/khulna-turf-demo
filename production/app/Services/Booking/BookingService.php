@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Turf;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\OfferService;
 use App\Services\PermissionService;
 use App\Services\PriceService;
 use App\Services\Sms\SmsOutbox;
@@ -32,6 +33,7 @@ class BookingService
     public function __construct(
         private BusinessClock $clock,
         private PriceService $prices,
+        private OfferService $offers,
         private PermissionService $permissions,
         private Audit $audit,
         private SmsOutbox $sms,
@@ -127,7 +129,8 @@ class BookingService
             }
 
             $base = $this->prices->forDate((int) $hold->turf_id, $date, $slot);   // recomputed from the CURRENT settings
-            $d = Money::discount($base, $discountType, $discountValue);
+            $of = $this->offers->forSlot((int) $hold->turf_id, $date, $slot, $base);   // R80: the offer of that match date, if any
+            $d = Money::discount($base - $of['amount'], $discountType, $discountValue);   // a staff discount comes off the price after the offer
             if ($payment < 1 || $payment > $d['total']) {
                 throw BookingException::paymentInvalid();
             }
@@ -138,7 +141,7 @@ class BookingService
                 'turf_id' => $hold->turf_id, 'customer_id' => $customerId, 'code' => BookingCode::next((int) $hold->turf_id, $date, $slot), 'verify_token' => Str::random(32), 'request_key' => $key,
                 'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $start->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
                 'customer_name_snapshot' => $name, 'customer_mobile_snapshot' => $mobile, 'note' => $note !== '' ? $note : null, 'day_type' => $this->clock->dayType($date), 'base_price' => $base,
-                'discount_type' => $d['type'], 'discount_value' => $d['value'], 'discount_amount' => $d['amount'], 'total' => $d['total'],
+                'discount_type' => $d['type'], 'discount_value' => $d['value'], 'discount_amount' => $d['amount'], 'offer_amount' => $of['amount'], 'offer_name' => $of['name'], 'total' => $d['total'],
                 'paid_total' => $payment, 'refunded_total' => 0, 'status' => 'confirmed', 'created_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('booking_payments')->insert([
@@ -416,7 +419,8 @@ class BookingService
             }
 
             $base = $this->prices->forDate($turfId, $date, $slot);
-            $d = Money::discount($base, $discountType, $discountValue);
+            $of = $this->offers->forSlot($turfId, $date, $slot, $base);
+            $d = Money::discount($base - $of['amount'], $discountType, $discountValue);
             if ($payment < 1 || $payment > $d['total']) {
                 throw BookingException::paymentInvalid();
             }
@@ -427,7 +431,7 @@ class BookingService
                 'turf_id' => $turfId, 'customer_id' => $customerId, 'code' => BookingCode::next($turfId, $date, $slot), 'verify_token' => Str::random(32), 'request_key' => $key,
                 'slot_date' => $date, 'slot_no' => $slot, 'starts_at' => $this->clock->slotStart($date, $slot)->format('Y-m-d H:i:s'), 'ends_at' => $this->clock->slotEnd($date, $slot)->format('Y-m-d H:i:s'),
                 'customer_name_snapshot' => $name, 'customer_mobile_snapshot' => $mobile, 'note' => $note !== '' ? $note : null, 'late_entry' => true, 'late_reason' => $reason !== '' ? $reason : null,
-                'day_type' => $this->clock->dayType($date), 'base_price' => $base, 'discount_type' => $d['type'], 'discount_value' => $d['value'], 'discount_amount' => $d['amount'], 'total' => $d['total'],
+                'day_type' => $this->clock->dayType($date), 'base_price' => $base, 'discount_type' => $d['type'], 'discount_value' => $d['value'], 'discount_amount' => $d['amount'], 'offer_amount' => $of['amount'], 'offer_name' => $of['name'], 'total' => $d['total'],
                 'paid_total' => $payment, 'refunded_total' => 0, 'status' => 'confirmed', 'created_by' => $user->id,
                 'entry_authorized_at' => $now->format('Y-m-d H:i:s'), 'entry_authorized_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
             ]);

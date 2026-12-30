@@ -22,7 +22,7 @@ All checks are server-side (policies + middleware). Hiding buttons in the UI is 
 | QR page (full details) | ✅ | ✅ | — | — |
 | **Verify QR** menu option (scan camera / enter code; R30) | ✅ | ✅ | — | — |
 | QR page (limited status) | ✅ | ✅ | ✅ | ✅ |
-| Edit slot prices | ✅ | ⚙ `prices.edit` | — | — |
+| Edit slot prices and manage Offers (R80) | ✅ | ⚙ `prices.edit` | — | — |
 | Maintenance block / release | ✅ | — | — | — |
 | Retail checkout | ✅ | ✅ | ✅ | — |
 | Retail receipt / sales history (own) | ✅ | ✅ | ✅ | — |

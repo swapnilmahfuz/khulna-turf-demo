@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Turf;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\SlotService;
+use App\Services\OfferService;
 use App\Services\PriceService;
 use App\Support\BusinessClock;
 use Illuminate\Http\RedirectResponse;
@@ -33,6 +34,14 @@ class LateBookingController extends Controller
         return view('bookings.late', ['date' => $date, 'today' => $today, 'oldest' => $clock->addDays($today, -7), 'slots' => $slots->forDate($date, $request->user()->id)]);
     }
 
+    private function priceParts(PriceService $prices, int $turfId, string $date, int $slot): array
+    {
+        $list = $prices->forDate($turfId, $date, $slot);
+        $of = app(OfferService::class)->forSlot($turfId, $date, $slot, $list);
+
+        return ['price' => $list - $of['amount'], 'listPrice' => $list, 'offer' => $of['amount'], 'offerName' => $of['name']];
+    }
+
     public function form(Request $request, string $date, int $slot, SlotService $slots, BusinessClock $clock, PriceService $prices): View|RedirectResponse
     {
         $back = redirect()->route('bookings.late', ['date' => $this->validDate($date, $clock) ? $date : $clock->today()]);
@@ -44,7 +53,7 @@ class LateBookingController extends Controller
             return $back->withErrors(['booking' => $row['status'] === 'booked' ? 'This slot already has a booking. Open it from the register to collect the rest of the money.' : 'Only a slot that has already ended can be written here.']);
         }
 
-        return view('bookings.late_form', ['date' => $date, 'slot' => $slot, 'label' => $clock->slotLabels($slot), 'price' => $prices->forDate((int) Turf::main()->id, $date, $slot), 'requestKey' => (string) Str::uuid(), 'mustGiveReason' => ! $request->user()->isOwnerLike()]);
+        return view('bookings.late_form', ['date' => $date, 'slot' => $slot, 'label' => $clock->slotLabels($slot), ...$this->priceParts($prices, (int) Turf::main()->id, $date, $slot), 'requestKey' => (string) Str::uuid(), 'mustGiveReason' => ! $request->user()->isOwnerLike()]);
     }
 
     public function store(Request $request, BookingService $bookings): RedirectResponse

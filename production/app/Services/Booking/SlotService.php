@@ -3,6 +3,7 @@
 namespace App\Services\Booking;
 
 use App\Models\Turf;
+use App\Services\OfferService;
 use App\Services\PriceService;
 use App\Support\BusinessClock;
 use Carbon\CarbonInterface;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /** What each of the 16 slots of a date looks like right now (the calendar and /api/slots). */
 class SlotService
 {
-    public function __construct(private BusinessClock $clock, private PriceService $prices) {}
+    public function __construct(private BusinessClock $clock, private PriceService $prices, private OfferService $offers) {}
 
     /**
      * @return array<int,array<string,mixed>>
@@ -29,8 +30,15 @@ class SlotService
         for ($n = 1; $n <= 16; $n++) {
             $label = $this->clock->slotLabels($n);
             $row = ['slot_no' => $n, 'start' => $label['start'], 'end' => $label['end'], 'range' => $label['range'], 'start24' => $label['start24'], 'end24' => $label['end24'], 'next_day' => false,
-                'price' => $this->prices->forDate($turf->id, $date, $n), 'hot' => $hot[$n] ?? false, 'status' => 'available', 'hold' => null, 'booking' => null, 'reservation' => null,
+                'price' => 0, 'list_price' => 0, 'offer' => 0, 'offer_name' => null, 'hot' => $hot[$n] ?? false, 'status' => 'available', 'hold' => null, 'booking' => null, 'reservation' => null,
                 'ended' => $this->clock->isEnded($date, $n, $now)];
+            // R80: "price" is what the customer pays (after an offer); "list_price" is the price before it
+            $list = $this->prices->forDate($turf->id, $date, $n);
+            $of = $this->offers->forSlot($turf->id, $date, $n, $list);
+            $row['list_price'] = $list;
+            $row['offer'] = $of['amount'];
+            $row['offer_name'] = $of['name'];
+            $row['price'] = $list - $of['amount'];
             $o = $occ->get($n);
             if ($o !== null) {
                 if ($o->kind === 'booking') {

@@ -9,6 +9,7 @@
   @if ($b->note)<p class="muted">Note: {{ $b->note }}</p>@endif
   <table class="prices">
     <tr><td>Price</td><td>৳{{ number_format($b->base_price) }}</td></tr>
+    @if ($b->offer_amount)<tr><td>Offer{{ $b->offer_name ? ' ('.$b->offer_name.')' : '' }}</td><td>−৳{{ number_format($b->offer_amount) }}</td></tr>@endif
     @if ($b->discount_amount)<tr><td>Discount</td><td>−৳{{ number_format($b->discount_amount) }}</td></tr>@endif
     <tr><td>Total</td><td><b>৳{{ number_format($b->total) }}</b></td></tr>
     <tr><td>Paid</td><td>৳{{ number_format($b->paid_total) }}</td></tr>

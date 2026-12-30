@@ -30,6 +30,7 @@ try{
     // Tomorrow
     await pop.getByRole('button',{name:'Tomorrow',exact:true}).click();
     await p.waitForFunction(d=>document.querySelector('#grid')?.dataset.date===d,addDays(today,1));
+    await p.locator('.dpick #date').waitFor();   // the page was just loaded again: wait until the date box script has run
     assert.equal(await p.locator('#date').inputValue(),DMY(addDays(today,1)),name+': the box says tomorrow as DD/MM/YYYY');
     assert.equal(await p.locator('.dpp').count(),0,name+': the popup closes after a choice');
     // a day picked from the grid

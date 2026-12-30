@@ -5,6 +5,7 @@
 @php
     $n = fn ($v) => '৳'.number_format((int) $v);
     $rows = [['Price', $n($b->base_price)]];
+    if ($b->offer_amount) { $rows[] = ['Offer'.($b->offer_name ? ' ('.$b->offer_name.')' : ''), '−'.$n($b->offer_amount)]; }
     if ($b->discount_amount) { $rows[] = ['Discount', '−'.$n($b->discount_amount)]; }
     $rows[] = ['Total', $n($b->total), true];
     foreach ($payments as $p) { $rows[] = ['Paid ('.$p->method.')', $n($p->amount)]; }

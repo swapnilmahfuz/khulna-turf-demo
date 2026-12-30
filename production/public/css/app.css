@@ -313,3 +313,9 @@ textarea{width:100%;padding:10px 12px;border:1.5px solid #cfd9d1;border-radius:1
 .settab:focus-visible{outline:3px solid #3be07f;outline-offset:2px}
 body:not(.settabs-on) .settabs button{display:none}
 body.settabs-on form.card[data-tab]:not(.on){display:none}
+
+/* R80: the price before an offer, struck through (staff calendar and booking forms) */
+.slot small s,.card p s{color:#7a8a80;text-decoration:line-through}
+/* R80: the Offers page */
+.oslot{display:grid;grid-template-columns:1fr 9em;gap:8px;align-items:center;margin:4px 0}.oslot label{margin:0;font-weight:600}
+.offer-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--border)}.offer-act{display:flex;gap:8px}.offer-act form{margin:0}

@@ -106,7 +106,7 @@ class RegisterExport
                     if ($b = $day->get($n)) {
                         $list = $payments->get($b->id, collect());
                         $methods = $list->pluck('method')->unique()->map(fn ($mm) => $this->method($mm))->implode(' + ');
-                        $remarks = array_filter([$b->late_entry ? 'Paid later'.($b->late_reason ? ': '.$b->late_reason : '') : '', (string) $b->note, (int) $b->discount_amount > 0 ? 'Discount ৳'.number_format((int) $b->discount_amount) : '', $b->source === 'online' ? 'Online booking' : '']);
+                        $remarks = array_filter([$b->late_entry ? 'Paid later'.($b->late_reason ? ': '.$b->late_reason : '') : '', (string) $b->note, (int) $b->offer_amount > 0 ? 'Offer ৳'.number_format((int) $b->offer_amount).($b->offer_name ? ' ('.$b->offer_name.')' : '') : '', (int) $b->discount_amount > 0 ? 'Discount ৳'.number_format((int) $b->discount_amount) : '', $b->source === 'online' ? 'Online booking' : '']);
                         $row = [['Confirm', $c], [$b->customer_name_snapshot, $t], [$b->customer_mobile_snapshot, $c], [(int) $b->total, $mo], [(int) ($list->first()->amount ?? 0), $mo],
                             [max(0, (int) $b->total - ((int) $b->paid_total - (int) $b->refunded_total)), $mo], [$methods, $c], [implode(' · ', $remarks), $t]];
                     } elseif ($r = $res->get($n)) {
@@ -149,6 +149,7 @@ class RegisterExport
         $line('Confirmed bookings', $active->count());
         $line('Voided (cancelled) bookings', $bookings->where('status', 'voided')->count());
         $line('Sales value (confirmed)', $sales, 'Price after discount, not all collected yet.', true);
+        $line('Offers given (confirmed bookings)', (int) $active->sum('offer_amount'), 'Taka taken off by offers (R80). It is already out of the sales value above.', true);
         $line('Money collected on bookings', (int) DB::table('booking_payments')->sum('amount'), 'All payments received (before refunds).', true);
         $line('Refunds paid', (int) DB::table('refunds')->sum('amount'), '', true);
         $line('Still to collect on confirmed bookings', max(0, $sales - ($paid - (int) $active->sum('refunded_total'))), '', true);
@@ -191,13 +192,13 @@ class RegisterExport
             ['d', 'c', 'c', 'm', 'm', 'm', 'm', 'm']);
 
         // ---- Bookings ----
-        $x->sheet('Bookings')->table(['Code', 'Match date', 'Slot', 'Customer', 'Mobile', 'Price', 'Discount', 'Total', 'Paid', 'Refunded', 'Due', 'Status', 'Booked', 'Made on', 'Made by', 'Entered'],
+        $x->sheet('Bookings')->table(['Code', 'Match date', 'Slot', 'Customer', 'Mobile', 'Price', 'Offer', 'Discount', 'Total', 'Paid', 'Refunded', 'Due', 'Status', 'Booked', 'Made on', 'Made by', 'Entered'],
             $bookings->map(function ($b) use ($slot, $users) {
                 $void = $b->status === 'voided';
 
-                return [$b->code, $this->day($b->slot_date), $slot((int) $b->slot_no), $b->customer_name_snapshot, $b->customer_mobile_snapshot, (int) $b->base_price, (int) $b->discount_amount, (int) $b->total, (int) $b->paid_total, (int) $b->refunded_total,
+                return [$b->code, $this->day($b->slot_date), $slot((int) $b->slot_no), $b->customer_name_snapshot, $b->customer_mobile_snapshot, (int) $b->base_price, (int) $b->offer_amount, (int) $b->discount_amount, (int) $b->total, (int) $b->paid_total, (int) $b->refunded_total,
                     $void ? 0 : max(0, (int) $b->total - ((int) $b->paid_total - (int) $b->refunded_total)), $void ? 'VOIDED' : 'Confirmed', $b->source === 'online' ? 'Online' : 'At the turf', $this->at($b->created_at), $users[$b->created_by] ?? '', $this->at($b->entry_authorized_at)];
-            })->all(), ['c', 'd', 'c', 't', 'c', 'm', 'm', 'm', 'm', 'm', 'm', 'c', 'c', 'g', 't', 'g']);
+            })->all(), ['c', 'd', 'c', 't', 'c', 'm', 'm', 'm', 'm', 'm', 'm', 'm', 'c', 'c', 'g', 't', 'g']);
 
         // ---- Payments ----
         $x->sheet('Payments')->table(['Received', 'Booking', 'Customer', 'Amount', 'Method', 'Reference', 'Type', 'Received by'],
