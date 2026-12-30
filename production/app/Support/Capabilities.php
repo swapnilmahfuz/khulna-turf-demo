@@ -23,7 +23,7 @@ final class Capabilities
         'entry.authorize' => ['Authorize entry', true, true, false],
         'qr.full' => ['QR page with full details', true, true, false],
         'qr.verify' => ['Verify QR menu option (R30)', true, true, false],
-        'prices.edit' => ['Edit slot prices', true, false, false],
+        'prices.edit' => ['Edit slot prices and manage Offers', true, false, false],
         'maintenance.manage' => ['Maintenance block / release', true, false, false],
         'retail.checkout' => ['Retail checkout', true, true, true],
         'retail.history' => ['Retail receipt / own sales history', true, true, true],

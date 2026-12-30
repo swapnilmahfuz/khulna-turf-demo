@@ -18,6 +18,8 @@ InnoDB, `utf8mb4_unicode_ci`. All tables have `id BIGINT UNSIGNED PK` (unless st
 
 **slot_definitions** — `turf_id`, `slot_no` 1–16, `start_time`, `end_time`, `crosses_midnight` BOOL; UNIQUE(turf_id, slot_no).
 
+**offers** (R80) — `turf_id`, `name`, `starts_on`, `ends_on`, `all_slots` BOOL, `amount` INT UNSIGNED (all slots), `is_active`, `removed_at` NULL (never deleted), `created_by`. **offer_slots** — `offer_id`, `slot_no`, `amount` (when not all slots), UNIQUE(offer_id, slot_no). `online_checkouts` also keeps `offer_amount`, `offer_name`.
+
 **slot_prices** — `turf_id`, `day_type` ENUM(weekday, weekend), `slot_no`, `price` INT UNSIGNED, `effective_from` DATETIME, `created_by` FK users. Current price = latest `effective_from <= now`. Rows never edited — a change inserts a new row (built-in price history) + audit log.
 Index (turf_id, day_type, slot_no, effective_from).
 
@@ -42,6 +44,7 @@ Index (turf_id, day_type, slot_no, effective_from).
 | `customer_name_snapshot`, `customer_mobile_snapshot` | as printed on receipt |
 | `day_type`, `base_price` | snapshot |
 | `discount_type` ENUM(none, fixed, percent), `discount_value`, `discount_amount` | snapshot |
+| `offer_amount`, `offer_name` (R80) | the offer taken off the list price (`base_price`) before any staff discount; `total = base_price - offer_amount - discount_amount` |
 | `total` | > 0 (CHECK) |
 | `paid_total`, `refunded_total` | cached, recomputed in transactions |
 | `status` | ENUM(confirmed, voided) |

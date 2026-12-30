@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\SlotHold;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\ReservationService;
+use App\Services\OfferService;
 use App\Services\PermissionService;
 use App\Services\PriceService;
 use App\Services\Settings;
@@ -68,6 +69,15 @@ class BookingController extends Controller
         ]);
     }
 
+    /** R80: what the booking form shows: price (after an offer), list price, the offer. */
+    private function priceParts(PriceService $prices, int $turfId, string $date, int $slot): array
+    {
+        $list = $prices->forDate($turfId, $date, $slot);
+        $of = app(OfferService::class)->forSlot($turfId, $date, $slot, $list);
+
+        return ['price' => $list - $of['amount'], 'listPrice' => $list, 'offer' => $of['amount'], 'offerName' => $of['name']];
+    }
+
     public function create(Request $request, BusinessClock $clock, PriceService $prices): View|RedirectResponse
     {
         $hold = SlotHold::query()->where('user_id', $request->user()->id)->where('expires_at', '>', $clock->now()->format('Y-m-d H:i:s'))->first();
@@ -78,7 +88,7 @@ class BookingController extends Controller
         $label = $clock->slotLabels($hold->slot_no);
 
         return view('bookings.create', [
-            'hold' => $hold, 'date' => $date, 'label' => $label, 'price' => $prices->forDate($hold->turf_id, $date, $hold->slot_no),
+            'hold' => $hold, 'date' => $date, 'label' => $label, ...$this->priceParts($prices, (int) $hold->turf_id, $date, (int) $hold->slot_no),
             'secondsLeft' => max(0, (int) $clock->now()->diffInSeconds($hold->expires_at, false)), 'requestKey' => (string) Str::uuid(),
         ]);
     }

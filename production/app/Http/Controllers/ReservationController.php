@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SlotReservation;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\ReservationService;
+use App\Services\OfferService;
 use App\Services\PriceService;
 use App\Support\BusinessClock;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,14 @@ class ReservationController extends Controller
         return redirect()->route('bookings.index', ['tab' => 'held'])->with('status', 'Slot reserved for '.$r->customer_name.'. No payment and no SMS.');
     }
 
+    private function priceParts(PriceService $prices, int $turfId, string $date, int $slot): array
+    {
+        $list = $prices->forDate($turfId, $date, $slot);
+        $of = app(OfferService::class)->forSlot($turfId, $date, $slot, $list);
+
+        return ['price' => $list - $of['amount'], 'listPrice' => $list, 'offer' => $of['amount'], 'offerName' => $of['name']];
+    }
+
     public function book(Request $request, int $id, BusinessClock $clock, PriceService $prices): View|RedirectResponse
     {
         $r = SlotReservation::query()->findOrFail($id);
@@ -35,7 +44,7 @@ class ReservationController extends Controller
         $date = $r->slot_date->format('Y-m-d');
 
         return view('reservations.book', [
-            'r' => $r, 'date' => $date, 'label' => $clock->slotLabels($r->slot_no), 'price' => $prices->forDate($r->turf_id, $date, $r->slot_no), 'requestKey' => (string) Str::uuid(),
+            'r' => $r, 'date' => $date, 'label' => $clock->slotLabels($r->slot_no), ...$this->priceParts($prices, (int) $r->turf_id, $date, (int) $r->slot_no), 'requestKey' => (string) Str::uuid(),
         ]);
     }
 

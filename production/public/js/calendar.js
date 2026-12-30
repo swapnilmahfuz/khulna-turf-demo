@@ -28,7 +28,9 @@
       if (s.booking) btn.dataset.code = s.booking.code; else delete btn.dataset.code;
       if (s.reservation) btn.dataset.reservation = s.reservation.id; else delete btn.dataset.reservation;
       btn.querySelector('b').textContent = label(s);
-      btn.querySelector('small').textContent = '৳' + s.price.toLocaleString('en-US');
+      var sm = btn.querySelector('small');
+      sm.textContent = '৳' + s.price.toLocaleString('en-US');
+      if (s.offer > 0) { var st = document.createElement('s'); st.textContent = '৳' + s.list_price.toLocaleString('en-US'); sm.insertBefore(document.createTextNode(' '), sm.firstChild); sm.insertBefore(st, sm.firstChild); }   // R80: the price before the offer, struck through
       var who = s.booking || s.reservation;   // staff-only details: name and number of whoever has the slot
       btn.querySelector('.who').textContent = who ? who.name + ' · ' + who.mobile : '';
       btn.hidden = s.status === 'ended' && !showEnded;

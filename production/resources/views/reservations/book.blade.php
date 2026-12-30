@@ -7,7 +7,7 @@
   <input type="hidden" name="request_key" value="{{ old('request_key', $requestKey) }}">
   @if ($errors->any())<div class="flash bad" role="alert">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
   <div class="seldate"><small>You are booking for</small><strong>{{ \App\Support\Fmt::longDate($date) }}</strong></div>
-  <p><span class="pill violet">Reserved</span> slot {{ $r->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · price today ৳{{ number_format($price) }}</p>
+  <p><span class="pill violet">Reserved</span> slot {{ $r->slot_no }} · {{ $label['start'] }} – {{ $label['end'] }} · @if ($offer > 0)<s>৳{{ number_format($listPrice) }}</s> <b>৳{{ number_format($price) }}</b> <span class="pill warn">{{ $offerName ?: 'Offer' }}: ৳{{ number_format($offer) }} off</span>@else price today ৳{{ number_format($price) }}@endif</p>
   @if ($r->note)<p class="muted">Note: {{ $r->note }}</p>@endif
   <p class="muted">The price is the one at payment time. A discount can be given. The first payment must be more than ৳0.</p>
 

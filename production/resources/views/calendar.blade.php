@@ -27,7 +27,7 @@
       <button type="button" class="slot {{ $cls }}" data-slot="{{ $s['slot_no'] }}" data-status="{{ $s['status'] }}" @if($s['status']==='ended') hidden @endif @if($s['booking']) data-code="{{ $s['booking']['code'] }}" @endif @if($s['reservation']) data-reservation="{{ $s['reservation']['id'] }}" @endif>
         <span>{{ str_pad($s['slot_no'], 2, '0', STR_PAD_LEFT) }} <b>{{ ucfirst($s['status'] === 'hold' ? 'On Hold' : $s['status']) }}</b></span>
         <strong>{{ $s['range'] }}</strong>
-        <small>৳{{ number_format($s['price']) }}</small>
+        <small>@if($s['offer'] > 0)<s>৳{{ number_format($s['list_price']) }}</s> @endif৳{{ number_format($s['price']) }}</small>
         <span class="who">@if($s['booking']){{ $s['booking']['name'] }} · {{ $s['booking']['mobile'] }}@elseif($s['reservation']){{ $s['reservation']['name'] }} · {{ $s['reservation']['mobile'] }}@endif</span>
         @if($s['hot'])<em class="hot">HOT</em>@endif
       </button>

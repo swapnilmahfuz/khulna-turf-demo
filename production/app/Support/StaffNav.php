@@ -43,6 +43,7 @@ final class StaffNav
             'Admin' => [
                 ['Staff', 'staff', 'users', ['staff*'], $can('staff.manage')],
                 ['Prices', 'prices', 'tag', ['prices'], $can('prices.edit')],
+                ['Offers', 'offers', 'tag', ['offers'], $can('prices.edit')],
                 ['Audit', 'audit', 'shield', ['audit'], $can('audit.view')],
                 ['Health', 'admin.health', 'pulse', ['admin.health'], $u->isOwnerLike()],
                 ['Settings', 'settings', 'gear', ['settings'], $can('settings.manage')],

@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Turf;
 use App\Services\Booking\HoldService;
 use App\Services\Booking\SlotService;
+use App\Services\OfferService;
 use App\Services\PriceService;
 use App\Support\BusinessClock;
 use App\Support\Phone;
@@ -28,9 +29,10 @@ class SlotApiController extends Controller
     {
         $data = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'slot_no' => ['required', 'integer', 'between:1,16']]);
         $hold = $holds->create($request->user(), $data['date'], (int) $data['slot_no']);
-        $price = app(PriceService::class)->forDate(Turf::main()->id, $data['date'], (int) $data['slot_no']);
+        $list = app(PriceService::class)->forDate(Turf::main()->id, $data['date'], (int) $data['slot_no']);
+        $of = app(OfferService::class)->forSlot(Turf::main()->id, $data['date'], (int) $data['slot_no'], $list);
 
-        return response()->json($hold + ['price' => $price], 201);
+        return response()->json($hold + ['price' => $list - $of['amount'], 'list_price' => $list, 'offer' => $of['amount']], 201);
     }
 
     public function release(Request $request, HoldService $holds, int $id): JsonResponse
